@@ -752,7 +752,7 @@ flowchart LR
 
 1. **Rules** load into every session in the repository; reserve them for short, universally valid conventions. Antigravity truncates a single rule file above 24,000 bytes (after `@`-includes are expanded); global and `always_on` rules share a budget of 20,000 tokens, above which the largest files are replaced by pointers. Besides `GEMINI.md` and `AGENTS.md`, Antigravity reads `.agents/rules/*.md` with a `trigger` in the frontmatter: `always_on`, `model_decision` (only path and description up front, the full rule when the task matches), `glob` (when matching files are touched) or `manual` (only when `@`-mentioned). A `model_decision` rule is progressive disclosure for rules, close to a skill. A missing or invalid trigger silently discards the rule.
 2. **Skills** hold task-specific procedures loaded on demand. They steer the model *probabilistically* and are never a hard security boundary.
-3. **MCP servers** give live, authenticated access to databases, Cloud Logging, issue trackers and wikis (Jira, Confluence) or ERP systems. Instead of copying wrapper scripts across skills, register vetted MCP servers centrally in Agent Registry, control access with IAM (`roles/mcp.toolUser` for Google Cloud MCP servers) or Agent Gateway authorization policies (for third-party and custom servers), and default to **read-only modes** for analysis and triage. See [mcp.ipynb](mcp.ipynb) and [gateway.ipynb](gateway.ipynb).
+3. **MCP servers** give live, authenticated access to databases, Cloud Logging, issue trackers and wikis (Jira, Confluence) or ERP systems. Instead of copying wrapper scripts across skills, register vetted MCP servers centrally in Agent Registry, control access with IAM (`roles/mcp.toolUser` for Google Cloud MCP servers) or Agent Gateway authorization policies (for third-party and custom servers), and default to **read-only modes** for analysis and triage. See [mcp.ipynb](mcp.ipynb) and [security.ipynb](security.ipynb) (part 4).
 4. **Hooks, sandbox and gateway** run outside the model, which cannot talk its way around them: block `DELETE` calls or space and table drops in Confluence and databases, screen prompts and responses for secrets and PII (Model Armor), run the linter after every edit (`PostToolUse`). Locally in Antigravity: the OS-level terminal sandbox plus hooks in `.agents/hooks.json` (workspace) or `~/.gemini/config/hooks.json` (global), with the events `SessionStart`, `PreToolUse`, `PostToolUse`, `PreInvocation`, `PostInvocation`, `Stop`; a `PreToolUse` hook blocks a call by printing JSON with `"decision": "deny"` on stdout. Claude Code blocks with exit code 2 instead ([Module 14](#module-14--software-engineering-essentials-for-agent-work)). Centrally, for all MCP and agent traffic: Agent Gateway with Model Armor.
 
 ##### Semantic governance: protecting tainted sessions
@@ -785,7 +785,7 @@ Google Cloud has two services with "skill registry" in the description, for diff
 **Agent Registry** knows two kinds of skills:
 
 - **Standalone skills:** versioned ZIP bundles (instructions plus scripts) that an agent downloads into its own context; governed across projects, independent of any agent deployment.
-- **Inline A2A skills:** the `skills` array in a remote agent's `agent-card.json`. They advertise what a remote agent can do so another agent can delegate to it over A2A (see [a2a.ipynb](a2a.ipynb)); versioned with the Agent Card.
+- **Inline A2A skills:** the `skills` array in a remote agent's `agent-card.json`. They advertise what a remote agent can do so another agent can delegate to it over A2A (see [security.ipynb](security.ipynb), part 3); versioned with the Agent Card.
 
 Skill IDs show the publisher. Google-managed skills come from verified publishers (`FIRST_PARTY`, e.g. `urn:skill:cloud.google.com:…`) and are visible in every project. Your own skills get the prefix `private-` automatically (`private-terraform-security-review`) so they cannot collide with verified ones; use the prefixed ID in all later commands.
 
@@ -841,7 +841,7 @@ Tech Leads review via CODEOWNERS: duplicate of an existing skill? Clear boundari
 1. **Schema and security lint:** valid frontmatter (`skills-ref validate ./my-skill` checks the spec), size limits, static analysis of `scripts/`.
 2. **Trajectory evaluation:** a short eval set (`trajectory.evalset.json`) checks that the agent calls `load_skill` for the right skill on target prompts, ignores it on neighbouring prompts, and that nothing regressed. In `adk eval` the metric is `tool_trajectory_avg_score`; the Gen AI Evaluation Service has an equivalent tool-use metric. Evaluation methods in general: Module 10.
 
-Run these evals against a model endpoint that satisfies your residency requirement; Gemini 3.x models were served only on `global` (see [a2a.ipynb](a2a.ipynb)), so check the model's location table first (section 6.2).
+Run these evals against a model endpoint that satisfies your residency requirement; Gemini 3.x models were served only on `global` (see [security.ipynb](security.ipynb), part 3), so check the model's location table first (section 6.2).
 
 ##### Stage 3: organization-wide publishing
 
@@ -1089,7 +1089,7 @@ flowchart TD
 
 - **Small search space:** each subagent searches only its own 5–15 skills, so selection is precise.
 - **Context isolation:** long logs, tool traces and loaded `SKILL.md` bodies stay in the subagent's disposable context; the coordinator gets a short structured summary (Module 5, section 7).
-- **Least privilege per agent:** each subagent runs under its own identity (SPIFFE-based Agent Identity, see [identity.ipynb](identity.ipynb) and [pca.md, section 1.17](pca.md#117-agent-authentifizierung-in-der-praxis-identitäten-tokens-auth-manager)) with IAM grants only for its domain's skills and MCP servers.
+- **Least privilege per agent:** each subagent runs under its own identity (SPIFFE-based Agent Identity, see [security.ipynb](security.ipynb), parts 1 and 2, and [pca.md, section 1.17](pca.md#117-agent-authentifizierung-in-der-praxis-identitäten-tokens-auth-manager)) with IAM grants only for its domain's skills and MCP servers.
 
 In ADK, subagents are `LlmAgent`s with `include_contents="none"`, wired via `sub_agents=[...]` or wrapped in `AgentTool`. In Antigravity, subagents start without the parent's conversation history and run asynchronously in the background; the parent chooses the workspace when it calls `invoke_subagent`: `inherit` (the parent's workspace), `branch` (an isolated Git worktree, for concurrent code edits) or `share` (shared directory storage).
 
@@ -1170,7 +1170,7 @@ Skill sprawl · Agent Skills specification · `SKILL.md` · Frontmatter · Trigg
 - [Agent Skills specification](https://agentskills.io/specification)
 - [Google's open-source skills (google/skills)](https://github.com/google/skills) · [agents-cli (google/agents-cli)](https://github.com/google/agents-cli)
 
-**In this repo:** [mcp.ipynb](mcp.ipynb) (MCP server, Agent Registry) · [identity.ipynb](identity.ipynb) (Agent Identity) · [gateway.ipynb](gateway.ipynb) (Agent Gateway, Model Armor) · [a2a.ipynb](a2a.ipynb) (A2A, Agent Card)
+**In this repo:** [mcp.ipynb](mcp.ipynb) (MCP server, Agent Registry) · [security.ipynb](security.ipynb) (Agent Identity, A2A with Agent Card, Agent Gateway with Model Armor)
 
 [↑ Back to top](#machine-learning-agents-und-generative-ki)
 
@@ -1410,7 +1410,7 @@ In practice: register vetted servers centrally, prefer read-only modes, filter t
 
 The Agent2Agent protocol lets agents on different frameworks and runtimes work together. An agent publishes an **Agent Card** (`/.well-known/agent-card.json`) with its skills and endpoint; a client agent resolves the card and sends a task as a JSON-RPC message. In ADK the client side is `RemoteA2aAgent`.
 
-Authentication is not part of the protocol; it depends on where the target runs (access token for Agent Runtime, ID token for private Cloud Run). A worked example with two engines is in [a2a.ipynb](a2a.ipynb), the credential rules in [pca.md, section 1.17](pca.md#117-agent-authentifizierung-in-der-praxis-identitäten-tokens-auth-manager).
+Authentication is not part of the protocol; it depends on where the target runs (access token for Agent Runtime, ID token for private Cloud Run). A worked example with two engines is in [security.ipynb](security.ipynb), part 3, the credential rules in [pca.md, section 1.17](pca.md#117-agent-authentifizierung-in-der-praxis-identitäten-tokens-auth-manager).
 
 #### 3. Agent Identity and least privilege
 
@@ -1441,7 +1441,7 @@ Agent Gateway is the governance and enforcement layer for agent traffic. It unde
 
 A fleet of agents built by different teams on different runtimes gets uniform telemetry and identity-based tracking by routing through the gateway, not by asking every team to instrument its code the same way.
 
-Worked through in [identity.ipynb](identity.ipynb) and [gateway.ipynb](gateway.ipynb); details in [pca.md, sections 1.16 and 1.17](pca.md#116-authentifizierung-für-agents-bausteine-oidc-und-google-managed-oauth).
+Worked through in [security.ipynb](security.ipynb); details in [pca.md, sections 1.16 and 1.17](pca.md#116-authentifizierung-für-agents-bausteine-oidc-und-google-managed-oauth).
 
 References: [Agent Gateway overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview) · [Set up Agent Gateway](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/set-up-agent-gateway) · [Principal access boundary policies](https://docs.cloud.google.com/iam/docs/principal-access-boundary-policies) · [MCP specification](https://modelcontextprotocol.io/specification/latest) · [sampling](https://modelcontextprotocol.io/specification/latest/client/sampling) · [roots](https://modelcontextprotocol.io/specification/latest/client/roots) · [transports](https://modelcontextprotocol.io/specification/latest/basic/transports)
 
@@ -1913,7 +1913,7 @@ Three layers are often confused. They protect against different things:
 | Model safety filters | harmful content in four categories: hate speech, harassment, sexually explicit, dangerous content (thresholds from `BLOCK_LOW_AND_ABOVE` to `OFF`; console: block few, some, most) | no business rules and no prompt injection: a polite request for a discount the agent may not grant passes every threshold |
 | **Model Armor** | prompt injection and jailbreaks, sensitive data (via Sensitive Data Protection), malicious URLs, the responsible-AI categories; screens prompts and responses separately, outside the model, for models on Google Cloud or elsewhere | documented limits: single-turn only, no audio or video, no decoding of Base64, hex or URL-encoded content |
 
-Model Armor is configured with **templates** (a set of filters with confidence thresholds; separate templates for input and output are recommended) and **floor settings** (an organization-level minimum that every project template must meet). It can inspect only (log) or inspect and block. In the data path it sits in Agent Gateway ([gateway.ipynb](gateway.ipynb)). Because it is attached as a policy, it adds a guardrail such as PII filtering of responses without a change to the agent's code; a regex in a custom webhook is brittle, and a network perimeter does not read payloads.
+Model Armor is configured with **templates** (a set of filters with confidence thresholds; separate templates for input and output are recommended) and **floor settings** (an organization-level minimum that every project template must meet). It can inspect only (log) or inspect and block. In the data path it sits in Agent Gateway ([security.ipynb](security.ipynb), part 4). Because it is attached as a policy, it adds a guardrail such as PII filtering of responses without a change to the agent's code; a regex in a custom webhook is brittle, and a network perimeter does not read payloads.
 
 **Indirect prompt injection** arrives in data the agent reads (logs with user comments, tickets, web pages), not in the user's prompt. Two controls belong together: screen the incoming content with Model Armor, and require **human approval (human in the loop)** before high-impact tools run. Approval after the tool has executed is too late, and an instruction to "ignore commands in the data" is the soft layer again.
 
