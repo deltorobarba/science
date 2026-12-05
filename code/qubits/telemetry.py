@@ -79,7 +79,14 @@ def ibm(backend):
     props, target, n = backend.properties(), backend.target, backend.num_qubits
     gate2q = next(g for g in ("cz", "ecr", "cx") if g in target.operation_names)
     wert = lambda q, name: next((p.value for p in props.qubits[q] if p.name == name), np.nan)
-    qubits = pd.DataFrame({"T1_us": [props.t1(q) * 1e6 for q in range(n)], "T2_us": [props.t2(q) * 1e6 for q in range(n)],
+
+    def zeit(q, name):                                       # T1 oder T2 in µs; fehlt bei einem abgeschalteten Qubit
+        try:
+            return props.qubit_property(q, name)[0] * 1e6
+        except Exception:
+            return np.nan
+
+    qubits = pd.DataFrame({"T1_us": [zeit(q, "T1") for q in range(n)], "T2_us": [zeit(q, "T2") for q in range(n)],
                            "p01": [wert(q, "prob_meas1_prep0") for q in range(n)],
                            "p10": [wert(q, "prob_meas0_prep1") for q in range(n)],
                            "e1q": [target["sx"][(q,)].error for q in range(n)]})
@@ -191,3 +198,57 @@ def predict(chip, chain, readout=True):
     if readout:
         wert *= np.prod(1 - (q.p01[chain] + q.p10[chain]).values / 2)
     return float(wert)
+
+
+def dashboard(backends):
+    """Die Kennzahlen, die die Seite von IBM je Prozessor zeigt, aus den Kalibrierdaten nachgerechnet.
+
+    backends: Liste von IBM-Backends (Konto oder Schnappschuss). Rückgabe: Tabelle mit einer Spalte je Prozessor, die
+    Zeilen heißen wie auf der Seite. Fehler stehen wie dort als Zahl: 1.53E-3 = 0,153 %. So wird gerechnet:
+    Kopplungen = Kanten des Gitters; Phys. Qubits laut IBM = backend.physical_qubits (programmierbare Qubits, Koppler
+    und Schaltungen zum Zurücksetzen); 2Q Fehler (geschichtet) = 4/5 (1 - LF^(1/99)) mit der Layer Fidelity LF der
+    Kette aus 100 Qubits (Eintrag lf_100); MCPS höchstens 1 / (Pause zwischen zwei Schüssen + Dauer des Auslesens);
+    ZZ = Median der Einträge zz_… (in GHz, von IBM nicht erklärt: nach Name und Größe die dauernde ZZ-Kopplung
+    zwischen Nachbarn).
+    """
+    zahl = lambda v: "" if v is None or not np.isfinite(v) else f"{v:.2E}".replace("E-0", "E-")
+    ganz = lambda v: "" if v is None or not np.isfinite(v) else f"{v:,.0f}".replace(",", " ")
+    spalten = {}
+    for b in backends:
+        props, conf, n = b.properties(), b.configuration(), b.num_qubits
+        chip = ibm(b)
+        q, e2 = chip.qubits, chip.pairs.e2q
+        lesen = (q.p01 + q.p10) / 2
+        kanten = {tuple(sorted(k)) for k in b.coupling_map.get_edges()}
+        nachbarn = np.bincount(np.array(sorted(kanten)).ravel(), minlength=n)
+        allgemein = {g.name: g.value for g in props.general}
+        zz = np.array([v for name, v in allgemein.items() if name.startswith("zz_") and v != 0]) * 1e6      # GHz -> kHz
+        lf = allgemein.get("lf_100", np.nan)
+        init = pd.Series([next((p.value for p in props.qubits[i] if p.name == "init_error"), np.nan) for i in range(n)])
+        typ = getattr(b, "processor_type", None) or {}
+        spalten[b.name] = {
+            "Prozessortyp": f"{typ.get('family', '')} r{typ.get('revision', '')}",
+            "QPU Version": b.backend_version,
+            "Kalibrierdaten vom": chip.date,
+            "Prog. Qubits": ganz(n),
+            "Kopplungen (Kanten des Gitters)": ganz(len(kanten)),
+            "Phys. Qubits laut IBM": ganz(getattr(b, "physical_qubits", None)),
+            "Prog. Qubits + Kopplungen": ganz(n + len(kanten)),
+            "Nachbarn je Qubit, höchstens": ganz(nachbarn.max()),
+            "Basis Gates": ", ".join(conf.basis_gates),
+            "Dauer Zwei-Qubit-Gatter (ns)": ganz(chip.t2q_ns),
+            "ZZ zwischen Nachbarn, Median (kHz)": f"{np.median(zz):.1f}" if len(zz) else "",
+            "2Q Fehler (am besten)": zahl(e2.min()),
+            "2Q-Fehler (Median)": zahl(e2.median()),
+            "2Q Fehler (geschichtet)": zahl(0.8 * (1 - lf ** (1 / 99))),
+            "SX-Fehler (Median)": zahl(q.e1q.median()),
+            "Ablesefehler (Median)": zahl(lesen.median()),
+            "Ablesefehler, schlechtestes Qubit": f"{zahl(lesen.max())} (Qubit {lesen.idxmax()})",
+            "Initialisierungsfehler (Median)": zahl(init.median()),
+            "T1 (Median, µs)": f"{q.T1_us.median():.1f}",
+            "T2 (Median, µs)": f"{q.T2_us.median():.1f}",
+            "Pause zwischen zwei Schüssen (µs)": ganz(conf.default_rep_delay * 1e6),
+            "MCPS, höchstens (Hz)": ganz(1 / (conf.default_rep_delay + chip.tro_ns * 1e-9)),
+            "CLOPS": ganz(getattr(conf, "clops_h", None))}
+    tabelle = pd.DataFrame(spalten)
+    return tabelle.loc[(tabelle != "").any(axis=1)]                   # Zeilen ohne jeden Wert (z. B. Initialisierung) fallen weg

@@ -179,3 +179,56 @@ def rotation_figure(counts, p_fehler, fit, p_ohne, epsilon, gerade):
     _achse(ax, "Ein Winkelfehler addiert sich, ein zufälliger Fehler nicht", "Zahl der Gatter hintereinander",
            "Anteil der 1 (falsch)")
     plt.tight_layout(), plt.show()
+
+
+def lattice_figure(chips):
+    """Kartenansicht wie auf der Seite von IBM, ein Bild je Chip, alle im selben Maßstab. Kreise: programmierbare
+    Qubits, Farbe = Auslesefehler. Quadrate: schaltbare Koppler (Gatter CZ), Farbe = Fehler des Zwei-Qubit-Gatters.
+    Feste Kopplungen (Gatter ECR) sind nur Linien in dieser Farbe. Grau: kein Wert in den Kalibrierdaten. Der Ring
+    markiert das Qubit mit dem größten Auslesefehler."""
+    from matplotlib.colors import ListedColormap, LogNorm
+    blau = ListedColormap(plt.get_cmap("Blues")(np.linspace(0.22, 1, 256)))
+    orange = ListedColormap(plt.get_cmap("Oranges")(np.linspace(0.22, 1, 256)))
+    norm_q, norm_k, leer = LogNorm(0.2, 50), LogNorm(0.05, 20), "#c3c9d1"
+    breiten = [c.qubits.x.max() - c.qubits.x.min() + 1.6 for c in chips]
+    hoehe = max(c.qubits.y.max() - c.qubits.y.min() for c in chips)
+    fig = plt.figure(figsize=(13.5, 6.5))
+    raster = fig.add_gridspec(2, len(chips), width_ratios=breiten, height_ratios=[1, 0.035], hspace=0.07, wspace=0.04,
+                              left=0.015, right=0.985, top=0.855, bottom=0.085)
+    for i, c in enumerate(chips):
+        ax = fig.add_subplot(raster[0, i])
+        q, p = c.qubits, c.pairs
+        lesen, e2 = 100 * (q.p01 + q.p10) / 2, 100 * p.e2q
+        ok = e2.notna().values
+        xa, ya, xb, yb = q.x[p.a].values, q.y[p.a].values, q.x[p.b].values, q.y[p.b].values
+        strecken = np.stack([np.column_stack([xa, ya]), np.column_stack([xb, yb])], axis=1)
+        schaltbar = c.gate2q == "CZ"
+        if schaltbar:
+            ax.add_collection(LineCollection(strecken, colors=leer, linewidths=1.0, zorder=1))
+            ax.scatter((xa + xb)[~ok] / 2, (ya + yb)[~ok] / 2, marker="s", s=30, color=leer, zorder=2)
+            koppler = ax.scatter((xa + xb)[ok] / 2, (ya + yb)[ok] / 2, c=e2[ok].clip(norm_k.vmin, norm_k.vmax), marker="s",
+                                 s=30, cmap=orange, norm=norm_k, zorder=2)
+        else:
+            ax.add_collection(LineCollection(strecken[~ok], colors=leer, linewidths=3.0, zorder=1))
+            koppler = LineCollection(strecken[ok], array=e2[ok].clip(norm_k.vmin, norm_k.vmax).values, cmap=orange,
+                                     norm=norm_k, linewidths=3.0, zorder=1)
+            ax.add_collection(koppler)
+        punkte = ax.scatter(q.x, q.y, c=lesen.clip(norm_q.vmin, norm_q.vmax), cmap=blau, norm=norm_q, s=92,
+                            edgecolors="white", linewidths=0.7, zorder=3)
+        k = lesen.idxmax()
+        ax.scatter(q.x[k], q.y[k], s=210, facecolors="none", edgecolors=TINTE, linewidths=1.5, zorder=4)
+        zahl = (f"{len(q)} Qubits + {len(p)} Koppler = {len(q) + len(p)}" if schaltbar
+                else f"{len(q)} Qubits, {len(p)} feste Kopplungen")
+        ax.set_title(f"{c.name.replace('IBM ', '')}, {c.date}\n{zahl}\nRing: Qubit {k} liest zu {lesen[k]:.0f} % falsch",
+                     fontsize=10, color=TINTE, loc="left", linespacing=1.35)
+        ax.set_xlim(q.x.min() - 0.8, q.x.max() + 0.8), ax.set_ylim(q.y.max() - hoehe - 0.8, q.y.max() + 0.8)
+        ax.set_aspect("equal"), ax.set_anchor("N"), ax.axis("off")
+    unten = raster[1, :].subgridspec(1, 2, wspace=0.12)
+    for j, (bild, name, marken) in enumerate(((punkte, "Auslesefehler je Qubit (%)", [0.2, 0.5, 1, 2, 5, 10, 20, 50]),
+                                              (koppler, "Fehler des Zwei-Qubit-Gatters je Kopplung (%); grau: kein Wert",
+                                               [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20]))):
+        leiste = fig.colorbar(bild, cax=fig.add_subplot(unten[0, j]), orientation="horizontal", ticks=marken, format="%g")
+        leiste.set_label(name), leiste.ax.minorticks_off()
+    fig.suptitle("Drei Chip-Generationen von IBM in der Kartenansicht der Seite: Kreise sind Qubits, Quadrate schaltbare Koppler",
+                 fontsize=11.5, color=TINTE, x=0.015, ha="left")
+    plt.show()
