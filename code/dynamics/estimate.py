@@ -3,7 +3,7 @@
 Der OTOC ist ein Mittel über viele Anfangszustände, und jeder Zustand wird nur endlich oft gemessen (ein Schuss gibt
 +1 oder -1). Der Schätzwert hat deshalb zwei Fehlerquellen: die Streuung von Zustand zu Zustand und das Rauschen der
 Schüsse. Dieses Modul rechnet den wahren Wert je Zustand exakt aus und spielt das Experiment darauf nach.
-Schritt 6 des Notebooks.
+Schritt 7 des Notebooks.
 """
 import numpy as np
 import pandas as pd

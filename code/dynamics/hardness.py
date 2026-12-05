@@ -4,7 +4,7 @@ Drei Sichten: (1) Speicher: Ein Zustand aus n Qubits hat 2^n Amplituden. (2) Ver
 in der Mitte durch, sagt die Verschränkungsentropie, wie viele Zahlen eine geschickte Darstellung (Matrixprodukt-
 zustand) mindestens braucht; sie wächst mit der Zeit. (3) Die Ausnahme: Schaltkreise, die nur aus Clifford-Gattern
 bestehen (H, S, CNOT), lassen sich mit einer Tabelle aus etwa 4 n^2 Bits verfolgen, egal wie verschränkt der Zustand
-ist. Schritt 7 des Notebooks.
+ist. Schritt 9 des Notebooks.
 """
 import time
 

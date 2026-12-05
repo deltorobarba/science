@@ -1,4 +1,5 @@
-"""Notebook dynamics: Abbildungen (Ausbreitung, Trotter-Fehler, Pulsfolge, Echo, OTOC, Schätzfehler, Rechenaufwand).
+"""Notebook dynamics: Abbildungen (Ausbreitung, Trotter-Fehler, Pulsfolge, Echo, OTOC, Lichtkegel, Schätzfehler,
+Kopplung schätzen, Rechenaufwand).
 
 Farben: Blau = erste Wahl bzw. exakte Rechnung, Orange = Vergleich bzw. Näherung niedrigerer Ordnung, Grün = dritte
 Reihe, Grau gestrichelt = Rechnung oder Fit.
@@ -138,6 +139,76 @@ def otoc_figure(zeiten, karte, abstand, ankunft, tempo):
     _achse(b, f"Die Störung läuft mit {tempo:.1f} Plätzen je Zeiteinheit".replace(".", ","),
            "Zeit (Einheiten von 1/J)", "OTOC")
     b.legend(frameon=False, fontsize=9, ncols=2)
+    plt.tight_layout()
+    plt.show()
+
+
+def pruning_figure(n, steps, j, hin, rueck, tabelle):
+    """Links: der Schaltkreis als Karte (jedes Zwei-Qubit-Gatter ein Strich zwischen zwei Spins), behaltene Gatter
+    blau, gestrichene grau. Rechts: OTOC und Echo gegen die Zahl der Schritte, mit und ohne Streichen."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(13, 3.9), gridspec_kw={"width_ratios": [1.5, 1]})
+    alle = [[(i, i + 1) for i in range(k % 2, n - 1, 2)] for k in range(2 * steps)]
+    spalten = [(k, alle[k], hin[k]) for k in range(2 * steps)] + [(4 * steps - k, alle[k], rueck[k]) for k in range(2 * steps)]
+    for x, lage, bleibt in spalten:
+        for paar in lage:
+            drin = paar in bleibt
+            a.plot([x, x], paar, color=BLAU if drin else HELL, linewidth=2.6 if drin else 1.8, solid_capstyle="round",
+                   zorder=3 if drin else 2)
+    mitte = 2 * steps
+    a.plot(mitte, j, marker="X", color=ORANGE, markersize=11, linestyle="none", zorder=4, label="Butterfly")
+    a.plot(4 * steps + 1, 0, marker="s", color=TINTE, markersize=8, linestyle="none", zorder=4, label="Messung")
+    a.plot([], [], color=BLAU, linewidth=2.6, label="Gatter bleibt")
+    a.plot([], [], color=HELL, linewidth=1.8, label="gestrichen")
+    a.axvline(mitte, color=GRAU, linewidth=0.8, linestyle="--")
+    a.set_yticks(range(n)), a.set_ylim(n - 0.5, -1.7), a.set_xlim(-1, 4 * steps + 2)
+    a.set_xticks([steps - 0.5, 3 * steps + 0.5], ["Hinweg", "Rückweg"])
+    a.set_title(f"Der Schaltkreis für {steps} Schritte: übrig bleibt, was in beiden Lichtkegeln liegt", fontsize=10.5,
+                color=TINTE, loc="left")
+    a.set_ylabel("Spin")
+    for seite in ("top", "right", "bottom"):
+        a.spines[seite].set_visible(False)
+    a.tick_params(axis="x", length=0)
+    a.legend(frameon=False, fontsize=8.5, loc="upper center", ncols=4, bbox_to_anchor=(0.5, 1.0))
+    s = tabelle.index.values
+    b.plot(s, tabelle["OTOC ohne Fehler"], color=GRAU, linewidth=1.4, linestyle="--", label="OTOC ohne Fehler")
+    for spalte, farbe, stil in (("Echo, alle", ORANGE, ":"), ("Echo, übrig", BLAU, ":"), ("OTOC, alle", ORANGE, "-"),
+                                ("OTOC, übrig", BLAU, "-")):
+        b.plot(s, tabelle[spalte], color=farbe, linewidth=1.7, linestyle=stil, marker="o", markersize=3.5,
+               label=spalte.replace(", alle", ", alle Gatter").replace(", übrig", ", nach dem Streichen"))
+    _achse(b, "Mit Gatterfehlern: weniger Gatter, mehr Signal", "Trotter-Schritte", "⟨Z⟩ auf Spin 0")
+    b.legend(frameon=False, fontsize=8.5, loc="lower left")
+    plt.tight_layout()
+    plt.show()
+
+
+def learning_figure(daten, kandidaten, chi2, kurven, chi2_single, wiederholt, falsch, g_true, zeigen=(0.5, 1.0)):
+    """Links: Messpunkte und Modellkurven. Mitte: Chi-Quadrat gegen den Kandidaten (die Landschaft), für die ganze
+    Kurve und für den letzten Zeitpunkt allein. Rechts: Schätzwerte aus wiederholten Experimenten."""
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(14, 3.9), gridspec_kw={"width_ratios": [1.1, 1.1, 1]})
+    werte = kandidaten["values"]
+    i_best = int(np.argmin(chi2))
+    for g, farbe in zip(zeigen, (GRUEN, ORANGE)):
+        a.plot(daten["times"], kurven[int(np.argmin(abs(werte - g)))], color=farbe, linewidth=1.3,
+               label=f"Modell g = {g:.1f}".replace(".", ","))
+    a.plot(daten["times"], kurven[i_best], color=BLAU, linewidth=1.6, label=f"Modell g = {werte[i_best]:.2f}".replace(".", ","))
+    a.errorbar(daten["times"], daten["mean"], yerr=daten["sigma"], color=TINTE, marker="o", markersize=4, linestyle="none",
+               capsize=2, label="gemessen", zorder=5)
+    _achse(a, "Die gemessene Kurve und drei Kandidaten", "Zeit (Einheiten von 1/J)", "OTOC")
+    a.legend(frameon=False, fontsize=8.5, loc="lower left")
+    b.plot(werte, chi2, color=BLAU, linewidth=1.7, label="ganze Kurve")
+    b.plot(werte, np.maximum(chi2_single, 0.05), color=ORANGE, linewidth=1.5, label="nur der letzte Zeitpunkt")
+    b.axhline(4, color=GRAU, linewidth=0.9, linestyle="--")
+    b.axvline(g_true, color=TINTE, linewidth=0.9)
+    b.set_yscale("log")
+    b.set_ylim(0.03, 3e6)
+    _achse(b, "Die Landschaft: Abstand zu den Daten je Kandidat", "Kandidat g für die Kopplung", "Chi-Quadrat")
+    b.legend(frameon=False, fontsize=8.5, loc="upper right")
+    kasten = np.linspace(min(wiederholt[:, 0].min(), falsch[:, 0].min()) - 0.005, max(wiederholt[:, 0].max(), falsch[:, 0].max()) + 0.005, 25)
+    c.hist(wiederholt[:, 0], bins=kasten, color=BLAU, alpha=0.85, label="Modell stimmt")
+    c.hist(falsch[:, 0], bins=kasten, color=ORANGE, alpha=0.75, label="übrige Kopplungen daneben")
+    c.axvline(g_true, color=TINTE, linewidth=1.0)
+    _achse(c, "Schätzwerte aus wiederholten Experimenten", "Schätzwert für g", "Anzahl")
+    c.legend(frameon=False, fontsize=8.5)
     plt.tight_layout()
     plt.show()
 
