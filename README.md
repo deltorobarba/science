@@ -15,6 +15,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * [Gates](https://github.com/deltorobarba/science/blob/main/code/gates.ipynb): fSim, CZ and iSWAP, decomposition, virtual Z, routing, decoupling
 * [Dynamics](https://github.com/deltorobarba/science/blob/main/code/dynamics.ipynb): Trotterization, pulse sequences, echo and OTOC, light cone, hardness
 * [Noise](https://github.com/deltorobarba/science/blob/main/code/noise.ipynb): Channels, trajectories, noise model against a simulated device, twirling, ZNE, drift
+* [Circuits](https://github.com/deltorobarba/science/blob/main/code/circuits.ipynb): Qiskit, Cirq and qsim side by side, ideal vs. noise model vs. processor, cost of a run
 
 **Study**
 * [Google Cloud Architecture](https://github.com/deltorobarba/science/blob/main/code/pca.md): GKE, Networking, Security, Data
