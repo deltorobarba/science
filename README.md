@@ -23,5 +23,5 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 **Google Cloud**
 * [Agent](https://github.com/deltorobarba/science/blob/main/code/agents.ipynb): Pipeline with ADK workflow graph, Memory Bank, Agent Engine deployment
 * [MCP](https://github.com/deltorobarba/science/blob/main/code/mcp.ipynb): on Cloud Run & Agent Platform. BigQuery MCP server, OIDC, ADK MCPToolset
-* [Models](https://github.com/deltorobarba/science/blob/main/code/models.ipynb): Gemini 4, GenAI SDK, Interactions API, OpenAI SDK, latency benchmark
+* [Models](https://github.com/deltorobarba/science/blob/main/code/models.ipynb): Gemini 4, GenAI SDK, Interactions API, OpenAI SDK
 * [Security](https://github.com/deltorobarba/science/blob/main/code/security.ipynb): Agent Identity, least privilege, A2A with mTLS, Agent Gateway, Model Armor
