@@ -17,7 +17,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * [Noise](https://github.com/deltorobarba/science/blob/main/code/noise.ipynb): Channels, trajectories, noise model against a simulated device, twirling, ZNE, drift
 * [Calibration](https://github.com/deltorobarba/science/blob/main/code/calibration.ipynb): fSim gate on a simulated test bench, tomography, Z phases, Floquet, XEB, crosstalk
 * [Circuits](https://github.com/deltorobarba/science/blob/main/code/circuits.ipynb): Qiskit, Cirq and qsim side by side, ideal vs. noise model vs. processor, cost of a run
-* [Diagnose](https://github.com/deltorobarba/science/blob/main/code/diagnose.ipynb): OTOC runs on a processor, echo tests, gate phases, tomography (stored outputs)
+* [Diagnose](https://github.com/deltorobarba/science/blob/main/code/diagnose.ipynb): OTOC runs on a processor, echo tests, gate phases, tomography
 
 **Study**
 * [Google Cloud Architecture](https://github.com/deltorobarba/science/blob/main/code/pca.md): GKE, Networking, Security, Data
