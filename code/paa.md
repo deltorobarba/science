@@ -1248,7 +1248,7 @@ Priority PayGo has org-level token-per-minute limits; above them traffic is serv
 - The price premium of Priority PayGo and the exact 429 message.
 - Which Gemini models are served in a given region (Module 6, section 6.2).
 
-References: [Use Provisioned Throughput](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/provisioned-throughput/use-provisioned-throughput) · [Priority PayGo](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/priority-paygo) · [Standard PayGo](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/standard-paygo) · [Tune models](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/tune-models) · [Use Gemma open models](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/open-models/use-gemma) · [models.ipynb](models.ipynb) (Gemini, open and partner models, latency benchmark)
+References: [Use Provisioned Throughput](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/provisioned-throughput/use-provisioned-throughput) · [Priority PayGo](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/priority-paygo) · [Standard PayGo](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/standard-paygo) · [Tune models](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/tune-models) · [Use Gemma open models](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/open-models/use-gemma) · [models.ipynb](models.ipynb) (Gemini, open and partner models via the GenAI SDK, the Interactions API and the OpenAI SDK)
 
 ---
 
@@ -1535,9 +1535,9 @@ Example: an agent is correct in 95% of cases. A lazy judge that always says PASS
 
 Every judge prompt needs three outcomes: `PASS if …`, `FAIL if …` and `INSUFFICIENT` when the evidence for a verdict is missing. A judge from the same model family grading its own output repeats the circular reasoning of Module 14; calibration against humans is what breaks it.
 
-##### 4.3 Applied to models.ipynb
+##### 4.3 Worked example: comparing two models
 
-In [models.ipynb](models.ipynb) the cells "Model Benchmark" (speed and LLM-as-a-judge) and "Model Evaluation" (Gen AI Evaluation Service with the rubric `GENERAL_QUALITY`) compare Gemini 3.8 Flash with DeepSeek V4.1 Flash on 10 prompts with one run each. What follows:
+A small comparison: Gemini 3.8 Flash against DeepSeek V4.1 Flash on 10 prompts with one run each, scored by speed, an LLM-as-a-judge and the Gen AI Evaluation Service with the rubric `GENERAL_QUALITY`. What follows:
 
 - **Two prompts have a fixed answer** and need no judge:
   - Train problem: at 10:00 train A has already covered 60 miles, 220 miles remain. The trains close at 60 + 80 = 140 mph, so it takes 220 / 140 = 1.571 h ≈ 94 minutes. They meet at about **11:34**.
@@ -1719,7 +1719,7 @@ Timings are estimates.
 2. **In the first days:** Artificial Analysis (index, price, tokens per second, time to first token), Vals AI, Epoch (ECI).
 3. **After one to two weeks:** Arena (needs enough votes, "preliminary" until then), SWE-bench Pro (SEAL), Terminal-Bench, τ-Bench, MCP-Atlas, HLE, GDPx.
 4. **After weeks to months:** METR (if still maintained), FrontierMath, the next MathArena competition, HAL.
-5. **Own evaluation:** run the cells in [models.ipynb](models.ipynb) with the new model ID (latency, Model Evaluation). This is level 2 with your own harness.
+5. **Own evaluation:** run your own prompt set against the new model ID (calls as in [models.ipynb](models.ipynb), scoring as in 4.3). This is level 2 with your own harness.
 6. **Update the snapshot table** (section 8) with the date.
 
 ##### 9.2 Automation options
@@ -1731,7 +1731,7 @@ Timings are estimates.
 | 1. Reminder | monthly calendar entry with checklist 9.1; subscribe to the blogs or newsletters of the main leaderboards | minutes | nothing to maintain | all manual |
 | 2. Scheduled script | Python script reads the ECI CSV and the text tables and rewrites the snapshot table with the date; scheduled via GitHub Actions (cron) or Cloud Scheduler with a Cloud Run job; result as a pull request | an afternoon | reproducible, primary sources only | breaks when a site changes its layout; dynamic pages missing |
 | 3. Scheduled agent | a scheduled AI agent (e.g. a Claude Code routine or an ADK agent as a Cloud Run job) reads the primary pages with a browser, compares with the snapshot and proposes changes and new benchmarks as a pull request | about a day | covers dynamic pages and new benchmarks | can confuse or invent numbers, hence rules: every number with source and date, unconfirmed values marked, merge only after review |
-| 4. Automatic own evaluation | detect a new model in Model Garden (query the model list via API), run the evaluation from models.ipynb as a job, results in BigQuery, comparison with the previous month | several days | answers the real question: does it fit my case? | cost per run, maintenance |
+| 4. Automatic own evaluation | detect a new model in Model Garden (query the model list via API), run your own evaluation (4.3) as a job, results in BigQuery, comparison with the previous month | several days | answers the real question: does it fit my case? | cost per run, maintenance |
 
 For stage 3: fetched web pages are data, not instructions (prompt injection, Module 11). The agent gets read-only web access and may only create a branch with a pull request, never write to `main` directly.
 
@@ -1743,7 +1743,7 @@ Model vs. harness · Scaffold · Harness ablation · Trajectory · Grounding · 
 
 #### 11. Exercises
 
-**E1: pass@k vs. pass^k.** Run five prompts from [models.ipynb](models.ipynb) five times each, compute p per prompt, then pass@3 and pass^3 with the estimators from section 3.
+**E1: pass@k vs. pass^k.** Take five prompts (the two with a fixed answer from 4.3 plus three of your own), run each five times (e.g. with the GenAI SDK as in [models.ipynb](models.ipynb)), compute p per prompt, then pass@3 and pass^3 with the estimators from section 3.
 
 **E2: Noise check.** For your own eval set, compute the 95% interval of the success rate. How large must a difference between two models be before you believe it?
 

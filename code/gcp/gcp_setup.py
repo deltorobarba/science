@@ -2,6 +2,7 @@
 
 installs(notebook)  installiert in Colab die festen Versionen eines Notebooks; lokal prüft es sie nur.
 connect(...)        setzt die Umgebungsvariablen für Vertex AI und gibt den vertexai.Client zurück.
+Die Imports je Notebook stehen daneben in imports_<notebook>.py.
 
 Hier steht nichts, was ein deployter Agent braucht. Agents und Tools werden im Notebook definiert und dort
 gepickelt; in der Cloud gibt es dieses Modul nicht.
