@@ -1,6 +1,6 @@
-"""Für calibration.ipynb: dasselbe Gatter allein und im Verbund mit einem Gatter auf dem Nachbarpaar.
+"""Für gates.ipynb: dasselbe Gatter allein und im Verbund mit einem Gatter auf dem Nachbarpaar.
 
-`calibrate` wiederholt die Schritte 2 bis 4 des Notebooks für ein Paar (acht Schaltkreise, Z-Phasen eintragen,
+`calibrate` wiederholt die Schritte 5 bis 7 des Notebooks für ein Paar (acht Schaltkreise, Z-Phasen eintragen,
 Tauschwinkel aus der Wiederholung). `phases` vermisst die übrige Z-Phase einmal allein und einmal, während das
 Nachbarpaar sein Gatter im selben Moment spielt. `matrix` misst den XEB-Fehler in allen vier Fällen: Korrektur allein
 oder im Verbund gemessen, Gatter allein oder im Verbund gespielt.

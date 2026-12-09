@@ -1,5 +1,5 @@
-"""Notebook calibration: Abbildungen (Echo aus Gatter und Inversem, Vermessung mit acht Schaltkreisen, Pendeln bei
-Wiederholung, XEB-Zerfall, Gatter allein und im Verbund, was ein Echo sieht).
+"""Notebook gates: Abbildungen (Echo aus Gatter und Inversem, Vermessung mit acht Schaltkreisen, Pendeln bei
+Wiederholung, XEB-Zerfall, Gatter allein und im Verbund).
 
 Farben: Blau = kalibriert bzw. Messung, Orange = unkalibriert bzw. mit Fehler, Grün = zweite Fehlerart, Grau =
 ideal, Hilfslinie oder nur zufällige Fehler.
@@ -124,28 +124,3 @@ def layers_figure(ergebnisse, paar):
                  ha="left")
     plt.tight_layout(), plt.show()
 
-
-def blindspot_figure(tabelle, empfindlichkeit, delta, z):
-    """Links Echo und OTOC gegen die Tiefe; Mitte und rechts Echo und Anteil am idealen Kontrast gegen die Fehlergröße."""
-    fig, (links, mitte, rechts) = plt.subplots(1, 3, figsize=(14, 3.9), gridspec_kw={"width_ratios": [1.25, 1, 1]})
-    s = tabelle.index.values
-    for name, farbe in (("ideal", GRAU), ("Winkel", ORANGE), ("Z-Phasen", GRUEN)):
-        etikett = {"ideal": "ohne Fehler", "Winkel": f"Tauschwinkel {1000 * delta:.0f} mrad zu groß",
-                   "Z-Phasen": f"Z-Phasen ± {1000 * z:.0f} mrad je Gatter"}[name]
-        links.plot(s, tabelle[f"Echo {name}" if name == "ideal" else f"Echo, {name}"], color=farbe, linewidth=1.6,
-                   linestyle="--", marker="o", markersize=4)
-        links.plot(s, tabelle[f"OTOC {name}" if name == "ideal" else f"OTOC, {name}"], color=farbe, linewidth=1.8,
-                   marker="o", markersize=4, label=etikett)
-    _achse(links, "Gestrichelt: Echo. Durchgezogen: OTOC", "Schritte", "⟨X⟩ auf dem Mess-Qubit")
-    links.legend(frameon=False, fontsize=8.5, loc="lower left")
-    e = empfindlichkeit
-    for ax, x, echo, anteil, farbe, titel, xname in (
-            (mitte, 1000 * e["deltas"], e["echo_delta"], e["share_delta"], ORANGE, "Fehler im Tauschwinkel", "Fehler je Gatter (mrad)"),
-            (rechts, 1000 * e["zs"], e["echo_z"], e["share_z"], GRUEN, "Z-Phasen ± z nach jedem Gatter", "z (mrad)")):
-        ax.plot(x, echo, color=farbe, linewidth=1.6, linestyle="--", label="Echo")
-        ax.plot(x, anteil, color=farbe, linewidth=1.9, label="Kontrast / idealer Kontrast")
-        ax.axhline(1, color=GRAU, linewidth=0.8)
-        ax.set_ylim(0.4, 1.7)
-        _achse(ax, f"{titel} ({e['steps']} Schritte)", xname, "Anteil")
-        ax.legend(frameon=False, fontsize=8.5, loc="upper left")
-    plt.tight_layout(), plt.show()

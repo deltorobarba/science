@@ -40,35 +40,3 @@ def predicted_error(c, k, shots):
     c = np.asarray(c)
     return float(np.sqrt(c.var(ddof=1) / k + np.mean(1 - c ** 2) / (k * shots)))
 
-
-def budget(c, total=20000, ks=(10, 20, 50, 100, 200, 500, 1000), reps=2000, seed=0):
-    """Dieselbe Zahl von Schüssen, verschieden verteilt: k Zustände mit je total / k Schüssen. Für jede Aufteilung
-    wird das Experiment `reps`-mal nachgespielt (Zustände zufällig aus c gezogen). Rückgabe: Tabelle mit dem
-    vorhergesagten und dem nachgespielten Fehler."""
-    rng = np.random.default_rng(seed)
-    c = np.asarray(c)
-    zeilen = []
-    for k in ks:
-        shots = total // k
-        wahl = rng.integers(0, len(c), (reps, k))
-        schaetzung = measure(c[wahl], shots, rng).mean(axis=1)
-        zeilen.append({"Zustände": k, "Schüsse je Zustand": shots, "Fehler vorhergesagt": predicted_error(c, k, shots),
-                       "Fehler nachgespielt": float(schaetzung.std(ddof=1)),
-                       "Anteil der Zustände": float(c.var(ddof=1) / k / predicted_error(c, k, shots) ** 2)})
-    return pd.DataFrame(zeilen).set_index("Zustände")
-
-
-def paired(c_a, c_b, k=50, shots=200, reps=4000, seed=0):
-    """Zwei Einstellungen A und B vergleichen: einmal auf denselben k Zuständen (gepaart), einmal auf verschiedenen.
-    Rückgabe: Dict mit dem wahren Unterschied, der Korrelation der Werte je Zustand und dem Fehler des gemessenen
-    Unterschieds in beiden Fällen (Streuung über `reps` nachgespielte Experimente)."""
-    rng = np.random.default_rng(seed)
-    c_a, c_b = np.asarray(c_a), np.asarray(c_b)
-    gleich = rng.integers(0, len(c_a), (reps, k))
-    anders = rng.integers(0, len(c_a), (reps, k))
-    a = measure(c_a[gleich], shots, rng).mean(axis=1)
-    gepaart = a - measure(c_b[gleich], shots, rng).mean(axis=1)
-    ungepaart = a - measure(c_b[anders], shots, rng).mean(axis=1)
-    return {"wahrer Unterschied": float(c_a.mean() - c_b.mean()), "Korrelation": float(np.corrcoef(c_a, c_b)[0, 1]),
-            "Fehler gepaart": float(gepaart.std(ddof=1)), "Fehler ungepaart": float(ungepaart.std(ddof=1)),
-            "gepaart": gepaart, "ungepaart": ungepaart}

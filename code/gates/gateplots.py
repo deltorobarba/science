@@ -1,4 +1,4 @@
-"""Notebook gates: Abbildungen (Gatterfamilien, Kosten, Pulse, Swap-Netzwerk, Zeitplan, Decoupling).
+"""Notebook gates: Abbildungen (Gatterfamilien, Kosten, Pulse, Swap-Netzwerk, Zeitplan).
 
 Farben: Blau = Prozessor mit CZ bzw. Zwei-Qubit-Gatter, Orange = Prozessor mit √iSWAP bzw. Wartezeit, Grün = fSim
 bzw. Umkehrpulse, Grau = Vergleich.
@@ -184,23 +184,3 @@ def timeline_figure(plaene):
     plt.tight_layout()
     plt.show()
 
-
-def decoupling_figure(segmente, dauer, mittel, fehler, t2_star):
-    """Links: Zeitplan mit Umkehrpulsen. Rechts: Anteil falscher Ergebnisse gegen die Kettenlänge für die vier
-    Fassungen (logarithmisch), mit statistischem Fehler."""
-    fig, (a, b) = plt.subplots(1, 2, figsize=(12.5, 3.9), gridspec_kw={"width_ratios": [1.5, 1]})
-    griffe = _zeitplan(a, segmente, dauer, "Leiter mit Decoupling",
-                       ("2q", "1q", "wartet", "decoupling"))
-    a.legend(handles=griffe, frameon=False, fontsize=8.5, ncols=4, loc="lower right", bbox_to_anchor=(1.0, 1.06))
-    stil = {"Leiter": (ORANGE, "o", "-"), "von der Mitte": (BLAU, "s", "-"), "Leiter + Decoupling": (ORANGE, "o", "--"),
-            "von der Mitte + Decoupling": (BLAU, "s", "--")}
-    for name, (farbe, marke, strich) in stil.items():
-        voll = "none" if strich == "--" else farbe
-        b.errorbar(mittel.index, 100 * (1 - mittel[name]), yerr=100 * fehler[name], color=farbe, marker=marke,
-                   markerfacecolor=voll, linestyle=strich, linewidth=1.6, markersize=5, capsize=2, label=name)
-    b.set_yscale("log")
-    _achse(b, f"Falsche Ergebnisse bei langsamem Rauschen (T2* = {1e6 * t2_star:.0f} µs)", "Kettenlänge n",
-           "Anteil nicht 0…0 (%)")
-    b.legend(frameon=False, fontsize=8.5, loc="upper left")
-    plt.tight_layout()
-    plt.show()

@@ -1,5 +1,5 @@
-"""Notebook dynamics: Abbildungen (Ausbreitung, Trotter-Fehler, Pulsfolge, Echo, OTOC, Lichtkegel, Schätzfehler,
-Kopplung schätzen, Rechenaufwand).
+"""Notebook dynamics: Abbildungen (Ausbreitung, Trotter-Fehler, Pulsfolge, Echo, OTOC, Lichtkegel,
+Kopplung schätzen).
 
 Farben: Blau = erste Wahl bzw. exakte Rechnung, Orange = Vergleich bzw. Näherung niedrigerer Ordnung, Grün = dritte
 Reihe, Grau gestrichelt = Rechnung oder Fit.
@@ -212,55 +212,3 @@ def learning_figure(daten, kandidaten, chi2, kurven, chi2_single, wiederholt, fa
     plt.tight_layout()
     plt.show()
 
-
-def estimate_figure(werte, haushalt, paar):
-    """Links: wahrer Wert je Anfangszustand. Mitte: Fehler des Mittels bei gleicher Zahl von Schüssen, verschieden
-    verteilt. Rechts: gemessener Unterschied zweier Einstellungen, gepaart und ungepaart."""
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 3.7))
-    a.hist(werte, bins=24, color=BLAU, alpha=0.8)
-    a.axvline(werte.mean(), color=TINTE, linewidth=1.2)
-    a.set_ylim(0, a.get_ylim()[1] * 1.15)
-    a.text(werte.mean(), a.get_ylim()[1] * 0.98, f"Mittel {werte.mean():.2f} ".replace(".", ","), fontsize=9, color=TINTE,
-           va="top", ha="right")
-    _achse(a, f"Wahrer Wert für {len(werte)} Anfangszustände", "OTOC je Zustand", "Zahl der Zustände")
-    b.loglog(haushalt.index, haushalt["Fehler vorhergesagt"], color=GRAU, linewidth=1.2, linestyle="--", label="Formel")
-    b.loglog(haushalt.index, haushalt["Fehler nachgespielt"], "o", color=BLAU, markersize=6, label="nachgespielt")
-    schuesse = f"{int(haushalt.index[0] * haushalt['Schüsse je Zustand'].iloc[0]):,}".replace(",", " ")
-    _achse(b, f"{schuesse} Schüsse, verschieden verteilt", "Zahl der Zustände", "Fehler des Mittels")
-    b.legend(frameon=False, fontsize=9)
-    kanten = np.linspace(min(paar["ungepaart"].min(), paar["gepaart"].min()),
-                         max(paar["ungepaart"].max(), paar["gepaart"].max()), 50)
-    c.hist(paar["ungepaart"], bins=kanten, color=ORANGE, alpha=0.6, label="verschiedene Zustände")
-    c.hist(paar["gepaart"], bins=kanten, color=BLAU, alpha=0.7, label="dieselben Zustände")
-    c.axvline(paar["wahrer Unterschied"], color=TINTE, linewidth=1.2)
-    c.axvline(0, color=GRAU, linewidth=0.8, linestyle=":")
-    _achse(c, "Gemessener Unterschied zweier Einstellungen", "Unterschied A − B", "Zahl der Experimente")
-    c.set_ylim(0, c.get_ylim()[1] * 1.3)
-    c.legend(frameon=False, fontsize=8.5, loc="upper left")
-    plt.tight_layout()
-    plt.show()
-
-
-def hardness_figure(verschraenkung, zeit_vektor, zeit_tabelle):
-    """Links: Verschränkungsentropie gegen die Zeit für zwei Kettenlängen. Mitte: nötige Bond-Dimension.
-    Rechts: Rechenzeit des Simulators mit allen Amplituden und mit der Clifford-Tabelle."""
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 3.7))
-    for (n, tabelle), farbe in zip(verschraenkung.items(), (ORANGE, BLAU)):
-        a.plot(tabelle.index, tabelle["Entropie (Bits)"], "o-", color=farbe, linewidth=1.6, markersize=4,
-               label=f"{n} Spins")
-        a.axhline(n / 2, color=farbe, linewidth=0.8, linestyle=":")
-        a.text(0.0, n / 2 + 0.08, f"höchstens {n // 2} Bits ({n} Spins)", fontsize=8, color=farbe)
-        b.semilogy(tabelle.index, tabelle["Bond-Dimension"], "o-", color=farbe, linewidth=1.6, markersize=4,
-                   label=f"{n} Spins (höchstens {2 ** (n // 2)})")
-    _achse(a, "Verschränkung zwischen linker und rechter Hälfte", "Zeit (Einheiten von 1/J)", "Entropie (Bits)")
-    a.legend(frameon=False, fontsize=9, loc="lower right")
-    _achse(b, "Nötige Bond-Dimension", "Zeit (Einheiten von 1/J)", "behaltene Schmidt-Koeffizienten")
-    b.legend(frameon=False, fontsize=9, loc="lower right")
-    c.loglog(list(zeit_vektor), list(zeit_vektor.values()), "o-", color=ORANGE, linewidth=1.6, markersize=5,
-             label="alle Amplituden")
-    c.loglog(list(zeit_tabelle), list(zeit_tabelle.values()), "s-", color=BLAU, linewidth=1.6, markersize=5,
-             label="Clifford-Tabelle")
-    _achse(c, "Rechenzeit für Clifford-Schaltkreise", "Zahl der Qubits", "Sekunden")
-    c.legend(frameon=False, fontsize=9)
-    plt.tight_layout()
-    plt.show()

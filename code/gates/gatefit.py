@@ -1,4 +1,4 @@
-"""Für calibration.ipynb: ein fSim-Gatter mit kleinen Schaltkreisen vermessen.
+"""Für gates.ipynb: ein fSim-Gatter mit kleinen Schaltkreisen vermessen.
 
 Drei Messungen, alle über einen `cirq.Sampler` (hier der Prüfstand aus `bench.py`, auf einem Prozessor sein
 Sampler): das Echo aus Gatter und Inversem (`echo`), die Vermessung mit acht Schaltkreisen (`tomography`: Tauschwinkel

@@ -162,25 +162,6 @@ def rb_figure(lengths, survival, fit, qubit):
     plt.tight_layout(), plt.show()
 
 
-def rotation_figure(counts, p_fehler, fit, p_ohne, epsilon, gerade):
-    """Wiederholtes Gatter: mit eingebautem Winkelfehler (Punkte und Fit aus fit_rotation) und ohne (Punkte und
-    Gerade), dazu die Kurve für zufällige Fehler derselben Größe je Gatter."""
-    n = 2 * np.asarray(counts, float)
-    fein = np.linspace(0, n.max(), 400)
-    eps, _, a, b, kappa = fit
-    fig, ax = plt.subplots(figsize=(7.4, 3.9))
-    ax.plot(n, p_fehler, "o", color=BLAU, markersize=5, label=f"Gatter mit Winkelfehler {1000 * epsilon:.0f} mrad, mit Fit")
-    ax.plot(fein, b + a * (1 - np.exp(-fein / 2 / kappa) * np.cos(fein * eps)) / 2, color=BLAU, linewidth=1.6)
-    ax.plot(n, p_ohne, "o", color=ORANGE, markersize=5, markerfacecolor="white", label="Gatter ohne Winkelfehler, mit Gerade")
-    ax.plot(fein, gerade[1] + gerade[0] * fein, color=ORANGE, linewidth=1.3)
-    zufall = (1 - (1 - 2 * np.sin(epsilon / 2) ** 2) ** fein) / 2
-    ax.plot(fein, zufall, "--", color=GRAU, linewidth=1.3, label="Rechnung: derselbe Fehler je Gatter, aber zufällig")
-    ax.set_ylim(-0.03, 1.5), ax.set_yticks(np.arange(0, 1.01, 0.2)), ax.legend(frameon=False, fontsize=9, loc="upper left")
-    _achse(ax, "Ein Winkelfehler addiert sich, ein zufälliger Fehler nicht", "Zahl der Gatter hintereinander",
-           "Anteil der 1 (falsch)")
-    plt.tight_layout(), plt.show()
-
-
 def lattice_figure(chips):
     """Kartenansicht wie auf der Seite von IBM, ein Bild je Chip, alle im selben Maßstab. Kreise: programmierbare
     Qubits, Farbe = Auslesefehler. Quadrate: schaltbare Koppler (Gatter CZ), Farbe = Fehler des Zwei-Qubit-Gatters.

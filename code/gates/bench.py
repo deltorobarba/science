@@ -1,4 +1,4 @@
-"""Für calibration.ipynb: ein Prüfstand, der einen Prozessor mit verstellten Zwei-Qubit-Gattern nachstellt.
+"""Für gates.ipynb: ein Prüfstand, der einen Prozessor mit verstellten Zwei-Qubit-Gattern nachstellt.
 
 Der Prüfstand ist ein `cirq.Sampler`. Jedes fSim-Gatter eines Schaltkreises ersetzt er durch das, was ein Gerät
 wirklich spielen würde: Tauschwinkel und Phasenwinkel um einen festen Bruchteil falsch, danach auf jedem der beiden

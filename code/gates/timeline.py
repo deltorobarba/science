@@ -4,7 +4,7 @@ Ein Schaltkreis ist eine Folge von Momenten; jeder Moment dauert so lang wie sei
 einem Moment kein Gatter hat, wartet, und während es wartet, dreht eine kleine Abweichung seiner Frequenz die Phase
 weiter. Das Modell hier: Jedes Qubit hat in jedem Durchlauf eine feste, zufällige Frequenzabweichung (langsames
 Rauschen). Umkehrpulse (X) in den Wartezeiten drehen das Vorzeichen der aufgelaufenen Phase um, sodass sie sich
-aufhebt (Decoupling). Schritte 5 und 6 des Notebooks.
+aufhebt (Decoupling). Schritt 4 des Notebooks.
 """
 import cirq
 import numpy as np
@@ -124,18 +124,6 @@ def success(circuit, sigma_hz=SIGMA_HZ, draws=400, seed=0):
         zustand = (zustand @ u.T) * np.exp(-0.5j * winkel @ vorzeichen.T)
     p = abs(zustand[:, 0]) ** 2
     return float(p.mean()), float(p.std(ddof=1) / np.sqrt(draws))
-
-
-def compare(groessen=range(3, 10), draws=400, seed=0):
-    """Erfolg (Anteil 0...0) je Kettenlänge für vier Fassungen desselben Schaltkreises. Rückgabe: Tabelle der
-    Mittelwerte und Tabelle der statistischen Fehler."""
-    mittel, fehler = {}, {}
-    for n in groessen:
-        fassungen = variants(n)
-        werte = {name: success(kreis, draws=draws, seed=seed) for name, kreis in fassungen.items()}
-        mittel[n] = {name: w[0] for name, w in werte.items()}
-        fehler[n] = {name: w[1] for name, w in werte.items()}
-    return pd.DataFrame(mittel).T.rename_axis("n"), pd.DataFrame(fehler).T.rename_axis("n")
 
 
 def variants(n):

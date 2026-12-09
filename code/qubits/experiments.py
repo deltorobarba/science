@@ -2,8 +2,8 @@
 
 Jede Funktion baut Schaltkreise aus x, sx, rz, h, cx, delay und measure (Register "c") oder wertet deren Ergebnisse
 aus: GHZ-Zustand auf einer Kette, T1 (Warten nach einem X), T2 (Ramsey, Echo, CPMG), Verwechslungsmatrix des
-Auslesens, Randomized Benchmarking und ein wiederholtes Gatter mit absichtlichem Winkelfehler. Dazu ein kleines
-Modell für langsames Phasenrauschen (dephasing_model), das zeigt, warum Umkehrpulse helfen.
+Auslesens und Randomized Benchmarking. Dazu ein kleines Modell für langsames Phasenrauschen (dephasing_model), das
+zeigt, warum Umkehrpulse helfen.
 """
 import numpy as np
 from qiskit import QuantumCircuit
@@ -85,20 +85,6 @@ def rb_circuits(lengths, n_seq=12, seed=1):
     return out
 
 
-def repeated_circuits(counts, epsilon):
-    """Ein X-Gatter mit Winkelfehler, rx(pi + epsilon), 2k-mal hintereinander: Ohne Fehler steht das Qubit wieder in 0.
-    Die Winkelfehler addieren sich: Der Anteil der 1 ist sin^2(k * epsilon)."""
-    out = []
-    for k in counts:
-        c = QuantumCircuit(1, 1, name=f"wdh_{k}")
-        for _ in range(2 * int(k)):
-            c.rx(np.pi + epsilon, 0)
-            c.barrier()
-        c.measure(0, 0)
-        out.append(c)
-    return out
-
-
 # ---- Auswertung
 
 def p1(results):
@@ -138,27 +124,6 @@ def fit_rb(lengths, survival):
     p, cov = curve_fit(lambda x, a, q: a * q ** x + 0.5, m, s.mean(axis=1), p0=(0.5, 0.999), sigma=fehler,
                        absolute_sigma=True, bounds=([0, 0.5], [0.6, 1]))
     return (1 - p[1]) / 2, float(np.sqrt(cov[1, 1])) / 2, p[0], p[1]
-
-
-def fit_rotation(counts, p1, shots):
-    """Passt p1 = b + a * (1 - exp(-k / kappa) * cos(2 k epsilon)) / 2 an: eine Drehung um 2 k epsilon, deren
-    Kontrast durch die übrigen Fehler langsam abnimmt. Rückgabe: (epsilon in rad, Fehler von epsilon, a, b, kappa)."""
-    k, y = np.asarray(counts, float), np.asarray(p1, float)
-    modell = lambda x, eps, a, b, kappa: b + a * (1 - np.exp(-x / kappa) * np.cos(2 * x * eps)) / 2
-    oben = np.pi / (4 * np.diff(k).min())        # größere Winkel sehen bei diesem Abstand der k genauso aus (Aliasing)
-    beste = None
-    for start in np.linspace(0.02, 0.98, 25) * oben:             # mehrere Startwerte: die Kurve hat viele Nebenminima
-        try:
-            p, cov = curve_fit(modell, k, y, p0=(start, 0.9, 0.01, 10 * k.max()), sigma=shot_error(y, shots),
-                               absolute_sigma=True,
-                               bounds=([0, 0, -0.1, k.max() / 10], [oben, 1.1, 0.3, 1e4 * k.max()]))
-        except RuntimeError:
-            continue
-        rest = np.sum(((modell(k, *p) - y) / shot_error(y, shots)) ** 2)
-        if beste is None or rest < beste[0]:
-            beste = (rest, p, cov)
-    _, p, cov = beste
-    return p[0], float(np.sqrt(cov[0, 0])), p[1], p[2], p[3]
 
 
 def confusion(results):

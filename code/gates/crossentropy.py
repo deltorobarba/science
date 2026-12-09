@@ -1,4 +1,4 @@
-"""Für calibration.ipynb: Cross-Entropy Benchmarking (XEB) eines Zwei-Qubit-Gatters mit den Werkzeugen von Cirq.
+"""Für gates.ipynb: Cross-Entropy Benchmarking (XEB) eines Zwei-Qubit-Gatters mit den Werkzeugen von Cirq.
 
 Ablauf wie auf einem Prozessor: `generate_library_of_2q_circuits` baut Zufallsschaltkreise (Lagen aus zufälligen
 Ein-Qubit-Gattern und dem Gatter), `sample_2q_xeb_circuits` lässt sie in mehreren Tiefen laufen (auf mehreren Paaren
