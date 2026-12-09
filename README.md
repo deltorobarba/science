@@ -14,7 +14,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * [Qubits](https://github.com/deltorobarba/science/blob/main/code/qubits.ipynb): Calibration data of Willow and IBM Heron, T1, T2, readout, benchmarking
 * [Gates](https://github.com/deltorobarba/science/blob/main/code/gates.ipynb): fSim, CZ and iSWAP, virtual Z, routing, tomography, Floquet, XEB, crosstalk
 * [Dynamics](https://github.com/deltorobarba/science/blob/main/code/dynamics.ipynb): Trotterization, pulse sequences, echo and OTOC, light cone, pruning
-* [Noise](https://github.com/deltorobarba/science/blob/main/code/noise.ipynb): Channels, trajectories, noise model against a simulated device, twirling, ZNE, drift
+* [Noise](https://github.com/deltorobarba/science/blob/main/code/noise.ipynb): Channels, trajectories, noise model in simulation, twirling, ZNE, drift
 
 **Study**
 * [Google Cloud Architecture](https://github.com/deltorobarba/science/blob/main/code/pca.md): GKE, Networking, Security, Data
