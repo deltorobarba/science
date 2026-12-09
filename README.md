@@ -16,6 +16,3 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * [Dynamics](https://github.com/deltorobarba/science/blob/main/code/dynamics.ipynb): Trotterization, pulse sequences, echo and OTOC, light cone, pruning
 * [Noise](https://github.com/deltorobarba/science/blob/main/code/noise.ipynb): Channels, trajectories, noise model in simulation, twirling, ZNE, drift
 
-**Study**
-* [Google Cloud Architecture](https://github.com/deltorobarba/science/blob/main/code/pca.md): GKE, Networking, Security, Data
-* [Google Agent Architecture](https://github.com/deltorobarba/science/blob/main/code/paa.md): Agents, models, skills, evaluation
