@@ -16,15 +16,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * [Dynamics](https://github.com/deltorobarba/science/blob/main/code/dynamics.ipynb): Trotterization, pulse sequences, echo and OTOC, light cone, pruning
 * [Noise](https://github.com/deltorobarba/science/blob/main/code/noise.ipynb): Channels, trajectories, noise model against a simulated device, twirling, ZNE, drift
 * [Calibration](https://github.com/deltorobarba/science/blob/main/code/calibration.ipynb): fSim gate on simulated test, tomography, Z phases, Floquet, XEB, crosstalk
-* [Circuits](https://github.com/deltorobarba/science/blob/main/code/circuits.ipynb): Qiskit, Cirq and qsim side by side, ideal vs. noise model vs. processor
-* [Diagnose](https://github.com/deltorobarba/science/blob/main/code/diagnose.ipynb): OTOC runs on a processor, echo tests, gate phases, tomography
 
 **Study**
 * [Google Cloud Architecture](https://github.com/deltorobarba/science/blob/main/code/pca.md): GKE, Networking, Security, Data
 * [Google Agent Architecture](https://github.com/deltorobarba/science/blob/main/code/paa.md): Agents, models, skills, evaluation
-
-**Google Cloud**
-* [Agent](https://github.com/deltorobarba/science/blob/main/code/agents.ipynb): Pipeline with ADK workflow graph, Memory Bank, Agent Engine deployment
-* [Models](https://github.com/deltorobarba/science/blob/main/code/models.ipynb): Gemini, Gemma, 3P Models, GenAI SDK, Interactions API, OpenAI SDK
-* [MCP](https://github.com/deltorobarba/science/blob/main/code/mcp.ipynb): on Cloud Run & Agent Platform. BigQuery MCP server, OIDC, ADK MCPToolset
-* [Security](https://github.com/deltorobarba/science/blob/main/code/security.ipynb): Agent Identity, least privilege, A2A with mTLS, Agent Gateway, Model Armor
