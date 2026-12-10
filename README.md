@@ -12,6 +12,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 
 **Maths & Science**
 * [Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, molecular symmetry, finite fields, Shor, stabilizer codes
+* [Lie Groups](https://github.com/deltorobarba/science/blob/main/code/lie.ipynb): Rotations, BCH, robot arm, spin, oscillator, Clifford group, stabilizer tableau
 
 **Quantum Computing**
 * [Qubits](https://github.com/deltorobarba/science/blob/main/code/qubits.ipynb): Calibration data of Willow and IBM Heron, T1, T2, readout, benchmarking
