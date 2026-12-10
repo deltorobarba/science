@@ -11,7 +11,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 *Machine Learning and Quantum Research Engineer at Google Cloud*
 
 **Maths & Science**
-* [Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, Fields
+* [Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, molecular symmetry, finite fields, Shor, stabilizer codes
 
 **Quantum Computing**
 * [Qubits](https://github.com/deltorobarba/science/blob/main/code/qubits.ipynb): Calibration data of Willow and IBM Heron, T1, T2, readout, benchmarking
