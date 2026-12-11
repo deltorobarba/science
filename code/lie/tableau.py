@@ -4,7 +4,7 @@ Ein Stabilizer-Zustand auf n Qubits ist durch n Paulis festgelegt, die ihn unver
 (Aaronson und Gottesman, 2004) speichert diese n Erzeuger und n Hilfszeilen (Destabilizer) als Bits: je Zeile wo
 ein X steht, wo ein Z steht, und ein Vorzeichen. Die Gatter H, S und CNOT ändern nur Spalten; eine Messung ist eine
 Zeilenrechnung. Dieses Modul enthält das Tableau, einen Zustandsvektor zum Nachprüfen an kleinen Schaltkreisen und
-den Lauf eines Stabilizer-Codes aus dem Notebook algebra. Schritt 10. Keine Daten von außen.
+den Lauf eines Stabilizer-Codes aus dem Notebook algebra. Schritt 11. Keine Daten von außen.
 """
 import time
 

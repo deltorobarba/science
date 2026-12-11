@@ -4,7 +4,7 @@ Ein Hamiltonian, der in x und p höchstens quadratisch ist (Drehung im Phasenrau
 bewegt die Operatoren linear: (x, p) ↦ S·(x, p) mit einer Matrix S, die die Vertauschungsregel erhält
 (S Ω Sᵀ = Ω, symplektisch). Ein Gauß-Zustand ist durch Mittelwerte und Kovarianzmatrix festgelegt und bleibt
 dabei einer. Dieses Modul rechnet solche Zustände mit kleinen Matrizen und prüft sie gegen die Rechnung mit vielen
-Niveaus aus dem Modul oscillator. Das ist die kontinuierliche Fassung von Clifford-Gattern und Tableau. Schritt 11.
+Niveaus aus dem Modul oscillator. Das ist die kontinuierliche Fassung von Clifford-Gattern und Tableau. Schritt 12.
 Keine Daten von außen.
 """
 import numpy as np

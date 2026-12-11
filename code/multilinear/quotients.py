@@ -9,7 +9,7 @@ mit s = −1 (antikommutativ) oder s = +1 (kommutativ). Ohne Rest sind das die �
 einer Zahl als Rest die Clifford-Algebra (symmetrische Form) und die Weyl-Algebra (antisymmetrische Form), mit einem
 Vektor als Rest die einhüllende Algebra einer Lie-Algebra. Das Modul bringt jedes Wort mit dieser Regel in die
 Reihenfolge der Basis (Normalform) und rechnet damit Produkte. Geprüft wird auf einem zweiten Weg: Dimensionen über
-den Rang des Ideals, Produkte über Matrizen. Schritte 4, 5, 7 bis 11. Keine Daten von außen.
+den Rang des Ideals, Produkte über Matrizen. Schritte 4, 5, 7 bis 12. Keine Daten von außen.
 """
 import itertools
 import math
@@ -314,6 +314,39 @@ def family_frame(u, v):
     return pd.DataFrame(zeilen).T
 
 
+def fate(element):
+    """Was aus einem Teil geworden ist: 'wird 0', 'wird eine Zahl' oder 'bleibt'."""
+    if not element.teile:
+        return "wird 0"
+    return "wird eine Zahl" if set(element.teile) == {()} else "bleibt"
+
+
+def parts(alg, u, v):
+    """Symmetrischer und antisymmetrischer Teil von u ⊗ v, in der Algebra ausgewertet: ½(u·v + v·u) und ½(u·v − v·u)."""
+    x, y = alg.vektor(u), alg.vektor(v)
+    return (x * y + y * x) / 2, (x * y - y * x) / 2
+
+
+def parts_frame(u, v):
+    """Symmetrisch gegen kommutativ: Jede Regel nimmt sich einen der beiden Teile von u ⊗ v vor. Ohne Form setzt sie
+    ihn auf 0, mit Form ersetzt sie ihn durch eine Zahl; der andere Teil bleibt."""
+    zeilen = {}
+    for alg in family():
+        sym, anti = parts(alg, u, v)
+        zeilen[alg.name] = {"½(u·v + v·u)": str(sym), "symmetrischer Teil": fate(sym),
+                            "½(u·v − v·u)": str(anti), "antisymmetrischer Teil": fate(anti)}
+    return pd.DataFrame(zeilen).T
+
+
+def polarization_text(u, v):
+    """Warum v ⊗ v = 0 alle symmetrischen Tensoren löscht: u ⊗ v + v ⊗ u ist eine Kombination von Quadraten."""
+    t = tensor(2, ("a", "b"))
+    x, y = t.vektor(u), t.vektor(v)
+    stimmt = x * y + y * x == (x + y) * (x + y) - x * x - y * y
+    return (f"Polarisation: u ⊗ v + v ⊗ u = (u + v) ⊗ (u + v) − u ⊗ u − v ⊗ v: {'stimmt' if stimmt else 'stimmt nicht'}. "
+            "Wer alle Quadrate v ⊗ v auf 0 setzt, setzt deshalb jeden symmetrischen Tensor vom Grad 2 auf 0.")
+
+
 def polynomial_check(rng, versuche=50):
     """Die symmetrische Algebra rechnet wie Polynome: Vergleich mit dem Ausmultiplizieren in sympy."""
     import sympy as sp
@@ -343,6 +376,104 @@ def step_grades(alg, rng, grad=2):
     vektor = alg.vektor([int(c) for c in rng.integers(1, 4, size=alg.n)])
     element = Element(alg, {w: int(rng.integers(1, 4)) for w in alg.basis(grad)})
     return (vektor * element).grade()
+
+
+# ----- Schritt 10: der Grad 2 der Algebren mit Form -----
+def quadratics(alg):
+    """Der Teil vom Grad 2, den die Form nicht zu einer Zahl macht: ¼(e_i·e_j − e_j·e_i) mit i < j in der
+    Clifford-Algebra (antisymmetrisch), ½(e_i·e_j + e_j·e_i) mit i ≤ j in der Weyl-Algebra (symmetrisch).
+    Die Vorfaktoren sind so gewählt, dass der Kommutator mit einem Basisvektor wieder ein Basisvektor ist."""
+    if alg.s == -1:
+        return {(i, j): Fraction(1, 4) * (alg.e(i, j) - alg.e(j, i)) for i, j in itertools.combinations(range(alg.n), 2)}
+    return {(i, j): Fraction(1, 2) * (alg.e(i, j) + alg.e(j, i)) for i, j in itertools.combinations_with_replacement(range(alg.n), 2)}
+
+
+def action(alg, element):
+    """Die Matrix M mit [element, e_k] = Σ M[l, k]·e_l; None, wenn ein Kommutator kein Vektor ist."""
+    m = np.zeros((alg.n, alg.n))
+    for k in range(alg.n):
+        bild = element * alg.e(k) - alg.e(k) * element
+        if any(len(w) != 1 for w in bild.teile):
+            return None
+        for (l,), c in bild.teile.items():
+            m[l, k] = float(c)
+    return m
+
+
+def _im_spann(element, basis):
+    """Ist element eine Kombination der Elemente in basis?"""
+    woerter = sorted(set(element.teile) | {w for e in basis for w in e.teile})
+    zeilen = np.array([[float(e.teile.get(w, 0)) for w in woerter] for e in basis])
+    ziel = np.array([[float(element.teile.get(w, 0)) for w in woerter]])
+    return np.linalg.matrix_rank(np.vstack([zeilen, ziel]), tol=1e-9) == np.linalg.matrix_rank(zeilen, tol=1e-9)
+
+
+def _erhaltende(form):
+    """Dimension des Raums aller Matrizen M mit MᵀF + FM = 0 (die Lie-Algebra der Abbildungen, die F erhalten)."""
+    n = len(form)
+    spalten = []
+    for k in range(n * n):
+        m = np.zeros(n * n)
+        m[k] = 1
+        m = m.reshape(n, n)
+        spalten.append((m.T @ form + form @ m).ravel())
+    return n * n - np.linalg.matrix_rank(np.array(spalten), tol=1e-9)
+
+
+def _hoechster_grad(alg, ohne, rng, versuche):
+    """Der Teil vom höchsten Grad eines Produkts mit Form gleicht dem Produkt ohne Form (wie oft von versuche)."""
+    treffer = 0
+    for _ in range(versuche):
+        p, q = (int(g) for g in rng.integers(1, 4, size=2))
+        x = {w: int(rng.integers(-3, 4)) for w in alg.basis(p)}
+        y = {w: int(rng.integers(-3, 4)) for w in alg.basis(q)}
+        mit = (Element(alg, x) * Element(alg, y)).grad(p + q)
+        treffer += mit.teile == (Element(ohne, x) * Element(ohne, y)).teile
+    return treffer
+
+
+def degree_two_frame(moden=2, seed=6, versuche=200):
+    """Der Grad 2 der Clifford- und der Weyl-Algebra über m = 2·moden Erzeugern: welche Symmetrie er hat, wie er auf
+    die Vektoren wirkt (Matrix M mit MᵀF + FM = 0 für die Form F) und ob er unter dem Kommutator abgeschlossen ist."""
+    m, rng = 2 * moden, np.random.default_rng(seed)
+    tief = lambda k: str(k).translate(TIEF)
+    g = np.eye(m, dtype=int)
+    omega = np.kron(np.eye(moden, dtype=int), [[0, 1], [-1, 0]])
+    cl = clifford([1] * m)
+    w = weyl(omega, [name + tief(k + 1) for k in range(moden) for name in ("∂", "x")])
+    c4, w1 = clifford([1] * 4), weyl([[0, 1], [-1, 0]], ["∂", "x"])           # Grad 3 zum Vergleich, unabhängig von m
+    drei_cl = c4.e(0, 1, 2) * c4.e(0, 1, 3) - c4.e(0, 1, 3) * c4.e(0, 1, 2)
+    drei_w = w1.e(0, 0, 0) * w1.e(1, 1, 1) - w1.e(1, 1, 1) * w1.e(0, 0, 0)
+    spalten = {}
+    for alg, form, ohne, art in ((cl, g, exterior(m), "so"), (w, omega, symmetric(m), "sp")):
+        basis = quadratics(alg)
+        elemente = list(basis.values())
+        matrizen = [action(alg, q) for q in elemente]
+        vektor = sum(mat is not None and np.allclose(mat.T @ form + form @ mat, 0) for mat in matrizen)
+        vorzeichen = {+1 if np.allclose((form @ mat).T, form @ mat) else -1 for mat in matrizen}
+        rang = np.linalg.matrix_rank(np.array([mat.ravel() for mat in matrizen]), tol=1e-9)
+        paare = list(itertools.combinations(range(len(elemente)), 2))
+        zu = 0
+        for i, j in paare:
+            klammer = elemente[i] * elemente[j] - elemente[j] * elemente[i]
+            zu += _im_spann(klammer, elemente) and np.allclose(action(alg, klammer), matrizen[i] @ matrizen[j] - matrizen[j] @ matrizen[i])
+        anzahl = len(elemente)
+        cliff = alg.s == -1
+        q = basis[(0, 1)]
+        spalten[alg.name] = {
+            "Form F": "symmetrisch: eᵢ·eⱼ + eⱼ·eᵢ = 2δᵢⱼ" if cliff else "antisymmetrisch: ∂ₖ·xₖ − xₖ·∂ₖ = 1",
+            "Grad 2, den die Form übrig lässt": "¼(eᵢ·eⱼ − eⱼ·eᵢ): antisymmetrisch" if cliff else "½(rᵢ·rⱼ + rⱼ·rᵢ): symmetrisch",
+            f"Anzahl bei m = {m} Erzeugern": f"{anzahl} = m(m − 1)/2" if cliff else f"{anzahl} = m(m + 1)/2",
+            "[Grad 2, Vektor] = M·Vektor, MᵀF + FM = 0": f"{vektor} von {anzahl}",
+            "F·M ist": "antisymmetrisch" if vorzeichen == {-1} else "symmetrisch" if vorzeichen == {+1} else "gemischt",
+            "alle M mit MᵀF + FM = 0": f"Dimension {_erhaltende(form)}, Rang hier {rang}: {art}({m})",
+            "[Grad 2, Grad 2] liegt wieder im Grad 2": f"{zu} von {len(paare)} Paaren",
+            "Beispiel": (f"[½·e₁e₂, e₂] = {q * alg.e(1) - alg.e(1) * q} (dreht)" if cliff
+                         else f"[½(∂₁x₁ + x₁∂₁), x₁] = {q * alg.e(1) - alg.e(1) * q} (streckt)"),
+            "Grad 3 zum Vergleich": f"[e₁e₂e₃, e₁e₂e₄] = {drei_cl}" if cliff else f"[∂³, x³] = {drei_w}",
+            "höchster Grad des Produkts = Produkt ohne Form": f"{_hoechster_grad(alg, ohne, rng, versuche)} von {versuche}",
+        }
+    return pd.DataFrame(spalten)
 
 
 # ----- Schritt 11: einhüllende Algebra -----
@@ -452,3 +583,26 @@ def special_cases(u, v, seed=5):
         "x∂·x∂ in U": str(h.e(1, 0) * h.e(1, 0)),
         "mit z = 1 gleich dem Produkt in der Weyl-Algebra": f"{gleich} von 50 zufälligen Paaren",
     }, name="Sonderfälle")
+
+
+# ----- Schritt 12: Größen zur Übersicht -----
+def tower_frame(moden=(1, 2, 3, 4), grad=4):
+    """Größen zu n Moden, also 2n Erzeugern, mit den Wörtern der Algebren gezählt: Die Clifford-Algebra ist endlich
+    (4ⁿ Wörter, 2ⁿ Zustände der Fermionen), die Weyl-Algebra wächst mit dem Grad ohne Ende. Dazu die Zahl der Elemente
+    vom Grad 2, also die Dimension von so(2n) und sp(2n)."""
+    zeilen = {}
+    for n in moden:
+        m = 2 * n
+        cl, w = clifford([1] * m), weyl(np.kron(np.eye(n, dtype=int), [[0, 1], [-1, 0]]))
+        zeilen[f"n = {n}"] = {
+            "Erzeuger 2n": m,
+            "Wörter in Cl (4ⁿ)": sum(dimension(cl, k) for k in range(m + 1)),
+            "Zustände der Fermionen (2ⁿ)": sum(dimension(exterior(n), k) for k in range(n + 1)),
+            "Grad 2 in Cl: so(2n)": len(quadratics(cl)),
+            "Grad 2 in W: sp(2n)": len(quadratics(w)),
+            f"Wörter in W bis Grad {grad}": sum(dimension(w, k) for k in range(grad + 1)),
+            f"bis Grad {2 * grad}": sum(dimension(w, k) for k in range(2 * grad + 1)),
+        }
+    tabelle = pd.DataFrame(zeilen).T
+    tabelle.index.name = "Moden"
+    return tabelle

@@ -3,7 +3,7 @@
 Eine Lie-Algebra ist ein Vektorraum von Matrizen, der unter der Klammer [A, B] = AB − BA abgeschlossen ist. Dieses
 Modul bildet Klammern, schreibt das Ergebnis wieder in der Basis (Strukturkonstanten), prüft die Jacobi-Identität,
 bildet die Killing-Form, sucht den kleinsten abgeschlossenen Raum zu gegebenen Erzeugern und vergleicht die
-Baker-Campbell-Hausdorff-Reihe mit dem exakten Logarithmus. Schritte 2, 3, 5, 7 und 11. Keine Daten von außen.
+Baker-Campbell-Hausdorff-Reihe mit dem exakten Logarithmus. Schritte 2, 3, 5, 7 und 12. Keine Daten von außen.
 """
 import itertools
 

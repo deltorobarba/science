@@ -4,7 +4,7 @@ SU(2) sind die unitären 2×2-Matrizen mit Determinante 1. Ihre Erzeuger T_k = �
 die Erzeuger der Drehungen, die Gruppe selbst ist aber doppelt so groß: U und −U geben dieselbe Drehung. Dieses
 Modul bildet die Abbildung SU(2) → SO(3), baut die Matrizen zum Spin j aus den Leiteroperatoren, findet
 Verflechtungen zwischen zwei Darstellungen (Lemma von Schur) und zerlegt das Produkt zweier Spins auf drei Wegen.
-Schritte 5 und 6. Keine Daten von außen.
+Schritte 5, 6 und 13. Keine Daten von außen.
 """
 from fractions import Fraction
 

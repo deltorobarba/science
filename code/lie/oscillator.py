@@ -3,7 +3,7 @@
 Ort x und Impuls p erfüllen [x, p] = i (mit ħ = 1), die Leiteroperatoren a = (x + ip)/√2 und a† erfüllen
 [a, a†] = 1. Dieses Modul baut a als N×N-Matrix (N Niveaus), zeigt, wo die Regel in endlicher Größe bricht, baut
 die Heisenberg-Algebra aus 3×3-Matrizen, bildet Verschiebungen D(α) = exp(αa† − ᾱa), kohärente und gequetschte
-Zustände und rechnet die Wigner-Funktion aus der Wellenfunktion. Schritte 7 und 11. Keine Daten von außen.
+Zustände und rechnet die Wigner-Funktion aus der Wellenfunktion. Schritte 7, 8 und 12. Keine Daten von außen.
 """
 import math
 

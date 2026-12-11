@@ -5,7 +5,7 @@ jeden Pauli P auf einen Pauli U P U† ab; auf den Bitvektoren ist das eine 2n×
 zwei Paulis vertauschen (symplektisch). Dieses Modul liest diese Matrizen aus den Gattern ab, zählt die
 Clifford-Gruppe durch Aufbauen aus Erzeugern (als unitäre Matrizen und als Bitmatrizen) und vergleicht die Gatter
 eines Qubits mit den Drehungen des Würfels. Die Gruppentafeln rechnen die Module groups und actions des Notebooks
-algebra. Schritt 9. Keine Daten von außen.
+algebra. Schritte 8, 10 und 13. Keine Daten von außen.
 """
 import itertools
 
@@ -269,10 +269,10 @@ def octahedron():
 # ----- Dasselbe für ein System mit d Zuständen -----
 def qudit_text(d):
     """Clifford-Gruppe eines Systems mit d Zuständen (d ungerade Primzahl): erzeugt von der Fourier-Matrix und dem
-    Phasengatter diag(ω^{j(j−1)/2}). Bis auf Phase sind es d³(d² − 1) Gatter; modulo der d² Weyl-Operatoren bleibt
+    Phasengatter diag(ζ^{j(j−1)/2}). Bis auf Phase sind es d³(d² − 1) Gatter; modulo der d² Weyl-Operatoren bleibt
     SL(2, Z_d)."""
-    omega = np.exp(2j * np.pi / d)
-    phase = np.diag(omega ** (np.arange(d) * (np.arange(d) - 1) // 2))
+    zeta = np.exp(2j * np.pi / d)
+    phase = np.diag(zeta ** (np.arange(d) * (np.arange(d) - 1) // 2))
     gatter = generate_unitary([weyl.fourier(d), phase])
     x, z, _ = weyl.clock_shift(d)
     alle = [weyl.operator(a, b, d) for a in range(d) for b in range(d)]

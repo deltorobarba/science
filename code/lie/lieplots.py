@@ -1,7 +1,7 @@
 """Notebook lie: Abbildungen (Reihenfolge von Drehungen auf der Kugel, Geometrie des Erzeugers K, Drehung aus kleinen
 Schritten, Schleife und Klammer, BCH und Trotter, Schraube und Arm, SU(2) über SO(3), Leitern der Gewichte, Oszillator
-in endlicher Größe, Verschiebungen im Phasenraum, Clock und Shift, Clifford-Gatter auf der Bloch-Kugel, Tableau,
-Gauß-Zustände).
+in endlicher Größe, Verschiebungen im Phasenraum, vom Oszillator zu den Gattern, Oszillator auf dem Gitter, Clock und
+Shift, Clifford-Gatter auf der Bloch-Kugel, Tableau, Gauß-Zustände, Leiter der Grade).
 
 Farben: Blau = erste Sorte (X, exakt, auf der Gruppe), Orange = zweite Sorte (Y oder Z, Näherung, Einträge gemittelt),
 Grün = Hervorhebung (Klammer, Lücke, dritte Achse), Grau = Hilfslinien.
@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from matplotlib.lines import Line2D
-from matplotlib.patches import Polygon
+from matplotlib.patches import FancyBboxPatch, Polygon
 from scipy.linalg import expm
 
 import brackets
@@ -20,6 +20,7 @@ import clifford
 import gaussian
 import motions
 import oscillator
+import qho
 import rotations
 import su2
 import tableau
@@ -656,11 +657,99 @@ def displacement_figure(alpha, beta, n, zeit=0.8):
     plt.show()
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 8: vom Oszillator zu den Gattern -----
+def exponent_figure(alpha, n, strecke=1.2, stoss=0.8, winkel=np.pi / 2, r=0.5, gamma=0.05):
+    """Links der Oszillator: Parabel, Niveaus n + ½ und Eigenfunktionen. Rechts der Phasenraum: der kohärente Zustand
+    (grau) und sein Bild unter fünf Gattern exp(−iGθ). Die Linie ist die Höhe e^(−1/2) des Maximums der
+    Wigner-Funktion; bis Grad 2 bleibt sie eine Ellipse, beim Grad 3 verbiegt sie sich."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(13, 5.0), width_ratios=[1.0, 1.25])
+    xs = np.linspace(-4.6, 4.6, 400)
+    a.plot(xs, xs ** 2 / 2, color=GRAU, linewidth=1.6)
+    funktionen = oscillator.hermite_functions(6, xs)
+    for k in range(6):
+        energie, rand = k + 0.5, np.sqrt(2 * k + 1)
+        a.plot([-rand, rand], [energie, energie], color=HELL, linewidth=1.0)
+        a.fill_between(xs, energie, energie + 0.42 * funktionen[k], color=BLAU_HELL, alpha=0.8, linewidth=0)
+        a.plot(xs, energie + 0.42 * funktionen[k], color=BLAU, linewidth=1.3)
+        a.text(4.7, energie, f"n = {k}", fontsize=8.5, color=TINTE, va="center")
+    a.set_xlim(-4.6, 5.4), a.set_ylim(0, 6.4)
+    _achse(a, "Der Oszillator: Niveaus n + ½ und Eigenfunktionen", "Ort x", "Energie (Einheiten ħω)")
+    zustand = oscillator.displacement(alpha, n) @ oscillator.vacuum(n)
+    start, kov = oscillator.moments(zustand)
+    b.plot(*gaussian.ellipse(start, kov), color=GRAU, linewidth=2.0, label="Start: kohärenter Zustand")
+    b.scatter(*start, color=GRAU, s=22, zorder=4)
+    farben = [BLAU, BLAU, GRUEN, VIOLETT, ORANGE]
+    stile = ["-", "--", "-", "-", "-"]
+    for (name, grad, u, _, _), farbe, stil in zip(qho.gates(n, strecke, stoss, winkel, r, gamma), farben, stile):
+        danach = u @ zustand
+        mittel, v = oscillator.moments(danach)
+        if grad <= 2:
+            b.plot(*gaussian.ellipse(mittel, v), color=farbe, linewidth=1.8, linestyle=stil, label=f"Grad {grad}: {name}")
+        else:
+            gx, gp = np.linspace(start[0] - 3.2, start[0] + 3.2, 91), np.linspace(mittel[1] - 4.2, mittel[1] + 3.2, 91)
+            w = oscillator.wigner(danach, gx, gp)
+            b.contour(gx, gp, w, levels=[np.exp(-0.5) / np.pi], colors=[farbe], linewidths=1.8)
+            b.plot([], [], color=farbe, linewidth=1.8, label=f"Grad {grad}: {name}")
+        if "°" in name:
+            bogen = np.linspace(0, winkel, 60)
+            b.plot(np.cos(bogen) * start[0] + np.sin(bogen) * start[1], np.cos(bogen) * start[1] - np.sin(bogen) * start[0],
+                   color=farbe, linewidth=0.9, linestyle=":")
+        else:
+            b.annotate("", mittel, start, arrowprops={"arrowstyle": "-|>", "color": farbe, "linewidth": 1.0, "shrinkA": 3, "shrinkB": 3})
+        b.scatter(*mittel, color=farbe, s=22, zorder=4)
+    b.axhline(0, color=HELL, linewidth=0.8), b.axvline(0, color=HELL, linewidth=0.8)
+    b.set_aspect("equal")
+    b.set_xlim(-1.6, 7.4), b.set_ylim(-3.5, 3.4)
+    b.legend(fontsize=8, frameon=False, loc="upper right")
+    _achse(b, "Phasenraum: Grad 1 schiebt, Grad 2 dreht und quetscht, Grad 3 verbiegt", "Ort x", "Impuls p")
+    plt.tight_layout()
+    plt.show()
+
+
+def lattice_figure(d, groessen, niveaus=5):
+    """Der Oszillator auf einem Gitter aus d Punkten. Links die kinetische Energie: Eigenwerte von (2 − X − X†)/a²
+    gegen p². Mitte die untersten Eigenvektoren des Gitter-Oszillators gegen die Eigenfunktionen aus dem Bild davor.
+    Rechts die Niveaus für mehrere d gegen n + ½."""
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 4.4))
+    q, _, _, _, _, abstand = qho.lattice(d)
+    k = np.arange(-(d // 2), d - d // 2)
+    impuls = abstand * k
+    fein = np.linspace(impuls[0], impuls[-1], 300)
+    a.plot(fein, fein ** 2, color=GRAU, linestyle="--", linewidth=1.2, label="p²")
+    a.scatter(impuls, (2 - 2 * np.cos(abstand * impuls)) / abstand ** 2, color=BLAU, s=22, zorder=3, label="(2 − X − X†)/a²")
+    a.legend(fontsize=8.5, frameon=False, loc="upper center")
+    _achse(a, f"Hüpfen ist kinetische Energie (d = {d})", "Impuls p = a·k", "Eigenwert")
+    orte = np.diag(q).real
+    reihenfolge = np.argsort(orte)
+    _, vektoren = np.linalg.eigh(qho.harper(d))
+    xs = np.linspace(orte.min(), orte.max(), 400)
+    funktionen = oscillator.hermite_functions(3, xs)
+    for nummer, farbe in zip(range(3), (BLAU, ORANGE, GRUEN)):
+        v = vektoren[:, nummer].real if np.abs(vektoren[:, nummer].real).max() > 1e-6 else vektoren[:, nummer].imag
+        v = v / np.sqrt(abstand)
+        soll = oscillator.hermite_functions(3, orte)[nummer]
+        v = v * np.sign(v @ soll)
+        b.plot(xs, funktionen[nummer], color=farbe, linewidth=1.2, alpha=0.7)
+        b.scatter(orte[reihenfolge], v[reihenfolge], color=farbe, s=16, zorder=3, label=f"n = {nummer}")
+    b.set_xlim(-5, 5)
+    b.legend(fontsize=8.5, frameon=False, loc="upper right")
+    _achse(b, f"Eigenvektoren (Punkte, d = {d}) gegen Eigenfunktionen", "Ort x = a·j", "Amplitude / √a")
+    c.plot(range(niveaus), np.arange(niveaus) + 0.5, color=GRAU, linestyle="--", linewidth=1.2, label="n + ½")
+    for g, farbe, marke in zip(groessen, (ORANGE, GRUEN, BLAU, VIOLETT), ("o", "s", "D", "^")):
+        werte, _, _ = qho.harper_levels(g, niveaus)
+        c.plot(range(niveaus), werte, color=farbe, marker=marke, markersize=5, linewidth=1.0, label=f"d = {g}")
+    c.set_xticks(range(niveaus))
+    c.legend(fontsize=8.5, frameon=False, loc="upper left")
+    _achse(c, "Niveaus des Gitter-Oszillators", "Niveau n", "Energie (Einheiten ħω)")
+    plt.tight_layout()
+    plt.show()
+
+
+# ----- Schritt 9 -----
 def clock_figure(d, groessen):
     """Links die Uhr: Die Eigenwerte von Z sind d Punkte auf dem Einheitskreis, X schiebt jeden Zustand zum
-    nächsten. Mitte der Exponent k in P·Q = ω^k·Q·P für alle Paare der d² Operatoren X^a Z^b. Rechts die irreduziblen
-    Darstellungen der Gruppe aus X, Z und ω für mehrere d: Anzahl mal Dimension."""
+    nächsten. Mitte der Exponent k in P·Q = ζ^k·Q·P für alle Paare der d² Operatoren X^a Z^b. Rechts die irreduziblen
+    Darstellungen der Gruppe aus X, Z und ζ für mehrere d: Anzahl mal Dimension."""
     fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 4.8), width_ratios=[0.8, 1.15, 1.05])
     kreis = np.linspace(0, 2 * np.pi, 300)
     a.plot(np.cos(kreis), np.sin(kreis), color=HELL, linewidth=1.2)
@@ -671,7 +760,7 @@ def clock_figure(d, groessen):
         a.annotate("", (0.78 * np.cos(bogen[-1]), 0.78 * np.sin(bogen[-1])), (0.78 * np.cos(bogen[-3]), 0.78 * np.sin(bogen[-3])),
                    arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 1.8})
         seite = "left" if np.cos(phi) > 0.3 else "right" if np.cos(phi) < -0.3 else "center"
-        a.text(1.16 * np.cos(phi), 1.2 * np.sin(phi), f"|{j}⟩: ω" + str(j).translate(HOCH), fontsize=9, color=TINTE, ha=seite, va="center")
+        a.text(1.16 * np.cos(phi), 1.2 * np.sin(phi), f"|{j}⟩: ζ" + str(j).translate(HOCH), fontsize=9, color=TINTE, ha=seite, va="center")
     a.scatter(np.cos(winkel), np.sin(winkel), color=BLAU, s=70, zorder=4)
     a.set_xlim(-1.75, 1.75), a.set_ylim(-1.5, 1.5)
     a.set_aspect("equal"), a.set_axis_off()
@@ -679,7 +768,7 @@ def clock_figure(d, groessen):
     tafel, paare = weyl.phase_table(d)
     namen = [f"{p}{q}" for p, q in paare]
     farben = [LEER, BLAU_HELL, ORANGE_HELL, GRUEN_HELL, "#ece3f7", "#fdf1c7", "#f9d9e5", "#d5eef5"][:max(d, 2)]
-    _raster(b, tafel, tafel.astype(str), namen, namen, "Exponent k in P·Q = ω^k·Q·P (0: sie vertauschen)", farben,
+    _raster(b, tafel, tafel.astype(str), namen, namen, "Exponent k in P·Q = ζ^k·Q·P (0: sie vertauschen)", farben,
             schrift=7.5 if d <= 3 else 6, x="Q = X^a Z^b, geschrieben ab", y="P")
     dims = sorted({k for g in groessen for k in weyl.irreps_theory(g)})
     for i, g in enumerate(groessen):
@@ -690,7 +779,7 @@ def clock_figure(d, groessen):
             c.text(i, dims.index(k), str(anzahl), fontsize=9, color=TINTE, ha="center", va="center", zorder=4)
     c.set_xticks(range(len(groessen)), [str(g) for g in groessen]), c.set_yticks(range(len(dims)), [str(k) for k in dims])
     c.set_xlim(-0.6, len(groessen) - 0.4), c.set_ylim(-0.6, len(dims) - 0.4)
-    c.legend(handles=[Line2D([], [], marker="o", linestyle="", markerfacecolor=LEER, markeredgecolor=GRAU, markersize=9, label="Dimension 1: ω wirkt nicht"),
+    c.legend(handles=[Line2D([], [], marker="o", linestyle="", markerfacecolor=LEER, markeredgecolor=GRAU, markersize=9, label="Dimension 1: ζ wirkt nicht"),
                       Line2D([], [], marker="o", linestyle="", markerfacecolor=BLAU_HELL, markeredgecolor=BLAU, markersize=9, label="volle Dimension d"),
                       Line2D([], [], marker="o", linestyle="", markerfacecolor=ORANGE_HELL, markeredgecolor=ORANGE, markersize=9, label="dazwischen (d nicht prim)")],
              fontsize=8, frameon=False, loc="upper left")
@@ -699,7 +788,7 @@ def clock_figure(d, groessen):
     plt.show()
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 10 -----
 def _abbildung(u):
     teile = []
     for p in "XYZ":
@@ -748,7 +837,7 @@ def clifford_figure():
     plt.show()
 
 
-# ----- Schritt 10 -----
+# ----- Schritt 11 -----
 def tableau_figure(n, groessen):
     """Links das Tableau eines GHZ-Zustands auf n Qubits: je Zeile ein Pauli als Bits (x | z) und ein Vorzeichen r.
     Mitte der Speicher, Tableau gegen Zustandsvektor. Rechts die Laufzeit für 10·n zufällige Clifford-Gatter auf
@@ -780,7 +869,7 @@ def tableau_figure(n, groessen):
     plt.show()
 
 
-# ----- Schritt 11 -----
+# ----- Schritt 12 -----
 def gaussian_figure(r, winkel, alpha, n, kerr, r2):
     """Links die Wigner-Funktion des gequetschten, gedrehten, verschobenen Zustands aus n Amplituden (blau); die Linien
     sind die Ellipsen aus den 2×2-Matrizen nach jedem Schritt. Mitte ein Zustand nach dem Kerr-Effekt: Die
@@ -819,5 +908,62 @@ def gaussian_figure(r, winkel, alpha, n, kerr, r2):
     c.set_aspect("equal")
     c.legend(fontsize=8, frameon=False, loc="upper left")
     _achse(c, f"Zwei Moden, r = {de(r2, 'g')}: x₁ ≈ x₂, p₁ ≈ −p₂", "erster Oszillator", "zweiter Oszillator")
+    plt.tight_layout()
+    plt.show()
+
+
+# ----- Schritt 13: die Leiter der Grade -----
+def _feld(ax, x, y, titel, zeilen, farbe, rand, breite=3.6, hoehe=1.05):
+    ax.add_patch(FancyBboxPatch((x - breite / 2, y - hoehe / 2), breite, hoehe, boxstyle="round,pad=0.02,rounding_size=0.08",
+                                facecolor=farbe, edgecolor=rand, linewidth=1.2, zorder=3))
+    ax.text(x, y + 0.25, titel, ha="center", va="center", fontsize=9.3, color=TINTE, fontweight="bold", zorder=4)
+    for k, zeile in enumerate(zeilen):
+        ax.text(x, y - 0.03 - 0.26 * k, zeile, ha="center", va="center", fontsize=8.4, color=TINTE, zorder=4)
+
+
+def degree_figure(runden=3, moden=3):
+    """Links die Rechnung: Dimension der Lie-Algebra, die eine Menge von Erzeugern nach 0, 1, 2, … Runden von Klammern
+    erzeugt. Bis Grad 2 bleibt sie stehen, mit einem Erzeuger vom Grad 3 (Oszillator) oder 4 (Fermionen) wächst sie.
+    Rechts die Leiter als Tafel: Grad 1, Grad 2 und Grad ≥ 3 für Oszillator, Qubits und Fermionen."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(13.5, 5.0), width_ratios=[0.78, 1.6])
+    x, p, xx, pp, xxx = qho.poly((1, 0)), qho.poly((0, 1)), qho.poly((2, 0)), qho.poly((0, 2)), qho.poly((3, 0))
+    kurven = [("Q, P (Grad 1)", qho.boson_rounds([x, p], runden), BLAU, "-", "o"),
+              ("Q, P, Q², P² (Grad ≤ 2)", qho.boson_rounds([x, p, xx, pp], runden), BLAU, "--", "s"),
+              ("Q², P², Q³ (Grad 3 dazu)", qho.boson_rounds([xx, pp, xxx], runden), ORANGE, "-", "o"),
+              (f"Fermionen, {moden} Moden: γγ (Grad 2)", qho.fermion_rounds(moden, False, runden), GRUEN, "-", "o"),
+              ("dazu γ₁γ₂γ₃γ₄ (Grad 4)", qho.fermion_rounds(moden, True, runden), VIOLETT, "-", "o")]
+    for name, dims, farbe, stil, marke in kurven:
+        a.plot(range(len(dims)), dims, color=farbe, linestyle=stil, marker=marke, markersize=5, linewidth=1.6, label=name)
+    a.set_xticks(range(runden + 1))
+    a.legend(fontsize=8, frameon=False, loc="upper left")
+    a.set_ylim(0, max(max(k[1]) for k in kurven) * 1.75)
+    _achse(a, "Erzeugte Lie-Algebra: schließt sie sich?", "Runden von Klammern", "Dimension")
+    spalten, zeilen = [2.0, 5.9, 9.8], [3.75, 2.45, 1.15]
+    for xk, kopf in zip(spalten, ["Grad 1", "Grad 2", "Grad ≥ 3"]):
+        b.text(xk, 4.62, kopf, ha="center", fontsize=10.5, color=TINTE, fontweight="bold")
+    for yk, name in zip(zeilen, ["Oszillator", "Qubits,\nQudits", "Fermionen"]):
+        b.text(-0.1, yk, name, ha="right", va="center", fontsize=9.5, color=GRAU, fontweight="bold")
+    felder = [
+        [("Verschiebung D(α)", ["Heisenberg-Algebra", "starrer Schub"]), ("Drehen und Quetschen", ["sp(2n, ℝ): Gauß-Zustände", "lineare Abbildung S"]),
+         ("kubische Phase, Kerr", ["schließt nicht", "Wigner-Funktion wird negativ"])],
+        [("Paulis X, Z", ["Heisenberg-Weyl-Gruppe", "Stufe 1 der Hierarchie"]), ("Clifford: H, S, CNOT", ["Sp(2n, 2): Tableau", "Stufe 2: Paulis bleiben Paulis"]),
+         ("T, Toffoli", ["Clifford + T ist universell", "Kosten etwa 2^(0,396·t)"])],
+        [("keine", ["Parität verbietet", "ungerade Erzeuger"]), ("Matchgates", ["freie Fermionen: so(2n)", "2n × 2n statt 2ⁿ × 2ⁿ"]),
+         ("ab Grad 4", ["Grad 3 fehlt", "Wechselwirkung U·n↑n↓"])],
+    ]
+    for yk, reihe in zip(zeilen, felder):
+        for nummer, (xk, (titel, texte)) in enumerate(zip(spalten, reihe)):
+            hell, rand = (ORANGE_HELL, ORANGE) if nummer == 2 else (GRUEN_HELL, GRUEN) if nummer == 1 else (BLAU_HELL, BLAU)
+            if titel == "keine":
+                hell, rand = LEER, GRAU
+            _feld(b, xk, yk, titel, texte, hell, rand)
+    b.text((spalten[0] + spalten[1]) / 2, 0.28, "schließt unter der Klammer: klassisch simulierbar", ha="center", fontsize=9.5, color=GRUEN,
+           fontweight="bold")
+    b.text(spalten[2], 0.28, "schließt nicht: universell", ha="center", fontsize=9.5, color="#c2410c", fontweight="bold")
+    b.set_xlim(-1.6, 11.8), b.set_ylim(0.0, 5.0)
+    b.set_xticks([]), b.set_yticks([])
+    for seite in b.spines.values():
+        seite.set_visible(False)
+    b.set_title("Die Leiter: Der Grad des Erzeugers entscheidet", fontsize=10.5, color=TINTE, loc="left")
     plt.tight_layout()
     plt.show()
