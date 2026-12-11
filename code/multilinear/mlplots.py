@@ -1,0 +1,688 @@
+"""Notebook multilinear: Abbildungen (Beispiel der Einführung, Tensorprodukt und Rang, Vektor und Kovektor, Zerlegung nach Symmetrie, die vier
+Algebren, Keilprodukt als Fläche, lineare Abbildungen, geometrisches Produkt, Spiegel und Rotor, Raumzeit, Fermionen
+und Bosonen, Stammbaum der Familie).
+
+Farben: Blau = erste Sorte (u, Vektor, Vorzeichen +), Orange = zweite Sorte (v, Kovektor, Vorzeichen −),
+Grün = Hervorhebung (Ergebnis, das Richtige), Grau = Hilfslinien.
+"""
+import math
+
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import ListedColormap
+from matplotlib.patches import Arc, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+import exterior
+import fock
+import geometric
+import quotients
+import spacetime
+import tensors
+from quotients import de
+
+BLAU, ORANGE, GRUEN, TINTE, GRAU = "#257de0", "#f47230", "#00b894", "#1a2028", "#56616f"
+HELL, LEER = "#d9dee4", "#eef1f4"
+BLAU_HELL, ORANGE_HELL, GRUEN_HELL = "#d6e6f9", "#fde0d1", "#c9f0e6"
+VIOLETT = "#8e6bd8"
+
+
+def _achse(ax, titel, x="", y=""):
+    ax.set_title(titel, fontsize=10.5, color=TINTE, loc="left")
+    ax.set_xlabel(x), ax.set_ylabel(y)
+    ax.grid(True, color=HELL, linewidth=0.6)
+    ax.set_axisbelow(True)
+    for seite in ("top", "right"):
+        ax.spines[seite].set_visible(False)
+
+
+def _leer(ax, titel=""):
+    """Achse ohne Rahmen und Skalen, für Diagramme."""
+    ax.set_title(titel, fontsize=10.5, color=TINTE, loc="left")
+    ax.set_xticks([]), ax.set_yticks([])
+    for seite in ax.spines.values():
+        seite.set_visible(False)
+
+
+def _titel(fig, text):
+    fig.suptitle(text, fontsize=11, color=TINTE, x=0.01, ha="left")
+
+
+def _raster(ax, nummern, texte, zeilen, spalten, titel, farben, schrift=9, x="", y="", fuss=""):
+    """Tafel als Raster: Farbe je Zelle aus nummern, Text je Zelle aus texte; fuss ist eine Zeile unter der Tafel."""
+    ax.text(0.5, -0.05, fuss, transform=ax.transAxes, ha="center", va="top", fontsize=9, color=GRAU)
+    n, m = np.shape(nummern)
+    ax.imshow(nummern, cmap=ListedColormap(farben), vmin=-0.5, vmax=len(farben) - 0.5, aspect="equal")
+    for i in range(n):
+        for j in range(m):
+            ax.text(j, i, texte[i][j], ha="center", va="center", fontsize=schrift, color=TINTE)
+    ax.set_xticks(range(m), spalten, fontsize=schrift), ax.set_yticks(range(n), zeilen, fontsize=schrift)
+    ax.xaxis.tick_top(), ax.xaxis.set_label_position("top")
+    ax.set_xticks(np.arange(m + 1) - 0.5, minor=True), ax.set_yticks(np.arange(n + 1) - 0.5, minor=True)
+    ax.grid(which="minor", color="white", linewidth=1.2)
+    ax.tick_params(which="both", length=0)
+    for seite in ax.spines.values():
+        seite.set_visible(False)
+    ax.set_xlabel(x), ax.set_ylabel(y)
+    ax.set_title(titel, fontsize=10.5, color=TINTE, loc="left", pad=10)
+
+
+def _zahl(c):
+    return de(c, "g")
+
+
+def _pfeil(ax, start, ende, farbe, breite=2.2, stil="-|>", z=5, **kw):
+    ax.add_patch(FancyArrowPatch(start, ende, arrowstyle=stil, mutation_scale=14, linewidth=breite, color=farbe, zorder=z,
+                                 shrinkA=0, shrinkB=0, **kw))
+
+
+def _vorzeichen(werte):
+    """Farbnummer je Zelle: 0 = Null, 1 = positiv, 2 = negativ."""
+    werte = np.asarray(werte, float)
+    return np.where(np.abs(werte) < 1e-12, 0, np.where(werte > 0, 1, 2))
+
+
+# ----- Einführung -----
+def _glied(c, name):
+    """Ein Glied wie 2a, b oder −b (die 1 fällt weg)."""
+    return name if c == 1 else f"−{name}" if c == -1 else f"{_zahl(c)}{name}"
+
+
+def _zwei(c):
+    """Vektor als Text: 2a + b oder 2a − b."""
+    return f"{_glied(c[0], 'a')} {'+' if c[1] >= 0 else '−'} {_glied(abs(c[1]), 'b')}"
+
+
+def _beitraege(alg, u, v):
+    """Was die Regel der Algebra aus den vier Produkten u_i v_j macht: je Zelle Farbnummer und Text, dazu je
+    übrigem Wort die Zahlen, die sich darin sammeln."""
+    nummern, texte, sammeln = np.zeros((2, 2), dtype=int), [["", ""], ["", ""]], {}
+    for i in range(2):
+        for j in range(2):
+            wort, bild = alg.namen[i] + alg.namen[j], alg.e(i) * alg.e(j)
+            if not bild.teile:
+                nummern[i, j], texte[i][j] = 0, f"{wort} = 0"
+            elif () in bild.teile:
+                nummern[i, j], texte[i][j] = 3, f"{wort} = {bild}"
+            elif min(bild.teile.values()) < 0:
+                nummern[i, j], texte[i][j] = 2, f"{wort} = {bild}"
+            else:
+                nummern[i, j], texte[i][j] = 1, (str(bild) if str(bild) == wort or i <= j else f"{wort} = {bild}")
+            for w, c in bild.teile.items():
+                sammeln.setdefault(w, []).append(c * u[i] * v[j])
+    stuecke = []
+    for w in sorted(sammeln, key=lambda w: (len(w), w)):
+        zahlen = sammeln[w]
+        summe = _zahl(zahlen[0]) + "".join((" + " if c > 0 else " − ") + _zahl(abs(c)) for c in zahlen[1:])
+        summe = f"({summe})" if len(zahlen) > 1 and w else summe
+        stuecke.append(f"{summe}·{alg.wort(w)}" if w else summe)
+    return nummern, texte, " + ".join(stuecke).replace("+ −", "− ")
+
+
+def example_figure(u, v):
+    """Das Beispiel der Einführung als Bild: die vier Produkte aus u (Zeilen) und v (Spalten) in jeder der fünf
+    Algebren. Die Farbe sagt, was die Regel aus dem Wort macht; darunter, was sich zusammenfasst."""
+    algebren = quotients.family()
+    fig, achsen = plt.subplots(1, len(algebren), figsize=(13.5, 4.2))
+    for ax, alg in zip(achsen, algebren):
+        nummern, texte, rechnung = _beitraege(alg, u, v)
+        zeilen, spalten = [_glied(u[i], alg.namen[i]) for i in range(2)], [_glied(v[j], alg.namen[j]) for j in range(2)]
+        _raster(ax, nummern, [["", ""], ["", ""]], zeilen, spalten, alg.name, [LEER, BLAU_HELL, ORANGE_HELL, GRUEN_HELL], schrift=10)
+        for i in range(2):
+            for j in range(2):
+                ax.text(j, i - 0.12, _zahl(u[i] * v[j]), ha="center", va="center", fontsize=15, color=TINTE, fontweight="bold")
+                ax.text(j, i + 0.24, texte[i][j], ha="center", va="center", fontsize=9, color=TINTE)
+        produkt = alg.vektor(u) * alg.vektor(v)
+        ax.text(0.5, -0.07, rechnung, transform=ax.transAxes, ha="center", va="top", fontsize=8.5, color=GRAU)
+        ax.text(0.5, -0.2, f"u·v = {produkt}", transform=ax.transAxes, ha="center", va="top", fontsize=10, color=TINTE, fontweight="bold")
+    fig.text(0.01, 0.015, "Farbe: Was macht die Regel aus dem Wort?   blau: es bleibt (oder wandert ohne Vorzeichen)   "
+             "orange: Vorzeichen −   grau: wird 0   grün: wird eine Zahl oder hinterlässt eine", fontsize=9, color=GRAU, ha="left")
+    _titel(fig, f"Dieselben vier Zahlen unter fünf Regeln: u = {_zwei(u)} (Zeilen) mal v = {_zwei(v)} (Spalten)")
+    fig.tight_layout(rect=(0, 0.2, 1, 0.93))
+    plt.show()
+
+
+# ----- Schritt 1 -----
+def tensor_figure(u, v):
+    """Links u ⊗ v als Tafel aller Produkte, in der Mitte eine Summe zweier Produkttensoren, rechts die Zerlegung von
+    Strassen: sieben Zeilen, je ein Produkt."""
+    fig = plt.figure(figsize=(13.5, 3.8))
+    gs = fig.add_gridspec(1, 9, width_ratios=[1.25, 0.25, 0.8, 0.8, 0.8, 0.3, 1, 1, 1])
+    u, v = np.asarray(u), np.asarray(v)
+    produkt = tensors.outer(u, v)
+    ax = fig.add_subplot(gs[0])
+    _raster(ax, np.ones_like(produkt), [[_zahl(c) for c in zeile] for zeile in produkt], [f"u = {_zahl(c)}" for c in u],
+            [f"v = {_zahl(c)}" for c in v], "u ⊗ v: jedes Produkt uᵢ·vⱼ", [LEER, BLAU_HELL], schrift=11,
+            fuss="Rang 1: Zeilen sind Vielfache von v")
+    teile = [(produkt + produkt.T, "u ⊗ v + v ⊗ u"), (produkt, "= u ⊗ v"), (produkt.T, "+ v ⊗ u")]
+    for k, (m, name) in enumerate(teile):
+        ax = fig.add_subplot(gs[2 + k])
+        _raster(ax, np.full_like(m, 2 if k == 0 else 1), [[_zahl(c) for c in zeile] for zeile in m], ["", ""], ["", ""], name,
+                [LEER, BLAU_HELL, GRUEN_HELL], schrift=11, fuss="Rang 2" if k == 0 else "Rang 1")
+    for k, (m, name) in enumerate([(tensors.STRASSEN_A, "A: Einträge von a"), (tensors.STRASSEN_B, "B: Einträge von b"),
+                                   (tensors.STRASSEN_C, "C: Beitrag zu c")]):
+        ax = fig.add_subplot(gs[6 + k])
+        texte = [["+" if c > 0 else "−" if c < 0 else "" for c in zeile] for zeile in m]
+        _raster(ax, _vorzeichen(m), texte, [f"M{str(r + 1).translate(quotients.TIEF)}" for r in range(7)] if k == 0 else [""] * 7,
+                tensors.EINTRAEGE, name, [LEER, BLAU_HELL, ORANGE_HELL], schrift=9,
+                fuss=["Mₖ = (Zeile · a)", "· (Zeile · b)", "c = Spalte · M"][k])
+    _titel(fig, "Tensorprodukt und Rang: ein Produkt, eine Summe von zweien, und das 2×2-Matrixprodukt als Summe von sieben (Strassen)")
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    plt.show()
+
+
+# ----- Schritt 2 -----
+def _linien(ax, alpha, werte, grenzen, farbe=ORANGE):
+    """Höhenlinien des Kovektors alpha: alle Punkte x mit alpha(x) = c."""
+    xs = np.array(grenzen[:2])
+    for c in werte:
+        if abs(alpha[1]) > 1e-12:
+            ax.plot(xs, (c - alpha[0] * xs) / alpha[1], color=farbe, linewidth=1.1, alpha=0.9, zorder=2)
+        else:
+            ax.axvline(c / alpha[0], color=farbe, linewidth=1.1, zorder=2)
+
+
+def dual_figure(v, alpha, a, h, b, start, rate=0.1):
+    """Links ein Vektor (Pfeil) und ein Kovektor (Schar von Linien): α(v) zählt die durchstoßenen Linien. In der Mitte
+    dieselben Objekte mit dem Gitter der neuen Basis. Rechts ein Schritt Gradientenabstieg in zwei Koordinaten."""
+    v, alpha, a = np.asarray(v, float), np.asarray(alpha, float), np.asarray(a, float)
+    fig, achsen = plt.subplots(1, 3, figsize=(13.5, 4.5))
+    grenzen = (-0.6, 3.4, -0.6, 2.6)
+    wert = alpha @ v
+    for k, ax in enumerate(achsen[:2]):
+        basis = np.eye(2) if k == 0 else a
+        for m in range(-6, 8):                     # Gitter der Basis: Vielfache der Basisvektoren
+            for richtung, andere in ((basis[:, 0], basis[:, 1]), (basis[:, 1], basis[:, 0])):
+                p = m * andere
+                ax.plot([p[0] - 9 * richtung[0], p[0] + 9 * richtung[0]], [p[1] - 9 * richtung[1], p[1] + 9 * richtung[1]],
+                        color="#c4ccd6", linewidth=0.9, zorder=1)
+        _linien(ax, alpha, np.arange(-3, 9), grenzen)
+        _linien(ax, alpha, [0, wert], grenzen, farbe="#c2410c")
+        quer = 1.3 * np.array([-alpha[1], alpha[0]]) / np.linalg.norm(alpha)
+        for c in range(1, int(wert) + 1):          # Beschriftung der Linien α = c, seitlich vom Pfeil
+            ort = c * alpha / (alpha @ alpha) + quer
+            if grenzen[0] + 0.3 < ort[0] < grenzen[1] - 0.3 and grenzen[2] + 0.1 < ort[1] < grenzen[3] - 0.1:
+                ax.text(*ort, f"α = {c}", color="#c2410c", fontsize=8.5, ha="center", va="center", zorder=7,
+                        bbox=dict(facecolor="white", edgecolor="none", pad=1.2))
+        _pfeil(ax, (0, 0), tuple(v), BLAU, 2.6)
+        for i in range(2):
+            _pfeil(ax, (0, 0), tuple(basis[:, i]), TINTE, 1.6, z=4)
+            ax.text(*(basis[:, i] + np.array([-0.3, 0.1] if i else [-0.1, 0.12])), ("e" if k == 0 else "e′") + str(i + 1).translate(quotients.TIEF),
+                    color=TINTE, fontsize=10.5)
+        ax.text(v[0] + 0.08, v[1] + 0.08, "v", color=BLAU, fontsize=12, fontweight="bold")
+        v_k, alpha_k = np.linalg.solve(basis, v), basis.T @ alpha
+        ax.set_xlim(grenzen[:2]), ax.set_ylim(grenzen[2:]), ax.set_aspect("equal")
+        _achse(ax, ("alte Basis" if k == 0 else "neue Basis") + f": v = ({_zahl(v_k[0])}, {_zahl(v_k[1])}), α = ({_zahl(alpha_k[0])}, {_zahl(alpha_k[1])})")
+        ax.grid(False)
+        ax.set_xlabel(f"α(v) = {_zahl(alpha_k[0])}·{_zahl(v_k[0])} + {_zahl(alpha_k[1])}·{_zahl(v_k[1])} = {_zahl(alpha_k @ v_k)}: "
+                      f"v durchstößt {_zahl(wert)} Linien", fontsize=9, color=GRAU)
+    ax = achsen[2]
+    h, b, start = np.asarray(h, float), np.asarray(b, float), np.asarray(start, float)
+    x, y = np.meshgrid(np.linspace(-2.6, 2.9, 200), np.linspace(-0.9, 2.9, 200))
+    f = 0.5 * (h[0, 0] * x * x + 2 * h[0, 1] * x * y + h[1, 1] * y * y) - b[0] * x - b[1] * y
+    ax.contour(x, y, f, levels=12, colors=HELL, linewidths=0.8)
+    minimum = np.linalg.solve(h, b)
+    eins = np.eye(2)
+    ziele = [(tensors.descent(h, b, start, eins, rate), BLAU, "Schritt in x"),
+             (tensors.descent(h, b, start, a, rate), ORANGE, "derselbe Schritt, in y gerechnet"),
+             (tensors.descent(h, b, start, a, rate, True), GRUEN, "mit Metrik: in x und y gleich")]
+    ax.plot([start[0], minimum[0]], [start[1], minimum[1]], color=GRUEN, linewidth=1, linestyle=":", zorder=3)
+    for ziel, farbe, name in ziele:
+        _pfeil(ax, tuple(start), tuple(ziel), farbe, 2.4)
+        ax.plot([], [], color=farbe, linewidth=2.4, label=name)
+    ax.plot(*start, "o", color=TINTE, markersize=6, zorder=6), ax.plot(*minimum, "*", color=TINTE, markersize=11, zorder=6)
+    ax.text(minimum[0] + 0.1, minimum[1] - 0.3, "Minimum", fontsize=9, color=TINTE)
+    ax.set_xlim(-2.6, 2.9), ax.set_ylim(-0.9, 2.9), ax.set_aspect("equal")
+    _achse(ax, "Der Gradient ist ein Kovektor", "x₁", "x₂")
+    ax.legend(fontsize=8.5, loc="lower left", frameon=False)
+    _titel(fig, "Vektor und Kovektor: Die Objekte bleiben, die Komponenten ändern sich gegenläufig, α(v) bleibt")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+# ----- Schritt 3 -----
+def symmetry_figure(u, v, groessen):
+    """Links u ⊗ v als Summe aus symmetrischem und antisymmetrischem Teil; rechts die Teile von V ⊗ V ⊗ V je Dimension."""
+    fig = plt.figure(figsize=(13.5, 4.2))
+    gs = fig.add_gridspec(1, 5, width_ratios=[1, 1, 1, 0.15, 1.9])
+    t = tensors.outer(u, v).astype(float)
+    s, a = tensors.split(t)
+    for k, (m, name, farbe) in enumerate([(t, "u ⊗ v", 0), (s, "= symmetrisch", 1), (a, "+ antisymmetrisch", 2)]):
+        ax = fig.add_subplot(gs[k])
+        nummern = np.zeros_like(m) if farbe == 0 else np.where(np.abs(m) < 1e-12, 0, farbe)
+        _raster(ax, nummern, [[_zahl(c) for c in zeile] for zeile in m], [""] * len(m), [""] * len(m), name,
+                [LEER, BLAU_HELL, ORANGE_HELL], schrift=10.5, fuss=["9 Zahlen", "6 unabhängige Zahlen", "3 unabhängige: das Kreuzprodukt"][k])
+    ax = fig.add_subplot(gs[4])
+    sym = np.array([math.comb(n + 2, 3) for n in groessen])
+    alt = np.array([math.comb(n, 3) for n in groessen])
+    gemischt = np.array([n ** 3 for n in groessen]) - sym - alt
+    gesamt = sym + alt + gemischt
+    unten = np.zeros(len(groessen))
+    for werte, farbe, name in [(sym, BLAU, "symmetrisch"), (gemischt, VIOLETT, "gemischt"), (alt, ORANGE, "antisymmetrisch")]:
+        ax.bar(range(len(groessen)), werte / gesamt, bottom=unten, color=farbe, width=0.62, label=name)
+        for i, (w, g) in enumerate(zip(werte, gesamt)):
+            if w / g > 0.045:
+                ax.text(i, unten[i] + w / g / 2, str(w), ha="center", va="center", color="white", fontsize=9.5, fontweight="bold")
+        unten = unten + werte / gesamt
+    ax.set_xticks(range(len(groessen)), [f"n = {n}\n{n ** 3}" for n in groessen])
+    _achse(ax, "V ⊗ V ⊗ V: Anteile an den n³ Dimensionen", "", "Anteil")
+    ax.set_ylim(0, 1), ax.legend(fontsize=8.5, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.16))
+    _titel(fig, "Zerlegung nach Symmetrie: Bei zwei Faktoren gibt es zwei Teile, ab drei Faktoren einen dritten")
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    plt.show()
+
+
+# ----- Schritt 4 -----
+def _kette(ax, zahlen, hoch, runter, weiter, y=0.0):
+    """Kette von Kästen (Wörter je Grad) mit Pfeilen zum nächsten Grad (blau) und zurück (orange)."""
+    for k, zahl in enumerate(zahlen):
+        ax.add_patch(FancyBboxPatch((k - 0.3, y - 0.3), 0.6, 0.6, boxstyle="round,pad=0.02,rounding_size=0.08", facecolor=BLAU_HELL,
+                                    edgecolor=BLAU, linewidth=1.2, zorder=3))
+        ax.text(k, y, str(zahl), ha="center", va="center", fontsize=12, color=TINTE, zorder=4)
+        ax.text(k, y + 0.52, f"Grad {k}", ha="center", va="center", fontsize=8.5, color=GRAU)
+        if k < len(zahlen) - 1 or weiter:
+            if hoch:
+                _pfeil(ax, (k + 0.36, y + 0.12), (k + 0.64, y + 0.12), BLAU, 1.6, connectionstyle="arc3,rad=-0.35")
+            if runter:
+                _pfeil(ax, (k + 0.64, y - 0.12), (k + 0.36, y - 0.12), ORANGE, 1.6, connectionstyle="arc3,rad=-0.35")
+    if weiter:
+        ax.text(len(zahlen), y, "…", ha="center", va="center", fontsize=16, color=GRAU)
+
+
+def family_figure(u, v, n=4, grade=5):
+    """Die Vierertafel: je Algebra die Zahl der Wörter je Grad und wohin das Produkt mit einem Vektor führt. Blau: ein
+    Grad höher. Orange: ein Grad tiefer, das gibt es nur mit einer Form."""
+    fig, achsen = plt.subplots(2, 2, figsize=(13.5, 5.6))
+    omega = np.kron(np.eye(n // 2, dtype=int), [[0, 1], [-1, 0]])
+    algebren = [[quotients.exterior(n), quotients.clifford([1] * n)], [quotients.symmetric(n), quotients.weyl(omega)]]
+    klein = dict(zip(["Λ", "S", "Cl", "W"], quotients.family()[1:]))
+    beispiele = [["Λ", "Cl"], ["S", "W"]]
+    regeln = [["a·a = 0,  b·a = −a·b", "a·a = 1,  b·a = −a·b"], ["b·a = a·b", "b·a = a·b − 1"]]
+    for i in range(2):
+        for j in range(2):
+            ax, alg = achsen[i][j], algebren[i][j]
+            endlich = alg.s == -1
+            zahlen = [quotients.dimension(alg, k) for k in range(n + 1 if endlich else grade)]
+            _kette(ax, zahlen, True, j == 1, not endlich, y=0.25)
+            klein_alg = klein[beispiele[i][j]]
+            produkt = klein_alg.vektor(u) * klein_alg.vektor(v)
+            ax.text(-0.35, -0.62, f"Regel: {regeln[i][j]}", fontsize=10, color=TINTE, ha="left")
+            ax.text(-0.35, -1.0, f"u·v = {produkt}", fontsize=10, color=GRUEN if j == 1 else TINTE, ha="left", fontweight="bold")
+            ax.text(5.9, -0.62, f"zusammen {2 ** n} Wörter" if endlich else "endet nie", fontsize=9.5, color=GRAU, ha="right")
+            ax.set_xlim(-0.6, 6.0), ax.set_ylim(-1.25, 1.05)
+            _leer(ax, alg.name + ("" if j == 0 else "  (mit Form)"))
+    fig.text(0.03, 0.895, "ohne Form: Jedes Produkt hat genau einen Grad", fontsize=10, color=BLAU, ha="left", fontweight="bold")
+    fig.text(0.52, 0.895, "mit Form: Zwei gleiche Nachbarn werden eine Zahl, der Grad kann sinken", fontsize=10, color="#c2410c", ha="left",
+             fontweight="bold")
+    fig.text(0.008, 0.66, "antikommutativ", rotation=90, fontsize=10, color=GRAU, va="center")
+    fig.text(0.008, 0.25, "kommutativ", rotation=90, fontsize=10, color=GRAU, va="center")
+    fig.text(0.03, 0.012, "blauer Pfeil: Produkt mit einem Vektor hebt den Grad um 1          oranger Pfeil: es senkt ihn auch um 1 "
+             "(Kasten: Zahl der Wörter vom jeweiligen Grad)", fontsize=9, color=GRAU, ha="left")
+    _titel(fig, f"Vier Algebren aus der Tensoralgebra (n = {n} Basisvektoren): Wörter je Grad; darunter u = {tuple(u)}, v = {tuple(v)} über zwei Basisvektoren a, b")
+    fig.tight_layout(rect=(0.02, 0.04, 1, 0.88))
+    plt.show()
+
+
+# ----- Schritt 5 -----
+def _flaeche(ax, ecken, farbe, alpha=0.55, rand=None):
+    ax.add_collection3d(Poly3DCollection([ecken], facecolor=farbe, edgecolor=rand or farbe, alpha=alpha, linewidth=1.2))
+
+
+def _raum(ax, grenze, titel):
+    ax.set_xlim(0, grenze), ax.set_ylim(0, grenze), ax.set_zlim(0, grenze)
+    ax.set_xlabel("e₁", labelpad=-8), ax.set_ylabel("e₂", labelpad=-8), ax.set_zlabel("e₃", labelpad=-8)
+    ax.set_xticks(range(int(grenze) + 1)), ax.set_yticks(range(int(grenze) + 1)), ax.set_zticks(range(int(grenze) + 1))
+    ax.tick_params(labelsize=7, pad=-3)
+    ax.set_box_aspect((1, 1, 1), zoom=1.05)
+    ax.set_title(titel, fontsize=10.5, color=TINTE, loc="left")
+    ax.view_init(elev=22, azim=-58)
+
+
+def wedge_figure(u, v, w):
+    """Links die Fläche u ∧ v im Raum mit ihren drei Schatten auf den Koordinatenebenen: Die Schattenflächen sind die
+    Komponenten. In der Mitte dieselbe Fläche in anderen Formen. Rechts das Volumen u ∧ v ∧ w."""
+    u, v, w = (np.asarray(x, float) for x in (u, v, w))
+    fig = plt.figure(figsize=(13.5, 4.8))
+    ax = fig.add_subplot(1, 3, 1, projection="3d")
+    null = np.zeros(3)
+    grenze = 4
+    versatz = np.array([0.5, 0.3, 1.2])            # die Fläche schwebt im Raum, damit die Schatten frei liegen
+    ecken = [versatz + p for p in (null, u, u + v, v)]
+    komponenten = exterior.components(exterior.wedge(u, v), 2)          # e₁e₂, e₁e₃, e₂e₃
+    for achse, ebene, farbe, wert, name in [(2, 0.0, ORANGE_HELL, komponenten[0], "e₁e₂"), (1, grenze, GRUEN_HELL, komponenten[1], "e₁e₃"),
+                                            (0, 0.0, "#e6dcf7", komponenten[2], "e₂e₃")]:
+        schatten = [np.where(np.arange(3) == achse, ebene, p) for p in ecken]
+        _flaeche(ax, schatten, farbe, 0.95, GRAU)
+        for p, s in zip(ecken, schatten):
+            ax.plot(*zip(p, s), color="#c4ccd6", linewidth=0.7, linestyle=":")
+        mitte = np.mean(schatten, axis=0)
+        ax.text(*mitte, f"{name}: {_zahl(wert)}", fontsize=9.5, color=TINTE, ha="center", va="center", zorder=10, fontweight="bold")
+    _flaeche(ax, ecken, BLAU, 0.65)
+    for vektor, name in ((u, "u"), (v, "v")):
+        ax.quiver(*versatz, *vektor, color=TINTE, linewidth=2, arrow_length_ratio=0.12)
+        ax.text(*(versatz + vektor * 1.08 + np.array([0, 0, 0.12])), name, fontsize=11, color=TINTE, fontweight="bold")
+    _raum(ax, grenze, "u ∧ v und seine drei Schatten")
+    ax = fig.add_subplot(1, 3, 2)
+    flaeche = np.linalg.norm(komponenten)
+    e1 = u / np.linalg.norm(u)
+    e2 = v - (v @ e1) * e1
+    e2 = e2 / np.linalg.norm(e2)
+    eben = lambda p: np.array([p @ e1, p @ e2])
+    formen = [([null, u, u + v, v], "u, v", (0.0, 3.2)), ([null, u + v, u + 2 * v, v], "u + v, v", (5.0, 3.2)),
+              ([null, 2 * u, 2 * u + v / 2, v / 2], "2u, v/2", (0.0, 0.0))]
+    radius = math.sqrt(flaeche / math.pi)
+    winkel = np.linspace(0, 2 * np.pi, 100)
+    kreis = np.array([8.3 + radius * np.cos(winkel), 0.75 + radius * np.sin(winkel)]).T
+    for punkte, name, ort in formen + [(None, "Kreis", None)]:
+        p2 = kreis if punkte is None else np.array([eben(p) for p in punkte]) + np.array(ort)
+        ax.add_patch(Polygon(p2, closed=True, facecolor=BLAU_HELL, edgecolor=BLAU, linewidth=1.6))
+        ax.text(p2[:, 0].mean(), p2[:, 1].min() - 0.5, name, ha="center", fontsize=10, color=TINTE)
+        mitte = p2.mean(axis=0)
+        ax.add_patch(Arc(mitte, 0.6, 0.6, theta1=20, theta2=320, color=BLAU, linewidth=1.3))
+        ax.plot(mitte[0] + 0.3 * math.cos(math.radians(320)), mitte[1] + 0.3 * math.sin(math.radians(320)), marker=(3, 0, 50), color=BLAU, markersize=6)
+    ax.set_xlim(-0.6, 11.6), ax.set_ylim(-1.1, 7.0), ax.set_aspect("equal")
+    _leer(ax, f"Derselbe Bivektor: Ebene, Fläche {de(flaeche, '.2f')}, Drehsinn")
+    ax = fig.add_subplot(1, 3, 3, projection="3d")
+    p = [null, u, v, w, u + v, u + w, v + w, u + v + w]
+    seiten = [[0, 1, 4, 2], [0, 1, 5, 3], [0, 2, 6, 3], [7, 4, 1, 5], [7, 4, 2, 6], [7, 5, 3, 6]]
+    ax.add_collection3d(Poly3DCollection([[p[i] for i in seite] for seite in seiten], facecolor=BLAU, edgecolor=TINTE, alpha=0.22, linewidth=1))
+    for vektor, name in ((u, "u"), (v, "v"), (w, "w")):
+        ax.quiver(0, 0, 0, *vektor, color=TINTE, linewidth=2, arrow_length_ratio=0.12)
+        ax.text(*(vektor * 1.1), name, fontsize=11, color=TINTE, fontweight="bold")
+    _raum(ax, 4, f"u ∧ v ∧ w: Volumen {_zahl(np.linalg.det(np.array([u, v, w]).T))} = Determinante")
+    _titel(fig, "Keilprodukt: Flächen und Volumen mit Richtung")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+# ----- Schritt 6 -----
+def maps_figure(u, v):
+    """Links eine Fläche mit ihrer Normalen, in der Mitte nach einer Scherung: Die Fläche geht mit, die Normale nicht.
+    Rechts, welches Produkt welche Abbildung übersteht."""
+    fig = plt.figure(figsize=(13.5, 4.4))
+    gs = fig.add_gridspec(1, 3, width_ratios=[0.95, 1.35, 1.15])
+    a = np.array([[1.0, 1.0], [0.0, 1.0]])
+    kante, hoehe = np.array([2.0, 0.0]), np.array([0.6, 1.6])
+    ecken = np.array([[0, 0], kante, kante + hoehe, hoehe])
+    seite = (kante + hoehe) - kante                      # die rechte Kante, an der die Normale sitzt
+    normale = np.array([seite[1], -seite[0]]) / np.linalg.norm(seite)
+    fuss = kante + seite / 2
+    for k in range(2):
+        ax = fig.add_subplot(gs[k])
+        m = np.eye(2) if k == 0 else a
+        ax.add_patch(Polygon(ecken @ m.T, closed=True, facecolor=BLAU_HELL, edgecolor=BLAU, linewidth=1.8))
+        f = m @ fuss
+        ax.plot(*np.array([m @ kante, m @ (kante + hoehe)]).T, color=TINTE, linewidth=2.6)
+        if k == 0:
+            _pfeil(ax, tuple(f), tuple(f + normale), GRUEN, 2.6)
+            ax.text(*(f + normale + np.array([0.06, 0.06])), "n", color=GRUEN, fontsize=12, fontweight="bold")
+        else:
+            falsch = a @ normale
+            richtig = np.linalg.inv(a).T @ normale
+            _pfeil(ax, tuple(f), tuple(f + falsch), ORANGE, 2.6)
+            _pfeil(ax, tuple(f), tuple(f + richtig), GRUEN, 2.6)
+            ax.text(*(f + falsch + np.array([0.05, -0.28])), "A·n", color=ORANGE, fontsize=11, fontweight="bold")
+            ax.text(*(f + richtig + np.array([0.08, 0.0])), "A⁻ᵀ·n", color=GRUEN, fontsize=11, fontweight="bold")
+            kante_neu = a @ seite
+            winkel = math.degrees(math.acos(falsch @ kante_neu / (np.linalg.norm(falsch) * np.linalg.norm(kante_neu))))
+        ax.set_xlim(-0.4, 3.9 if k == 0 else 5.7), ax.set_ylim(-1.7, 2.5), ax.set_aspect("equal")
+        _achse(ax, "Fläche mit Normale n" if k == 0 else "nach der Scherung x → x + y")
+        if k == 1:
+            ax.set_xlabel(f"A·n steht im Winkel {de(winkel, '.0f')}° zur Kante, A⁻ᵀ·n im Winkel 90°", fontsize=9, color=GRAU)
+    ax = fig.add_subplot(gs[2])
+    tafel = exterior.equivariance_frame(u, v)
+    wahr = (tafel == "0").to_numpy()
+    texte = [["bleibt" if ok else "bricht" for ok in zeile] for zeile in wahr]
+    _raster(ax, np.where(wahr, 1, 2), texte, list(tafel.index), ["Keil-\nprodukt", "Skalar-\nprodukt", "Kreuz-\nprodukt", "geometr.\nProdukt"],
+            "Was übersteht welche Abbildung?", [LEER, GRUEN_HELL, ORANGE_HELL], schrift=9.5)
+    _titel(fig, "Lineare Abbildungen: Das Keilprodukt geht mit jeder Abbildung mit, alles mit Metrik nur mit Drehungen und Spiegelungen")
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    plt.show()
+
+
+# ----- Schritt 7 -----
+def product_figure(u, v):
+    """Links die beiden Teile des Produkts an den Vektoren: Schatten (Skalarprodukt) und Fläche (Keilprodukt). In der
+    Mitte das Produkt uv als Punkt mit den Koordinaten (Zahl, Fläche). Rechts die Multiplikationstafel von Cl(3)."""
+    u, v = np.asarray(u, float), np.asarray(v, float)
+    fig = plt.figure(figsize=(13.5, 4.6))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.25])
+    skalar, flaeche = u @ v, u[0] * v[1] - u[1] * v[0]
+    ax = fig.add_subplot(gs[0])
+    ax.add_patch(Polygon([(0, 0), u, u + v, v], closed=True, facecolor=ORANGE_HELL, edgecolor=ORANGE, linewidth=1.2, zorder=1))
+    ax.text(0.04, 0.95, f"u ∧ v: Fläche {_zahl(flaeche)} (orange)", color="#c2410c", fontsize=10, ha="left", va="top", transform=ax.transAxes)
+    fuss = (skalar / (u @ u)) * u
+    ax.plot([v[0], fuss[0]], [v[1], fuss[1]], color=GRAU, linewidth=1, linestyle=":", zorder=3)
+    ax.plot([0, fuss[0]], [0, fuss[1]], color=GRUEN, linewidth=5, alpha=0.55, solid_capstyle="butt", zorder=2)
+    ax.text(fuss[0] * 0.5 + 0.1, fuss[1] * 0.5 - 0.32, f"u · v = {_zahl(skalar)}\n(Schatten von v mal |u|)", color=GRUEN, fontsize=9)
+    for vektor, name, farbe in ((u, "u", BLAU), (v, "v", TINTE)):
+        _pfeil(ax, (0, 0), tuple(vektor), farbe, 2.6)
+        ax.text(*(vektor + np.array([0.06, 0.06])), name, color=farbe, fontsize=12, fontweight="bold")
+    winkel = math.degrees(math.atan2(flaeche, skalar))
+    start = math.degrees(math.atan2(u[1], u[0]))
+    ax.add_patch(Arc((0, 0), 1.3, 1.3, theta1=start, theta2=start + winkel, color=TINTE, linewidth=1.2))
+    ax.text(0.78, 0.62, f"{de(winkel, '.1f')}°", fontsize=9, color=TINTE)
+    ax.set_xlim(-0.4, 3.5), ax.set_ylim(-0.6, 3.4), ax.set_aspect("equal")
+    _achse(ax, "Zwei Vektoren: Schatten und Fläche", "a", "b")
+    ax = fig.add_subplot(gs[1])
+    betrag = math.hypot(skalar, flaeche)
+    kreis = np.linspace(0, 2 * np.pi, 200)
+    ax.plot(betrag * np.cos(kreis), betrag * np.sin(kreis), color=HELL, linewidth=1.2)
+    for punkt, name, farbe in (((skalar, flaeche), "uv", BLAU), ((skalar, -flaeche), "vu", ORANGE)):
+        _pfeil(ax, (0, 0), punkt, farbe, 2.4)
+        ax.text(punkt[0] + 0.2, punkt[1] + (0.25 if punkt[1] > 0 else -0.5), f"{name} = {_zahl(punkt[0])} {'+' if punkt[1] > 0 else '−'} {_zahl(abs(punkt[1]))}·ab",
+                color=farbe, fontsize=10, fontweight="bold")
+    ax.add_patch(Arc((0, 0), 2.6, 2.6, theta1=0, theta2=winkel, color=TINTE, linewidth=1.2))
+    ax.text(1.45, 0.35, f"{de(winkel, '.1f')}°", fontsize=9, color=TINTE)
+    ax.text(-betrag * 0.95, betrag * 0.8, f"Radius |u||v| = {_zahl(betrag)}", fontsize=9, color=GRAU)
+    ax.axhline(0, color=GRAU, linewidth=0.8), ax.axvline(0, color=GRAU, linewidth=0.8)
+    ax.set_xlim(-betrag * 1.15, betrag * 1.6), ax.set_ylim(-betrag * 1.2, betrag * 1.2), ax.set_aspect("equal")
+    _achse(ax, "Das Produkt als Punkt: wie eine komplexe Zahl", "Teil vom Grad 0 (Zahl)", "Teil vom Grad 2 (Koeffizient von ab)")
+    ax = fig.add_subplot(gs[2])
+    namen, zeichen, texte = geometric.table((1, 1, 1))
+    _raster(ax, np.where(zeichen > 0, 1, 2), texte, namen, namen, "Cl(3): Zeile mal Spalte (orange: Vorzeichen −)", [LEER, BLAU_HELL, ORANGE_HELL], schrift=8.2)
+    _titel(fig, "Geometrisches Produkt: uv = u·v + u∧v, eine Zahl und eine Fläche in einem Element")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+# ----- Schritt 8 -----
+def rotor_figure(n1, n2, x, x3=(1.0, 0.2, 0.5)):
+    """Links zwei Spiegel in der Ebene: Zwei Spiegelungen nacheinander drehen um den doppelten Winkel. In der Mitte
+    dieselbe Drehung im Raum. Rechts die beiden Zahlen des Rotors über dem Drehwinkel."""
+    n1, n2 = np.asarray(n1, float) / np.linalg.norm(n1), np.asarray(n2, float) / np.linalg.norm(n2)
+    fig = plt.figure(figsize=(13.5, 4.7))
+    alpha = math.acos(np.clip(n1 @ n2, -1, 1))
+    ax = fig.add_subplot(1, 3, 1)
+    a2, b2 = n1[:2] / np.linalg.norm(n1[:2]), n2[:2] / np.linalg.norm(n2[:2])
+    punkt = np.asarray(x, float)[:2]
+    punkt = punkt / np.linalg.norm(punkt) * 2
+    alg = geometric.algebra([1, 1])
+    spiegel = lambda n, p: geometric.vector_components(-alg.vektor(n) * alg.vektor(p) * alg.vektor(n))
+    p1 = spiegel(a2, punkt)
+    p2 = spiegel(b2, p1)
+    for n, farbe, name in ((a2, BLAU, "Spiegel 1"), (b2, ORANGE, "Spiegel 2")):
+        richtung = np.array([-n[1], n[0]])
+        ax.plot(*np.array([-2.9 * richtung, 2.9 * richtung]).T, color=farbe, linewidth=2, label=name)
+        _pfeil(ax, (0, 0), tuple(0.8 * n), farbe, 1.4, z=4)
+    ax.text(*(0.9 * a2 + np.array([0.0, -0.28])), "n₁", color=BLAU, fontsize=10)
+    ax.text(*(0.9 * b2 + np.array([0.05, 0.05])), "n₂", color=ORANGE, fontsize=10)
+    kreis = np.linspace(0, 2 * np.pi, 200)
+    ax.plot(2 * np.cos(kreis), 2 * np.sin(kreis), color=HELL, linewidth=1)
+    for p, name, farbe, ort, seite in ((punkt, "x", TINTE, (0.18, 0.12), "left"), (p1, "x′ = −n₁ x n₁", BLAU, (-0.18, -0.42), "right"),
+                                       (p2, "x″ = −n₂ x′ n₂", GRUEN, (-0.25, 0.3), "center")):
+        ax.plot(*p, "o", color=farbe, markersize=8, zorder=6)
+        ax.text(p[0] + ort[0], p[1] + ort[1], name, color=farbe, fontsize=10, fontweight="bold", ha=seite)
+    ax.plot(*np.array([punkt, p1]).T, color=GRAU, linewidth=1, linestyle=":"), ax.plot(*np.array([p1, p2]).T, color=GRAU, linewidth=1, linestyle=":")
+    w0, w2 = math.degrees(math.atan2(punkt[1], punkt[0])), math.degrees(math.atan2(p2[1], p2[0]))
+    ax.add_patch(Arc((0, 0), 4, 4, theta1=min(w0, w2), theta2=max(w0, w2), color=GRUEN, linewidth=3))
+    ax.set_xlim(-3.1, 3.6), ax.set_ylim(-3.0, 3.0), ax.set_aspect("equal")
+    _achse(ax, f"Spiegel im Winkel {de(math.degrees(alpha), '.0f')}°: Drehung um {de(2 * math.degrees(alpha), '.0f')}°")
+    ax.legend(fontsize=8.5, loc="lower left", frameon=False)
+    ax = fig.add_subplot(1, 3, 2, projection="3d")
+    rotor = geometric.rotor(n1, n2)
+    achse = np.cross(n1, n2) / np.linalg.norm(np.cross(n1, n2))
+    start = np.asarray(x3, float) / np.linalg.norm(x3)
+    u_, v_ = np.linspace(0, 2 * np.pi, 48), np.linspace(0, np.pi, 30)
+    ax.plot_surface(np.outer(np.cos(u_), np.sin(v_)), np.outer(np.sin(u_), np.sin(v_)), np.outer(np.ones_like(u_), np.cos(v_)),
+                    color="#dce6f2", alpha=0.15, linewidth=0)
+    bahn = np.array([geometric.rodrigues(achse, t) @ start for t in np.linspace(0, 2 * alpha, 50)])
+    ax.plot(*bahn.T, color=GRUEN, linewidth=3)
+    ziel = geometric.sandwich_matrix(rotor) @ start
+    hilf = np.cross(achse, [1.0, 0.0, 0.0])
+    e1 = hilf / np.linalg.norm(hilf)
+    e2 = np.cross(achse, e1)
+    scheibe = np.array([0.75 * (math.cos(t) * e1 + math.sin(t) * e2) for t in np.linspace(0, 2 * np.pi, 60)])
+    ax.add_collection3d(Poly3DCollection([scheibe], facecolor=BLAU, alpha=0.3, edgecolor=BLAU))
+    ax.quiver(0, 0, 0, *(1.0 * achse), color=GRAU, linewidth=1.5, arrow_length_ratio=0.1)
+    for p, name, farbe in ((start, "x", TINTE), (ziel, "R x R̃", GRUEN)):
+        ax.plot(*zip([0, 0, 0], p), color=farbe, linewidth=2)
+        ax.scatter(*p, color=farbe, s=40)
+        ax.text(*(p * 1.15), name, color=farbe, fontsize=10, fontweight="bold")
+    ax.text(*(0.8 * e1 + 0.15 * achse), "Ebene B", color=BLAU, fontsize=9)
+    ax.set_xlim(-1, 1), ax.set_ylim(-1, 1), ax.set_zlim(-1, 1), ax.set_axis_off()
+    ax.set_box_aspect((1, 1, 1), zoom=1.45), ax.view_init(elev=24, azim=-50)
+    ax.set_title("Im Raum: Drehung in der Ebene B", fontsize=10.5, color=TINTE, loc="left")
+    ax = fig.add_subplot(1, 3, 3)
+    theta = np.linspace(0, 720, 400)
+    ax.plot(theta, np.cos(np.radians(theta) / 2), color=BLAU, linewidth=2.2, label="Zahl: cos(θ/2)")
+    ax.plot(theta, -np.sin(np.radians(theta) / 2), color=ORANGE, linewidth=2.2, label="Koeffizient von B: −sin(θ/2)")
+    hier = 2 * math.degrees(alpha)
+    ax.plot([hier, hier], [math.cos(alpha), -math.sin(alpha)], "o", color=GRUEN, markersize=7, zorder=5)
+    ax.axvline(360, color=GRAU, linewidth=0.9, linestyle=":")
+    ax.text(366, 0.72, "360°: R = −1,\ndieselbe Drehung", fontsize=9, color=GRAU)
+    ax.set_xticks(range(0, 721, 90)), ax.set_ylim(-1.75, 1.12)
+    _achse(ax, "R = cos(θ/2) − sin(θ/2)·B", "Drehwinkel θ in Grad (Spiegelwinkel: θ/2)", "Koeffizient")
+    ax.legend(fontsize=8.5, loc="lower left", frameon=False)
+    _titel(fig, "Rotoren: Eine Spiegelung ist x → −n x n, zwei Spiegelungen sind eine Drehung x → R x R̃ mit R = n₂n₁")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+# ----- Schritt 9 -----
+def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
+    """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
+    von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
+    fig = plt.figure(figsize=(13.5, 4.6))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 1.25, 1])
+    ax = fig.add_subplot(gs[0])
+    quadrate = spacetime.squares()
+    breite = max(len(zeile) for zeile in quadrate)
+    nummern, texte = np.zeros((5, breite), dtype=int), [["" for _ in range(breite)] for _ in range(5)]
+    for grad, zeile in enumerate(quadrate):
+        for k, (name, q) in enumerate(zeile):
+            nummern[grad, k], texte[grad][k] = (1 if q > 0 else 2), name
+    _raster(ax, nummern, texte, [f"Grad {k}" for k in range(5)], [""] * breite, "16 Basiselemente: Quadrat +1 (blau) oder −1 (orange)",
+            [LEER, BLAU_HELL, ORANGE_HELL], schrift=8.5,
+            fuss="Grad 2: drei Zeit-Raum-Flächen (E, Boosts),\ndrei Raum-Flächen (B, Drehungen)")
+    ax = fig.add_subplot(gs[1])
+    alg = spacetime.algebra()
+    pseudo = alg.e(0, 1, 2, 3)
+    spalten = [alg.e(i) for i in range(4)] + [pseudo * alg.e(i) for i in range(4)]
+    felder = spacetime.test_fields()
+    nummern, texte = np.zeros((len(felder), 8), dtype=int), [["" for _ in range(8)] for _ in felder]
+    for i, (name, (ef, bf)) in enumerate(felder.items()):
+        nf = spacetime.nabla(spacetime.field(ef, bf, alg))
+        for j, basis in enumerate(spalten):
+            (wort, _), = basis.teile.items()
+            if wort in nf.teile:
+                nummern[i, j], texte[i][j] = (1 if j < 4 else 2), ("ρ" if j == 0 else "J" if j < 4 else "≠ 0")
+            else:
+                texte[i][j] = "0"
+    kurz = ["ebene Welle", "Welle, B umgedreht", "Punktladung, außen", "geladene Kugel, innen", "Draht mit Strom, innen"]
+    _raster(ax, nummern, texte, kurz, ["γ₀", "γ₁", "γ₂", "γ₃", "Iγ₀", "Iγ₁", "Iγ₂", "Iγ₃"], "∇F für fünf Felder: Quellen (blau) und Verstöße (orange)",
+            [LEER, BLAU_HELL, ORANGE_HELL], schrift=8.5, fuss="Grad 1: Ladung ρ und Strom J                    Grad 3: muss 0 sein")
+    ax = fig.add_subplot(gs[2])
+    e_bild, b_bild = spacetime.boost_curves(e, b, betas)
+    ax.plot(betas, e_bild[:, 1], color=BLAU, linewidth=2.2, label="E′ quer zur Bewegung")
+    ax.plot(betas, np.abs(b_bild[:, 2]), color=ORANGE, linewidth=2.2, label="|B′|")
+    ax.plot(betas, np.sum(e_bild ** 2, axis=1) - np.sum(b_bild ** 2, axis=1), color=GRUEN, linewidth=2.2, linestyle="--", label="E′² − B′²")
+    _achse(ax, "Ein Boost mischt E und B", "Geschwindigkeit β des Beobachters", "Feldstärke")
+    ax.legend(fontsize=8.5, loc="upper left", frameon=False)
+    _titel(fig, "Raumzeit-Algebra Cl(1, 3): Die Maxwell-Gleichungen sind die Teile vom Grad 1 und 3 der einen Gleichung ∇F = J")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+# ----- Schritt 10 -----
+def _besetzung(ax, zeilen, farbe, titel, n):
+    for r, zeile in enumerate(zeilen):
+        y = -r
+        for mode, anzahl in enumerate(zeile):
+            ax.add_patch(Rectangle((mode - 0.42, y - 0.36), 0.84, 0.72, facecolor=LEER, edgecolor="white", linewidth=1.5))
+            for t in range(anzahl):
+                ax.plot(mode + (t - (anzahl - 1) / 2) * 0.3, y, "o", color=farbe, markersize=8)
+    ax.set_xlim(-0.6, n - 0.4), ax.set_ylim(-len(zeilen) + 0.4, 0.9)
+    ax.set_xticks(range(n), [f"Mode {i + 1}" for i in range(n)], fontsize=8.5), ax.set_yticks([])
+    ax.xaxis.tick_top(), ax.tick_params(length=0)
+    for seite in ax.spines.values():
+        seite.set_visible(False)
+    ax.set_title(titel, fontsize=10.5, color=TINTE, loc="left", pad=8)
+
+
+def fock_figure(n, k, teilchen=range(7)):
+    """Links alle Zustände von k Fermionen in n Moden (höchstens eines je Mode), in der Mitte dieselbe Aufgabe für
+    Bosonen. Rechts die Zahl der Zustände über der Teilchenzahl."""
+    fermionen, bosonen = fock.occupations(n, k)
+    fig = plt.figure(figsize=(13.5, 4.8))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.25])
+    hoch = str(k).translate(quotients.HOCH)
+    _besetzung(fig.add_subplot(gs[0]), fermionen, BLAU, f"{k} Fermionen in {n} Moden: {len(fermionen)} Wörter in Λ{hoch}", n)
+    _besetzung(fig.add_subplot(gs[1]), bosonen, ORANGE, f"{k} Bosonen in {n} Moden: {len(bosonen)} Wörter in S{hoch}", n)
+    ax = fig.add_subplot(gs[2])
+    ks = np.array(list(teilchen))
+    f_zahl = [quotients.binomial(n, int(t)) for t in ks]
+    b_zahl = [math.comb(n + int(t) - 1, int(t)) for t in ks]
+    ax.bar(ks - 0.2, f_zahl, width=0.38, color=BLAU, label="Fermionen: C(n, k)")
+    ax.bar(ks + 0.2, b_zahl, width=0.38, color=ORANGE, label="Bosonen: C(n + k − 1, k)")
+    for t, (f, b) in enumerate(zip(f_zahl, b_zahl)):
+        ax.text(ks[t] - 0.2, f + 1.2, str(f), ha="center", fontsize=8.5, color=BLAU)
+        ax.text(ks[t] + 0.2, b + 1.2, str(b), ha="center", fontsize=8.5, color="#c2410c")
+    _achse(ax, f"Zustände in {n} Moden: Fermionen enden bei k = {n}", "Teilchenzahl k", "Zahl der Zustände")
+    ax.set_xticks(ks), ax.legend(fontsize=8.5, loc="upper left", frameon=False)
+    _titel(fig, "Fermionen und Bosonen: Die äußere Algebra verbietet doppelte Besetzung (v ∧ v = 0), die symmetrische erlaubt sie")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+# ----- Schritt 11 -----
+def _kasten(ax, mitte, titel, zeilen, farbe, rand, breite=2.5, hoehe=1.25):
+    x, y = mitte
+    ax.add_patch(FancyBboxPatch((x - breite / 2, y - hoehe / 2), breite, hoehe, boxstyle="round,pad=0.02,rounding_size=0.1",
+                                facecolor=farbe, edgecolor=rand, linewidth=1.3, zorder=3))
+    ax.text(x, y + hoehe / 2 - 0.25, titel, ha="center", va="center", fontsize=10.5, color=TINTE, fontweight="bold", zorder=4)
+    for k, zeile in enumerate(zeilen):
+        ax.text(x, y + hoehe / 2 - 0.58 - 0.27 * k, zeile, ha="center", va="center", fontsize=8.8, color=TINTE, zorder=4)
+
+
+def tree_figure():
+    """Stammbaum: oben die Tensoralgebra, darunter die Algebren mit je einer Regel. Gestrichelte Pfeile zeigen, welche
+    Algebra als Sonderfall in welcher steckt."""
+    fig, ax = plt.subplots(figsize=(13.5, 5.4))
+    oben = (6.6, 4.6)
+    _kasten(ax, oben, "Tensoralgebra T(V)", ["alle Wörter, keine Regel", "nᵏ Wörter vom Grad k"], LEER, GRAU, breite=3.0)
+    kinder = [
+        ((1.3, 1.6), "Äußere Algebra Λ(V)", ["v·v = 0", "Flächen, Determinanten", "Zustände von Fermionen"], BLAU_HELL, BLAU),
+        ((3.95, 1.6), "Clifford-Algebra Cl(V, Q)", ["v·v = Q(v)", "Spiegelungen, Rotoren", "Operatoren von Fermionen"], BLAU_HELL, BLAU),
+        ((6.6, 1.6), "Symmetrische Algebra S(V)", ["u·v − v·u = 0", "Polynome", "Zustände von Bosonen"], ORANGE_HELL, ORANGE),
+        ((9.25, 1.6), "Weyl-Algebra W(V, ω)", ["u·v − v·u = ω(u, v)", "x und d/dx", "Operatoren von Bosonen"], ORANGE_HELL, ORANGE),
+        ((11.9, 1.6), "Einhüllende U(g)", ["u·v − v·u = [u, v]", "Casimir-Elemente", "Darstellungen von g"], GRUEN_HELL, GRUEN),
+    ]
+    for mitte, titel, zeilen, farbe, rand in kinder:
+        _kasten(ax, mitte, titel, zeilen, farbe, rand, hoehe=1.5)
+        _pfeil(ax, (oben[0] + (mitte[0] - oben[0]) * 0.18, oben[1] - 0.66), (mitte[0], mitte[1] + 0.8), GRAU, 1.3, z=2)
+    for start, ende, text, farbe, biegung in [((3.95, 0.82), (1.3, 0.82), "Q = 0", BLAU, -0.35), ((9.25, 0.82), (6.6, 0.82), "ω = 0", ORANGE, -0.35),
+                                             ((11.9, 0.82), (9.25, 0.82), "Heisenberg, z = 1", GRUEN, -0.35)]:
+        ax.add_patch(FancyArrowPatch(start, ende, arrowstyle="-|>", mutation_scale=13, linewidth=1.4, color=farbe, linestyle="--",
+                                     connectionstyle=f"arc3,rad={biegung}", zorder=2))
+        ax.text((start[0] + ende[0]) / 2, 0.08, text, ha="center", fontsize=9, color=farbe)
+    ax.add_patch(FancyArrowPatch((11.9, 2.38), (6.6, 2.38), arrowstyle="-|>", mutation_scale=13, linewidth=1.4, color=GRUEN, linestyle="--",
+                                 connectionstyle="arc3,rad=0.22", zorder=2))
+    ax.text(9.25, 3.2, "Klammer 0", ha="center", fontsize=9, color=GRUEN)
+    ax.text(0.0, 5.05, "blau: antikommutativ, b·a = −a·b + …", fontsize=9.5, color=BLAU)
+    ax.text(0.0, 4.68, "orange und grün: kommutativ bis auf einen Rest, b·a = a·b + …", fontsize=9.5, color="#c2410c")
+    ax.set_xlim(-0.1, 13.3), ax.set_ylim(-0.2, 5.4)
+    _leer(ax)
+    _titel(fig, "Die Familie: Jede Algebra ist die Tensoralgebra mit einer Regel für zwei Nachbarn; gestrichelt die Sonderfälle")
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    plt.show()

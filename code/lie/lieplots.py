@@ -1,6 +1,7 @@
-"""Notebook lie: Abbildungen (Drehung aus kleinen Schritten, Schleife und Klammer, BCH und Trotter, Schraube und
-Arm, SU(2) über SO(3), Leitern der Gewichte, Oszillator in endlicher Größe, Verschiebungen im Phasenraum, Clock und
-Shift, Clifford-Gatter auf der Bloch-Kugel, Tableau, Gauß-Zustände).
+"""Notebook lie: Abbildungen (Reihenfolge von Drehungen auf der Kugel, Geometrie des Erzeugers K, Drehung aus kleinen
+Schritten, Schleife und Klammer, BCH und Trotter, Schraube und Arm, SU(2) über SO(3), Leitern der Gewichte, Oszillator
+in endlicher Größe, Verschiebungen im Phasenraum, Clock und Shift, Clifford-Gatter auf der Bloch-Kugel, Tableau,
+Gauß-Zustände).
 
 Farben: Blau = erste Sorte (X, exakt, auf der Gruppe), Orange = zweite Sorte (Y oder Z, Näherung, Einträge gemittelt),
 Grün = Hervorhebung (Klammer, Lücke, dritte Achse), Grau = Hilfslinien.
@@ -74,7 +75,211 @@ def _ebene(n):
     return e1, np.cross(n, e1)
 
 
+# ----- Einführung -----
+def _globus(ax, elev=22, azim=-40):
+    """Halbtransparente Einheitskugel mit Äquator, Meridianen und Koordinatenachsen."""
+    u, v = np.linspace(0, 2 * np.pi, 56), np.linspace(0, np.pi, 36)
+    ax.plot_surface(np.outer(np.cos(u), np.sin(v)), np.outer(np.sin(u), np.sin(v)), np.outer(np.ones_like(u), np.cos(v)),
+                    color="#dce6f2", alpha=0.14, linewidth=0, shade=True, antialiased=True, zorder=0)
+    t = np.linspace(0, 2 * np.pi, 180)
+    c, s, z0 = np.cos(t), np.sin(t), np.zeros_like(t)
+    ax.plot(c, s, z0, color=HELL, linewidth=1.0, zorder=1)
+    ax.plot(c, z0, s, color=HELL, linewidth=0.85, linestyle="--", zorder=1)
+    ax.plot(z0, c, s, color=HELL, linewidth=0.85, linestyle="--", zorder=1)
+    for breite in (-45, 45):
+        r, h = np.cos(np.radians(breite)), np.sin(np.radians(breite))
+        ax.plot(r * c, r * s, np.full_like(t, h), color=LEER, linewidth=0.7, zorder=1)
+    for k, name in enumerate("xyz"):
+        e = np.eye(3)[k]
+        ax.plot(*zip(-1.12 * e, 1.12 * e), color="#c4ccd6", linewidth=0.9, zorder=1)
+        ax.text(*(1.24 * e), name, color=GRAU, fontsize=9.5, ha="center", va="center", zorder=2)
+    ax.text(0, -1.24, 0, "−y", color=GRAU, fontsize=9.5, ha="center", va="center", zorder=2)
+    ax.set_xlim(-1.15, 1.15), ax.set_ylim(-1.15, 1.15), ax.set_zlim(-1.15, 1.15)
+    ax.set_box_aspect((1, 1, 1), zoom=1.36), ax.set_axis_off(), ax.view_init(elev=elev, azim=azim)
+
+
+def _bogen(ax, start, erzeuger, winkel, farbe, lw=2.8, radius=1.02, zorder=5):
+    """Kreisbogen auf der Kugel unter exp(t · erzeuger) · start für t von 0 bis winkel (Radiant)."""
+    punkte = np.array([expm(t * erzeuger) @ start for t in np.linspace(0, winkel, 60)]) * radius
+    ax.plot(*punkte.T, color=farbe, linewidth=lw, solid_capstyle="round", zorder=zorder)
+    if len(punkte) > 8 and np.linalg.norm(punkte[-1] - punkte[-8]) > 1e-6:
+        ax.quiver(*punkte[-8], *(punkte[-1] - punkte[-8]), color=farbe, linewidth=lw, arrow_length_ratio=0.72, zorder=zorder + 1)
+    return expm(winkel * erzeuger) @ start
+
+
+def _drehring(ax, achse, ort, farbe, r=0.18, start=0.25 * np.pi, ende=1.85 * np.pi, zorder=6):
+    """Gekrümmter Drehpfeil um eine Achse nach der Rechte-Hand-Regel."""
+    n = np.asarray(achse, dtype=float) / np.linalg.norm(achse)
+    e1, e2 = _ebene(n)
+    ring = np.array([ort + r * (np.cos(a) * e1 + np.sin(a) * e2) for a in np.linspace(start, ende, 50)])
+    ax.plot(*ring.T, color=farbe, linewidth=2.1, solid_capstyle="round", zorder=zorder)
+    ax.quiver(*ring[-7], *(ring[-1] - ring[-7]), color=farbe, linewidth=2.1, arrow_length_ratio=0.85, zorder=zorder + 1)
+
+
+def order_figure(eps_grad=40):
+    """Drei Globusse zum Einführungsbeispiel: links erst 90° um x, dann 90° um y (z → −y → −y); Mitte erst 90° um y,
+    dann 90° um x (z → x → x); rechts kleine Drehungen um den Winkel ε — der grüne Abstand zwischen beiden Endpunkten
+    ist eine Drehung um ε² um die dritte Achse z."""
+    fig = plt.figure(figsize=(13, 4.7))
+    raster = fig.add_gridspec(1, 3, wspace=0.04)
+    z0, viertel = np.array([0.0, 0.0, 1.0]), np.pi / 2
+
+    a = fig.add_subplot(raster[0], projection="3d", computed_zorder=False)
+    _globus(a)
+    a.quiver(0, 0, 0, *z0, color=TINTE, linewidth=1.7, alpha=0.45, linestyle="--", arrow_length_ratio=0.14, zorder=3)
+    a.scatter(*z0, color=TINTE, s=44, depthshade=False, zorder=6)
+    a.text(0.10, 0.08, 1.08, "Start: z", color=TINTE, fontsize=8.5, ha="left", va="bottom", zorder=7)
+    p1 = _bogen(a, z0, rotations.LX, viertel, BLAU, lw=3.0)
+    a.quiver(0, 0, 0, *p1, color=BLAU, linewidth=3.0, arrow_length_ratio=0.14, zorder=5)
+    a.scatter(*p1, color=BLAU, s=54, depthshade=False, zorder=7)
+    _drehring(a, (0, 1, 0), 0.68 * p1, ORANGE)
+    a.text(-0.04, -1.06, -0.26, "Ende: −y\n(bleibt fest)", color=BLAU, fontsize=8.8, fontweight="bold", ha="center", va="top", zorder=7)
+    a.text(0.0, -0.68, 0.88, "1) 90° um x", color=BLAU, fontsize=8.5, ha="right", va="bottom", zorder=7)
+    a.text(0.06, -0.58, 0.28, "2) 90° um y", color=ORANGE, fontsize=8.5, ha="left", va="bottom", zorder=7)
+    a.set_title("Erst um x, dann um y:  z → −y → −y", fontsize=10.3, color=TINTE, loc="left", pad=4)
+
+    b = fig.add_subplot(raster[1], projection="3d", computed_zorder=False)
+    _globus(b)
+    b.quiver(0, 0, 0, *z0, color=TINTE, linewidth=1.7, alpha=0.45, linestyle="--", arrow_length_ratio=0.14, zorder=3)
+    b.scatter(*z0, color=TINTE, s=44, depthshade=False, zorder=6)
+    b.text(0.10, 0.08, 1.08, "Start: z", color=TINTE, fontsize=8.5, ha="left", va="bottom", zorder=7)
+    p2 = _bogen(b, z0, rotations.LY, viertel, ORANGE, lw=3.0)
+    b.quiver(0, 0, 0, *p2, color=ORANGE, linewidth=3.0, arrow_length_ratio=0.14, zorder=5)
+    b.scatter(*p2, color=ORANGE, s=54, depthshade=False, zorder=7)
+    _drehring(b, (1, 0, 0), 0.68 * p2, BLAU)
+    b.text(1.06, 0.04, -0.26, "Ende: +x\n(bleibt fest)", color=ORANGE, fontsize=8.8, fontweight="bold", ha="center", va="top", zorder=7)
+    b.text(0.75, 0.0, 0.84, "1) 90° um y", color=ORANGE, fontsize=8.5, ha="left", va="bottom", zorder=7)
+    b.text(0.68, -0.14, 0.28, "2) 90° um x", color=BLAU, fontsize=8.5, ha="center", va="bottom", zorder=7)
+    b.set_title("Erst um y, dann um x:  z → x → x", fontsize=10.3, color=TINTE, loc="left", pad=4)
+
+    c = fig.add_subplot(raster[2], projection="3d", computed_zorder=False)
+    _globus(c)
+    eps, breite = np.radians(eps_grad), np.radians(48)
+    v0 = np.array([np.cos(breite) / np.sqrt(2), -np.cos(breite) / np.sqrt(2), np.sin(breite)])
+    c.quiver(0, 0, 0, *v0, color=TINTE, linewidth=1.6, alpha=0.40, linestyle="--", arrow_length_ratio=0.14, zorder=3)
+    c.scatter(*v0, color=TINTE, s=46, depthshade=False, zorder=7)
+    c.text(*(v0 + np.array([-0.14, -0.14, 0.06])), "Start", color=TINTE, fontsize=8.5, ha="right", va="bottom", zorder=8)
+    e_yx = _bogen(c, _bogen(c, v0, rotations.LX, eps, BLAU, lw=2.6), rotations.LY, eps, ORANGE, lw=2.6)
+    e_xy = _bogen(c, _bogen(c, v0, rotations.LY, eps, ORANGE, lw=2.6), rotations.LX, eps, BLAU, lw=2.6)
+    c.scatter(*e_yx, facecolor="white", edgecolor=BLAU, s=58, linewidth=1.8, depthshade=False, zorder=9)
+    c.scatter(*e_xy, facecolor="white", edgecolor=ORANGE, s=58, linewidth=1.8, depthshade=False, zorder=9)
+    luecke = np.array([(1 - t) * e_yx + t * e_xy for t in np.linspace(0, 1, 40)])
+    luecke = luecke / np.linalg.norm(luecke, axis=1, keepdims=True) * 1.035
+    c.plot(*luecke.T, color=GRUEN, linewidth=3.4, solid_capstyle="round", zorder=7)
+    c.quiver(*luecke[-14], *(luecke[-6] - luecke[-14]), color=GRUEN, linewidth=3.0, arrow_length_ratio=0.75, zorder=8)
+    c.plot([0, 0], [0, 0], [0.0, 1.12], color=GRUEN, linewidth=2.2, zorder=4)
+    _drehring(c, (0, 0, 1), np.array([0.0, 0.0, 0.94]), GRUEN, r=0.22, start=0.88 * np.pi, ende=2.45 * np.pi)
+    c.text(0.32, 0.16, 0.96, "Drehung ≈ ε²\num z", color=GRUEN, fontsize=8.6, fontweight="bold", ha="left", va="center", zorder=7)
+    c.text(*(1.16 * luecke[len(luecke) // 2] + np.array([0.0, 0.0, -0.15])), "Unterschied ≈ ε² L_z", color=GRUEN,
+           fontsize=8.8, fontweight="bold", ha="center", va="top", zorder=8)
+    c.set_title(f"Kleine Winkel ε = {de(eps_grad, 'g')}°: Unterschied ≈ ε² um z", fontsize=10.3, color=TINTE, loc="left", pad=4)
+
+    griffe = [
+        Line2D([], [], color=BLAU, linewidth=2.6, label="Drehung um x (L_x)"),
+        Line2D([], [], color=ORANGE, linewidth=2.6, label="Drehung um y (L_y)"),
+        Line2D([], [], color=GRUEN, linewidth=3.0, label="Unterschied ≈ ε² L_z (Drehung um z)"),
+        Line2D([], [], marker="o", linestyle="", color=TINTE, markersize=5.5, label="Start"),
+        Line2D([], [], marker="o", linestyle="", markerfacecolor="white", markeredgecolor=BLAU, markeredgewidth=1.6, markersize=6, label="Ende (erst x, dann y)"),
+        Line2D([], [], marker="o", linestyle="", markerfacecolor="white", markeredgecolor=ORANGE, markeredgewidth=1.6, markersize=6, label="Ende (erst y, dann x)"),
+    ]
+    fig.legend(handles=griffe, loc="lower center", ncol=3, fontsize=8.5, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    _titel(fig, "Reihenfolge von Drehungen auf der Kugel: Bei 90° zwei andere Achsen, bei kleinen Winkeln ε² um die dritte Achse")
+    plt.subplots_adjust(left=0.01, right=0.99, top=0.88, bottom=0.14, wspace=0.02)
+    plt.show()
+
+
 # ----- Schritt 1 -----
+def _rechter_winkel(ax, ecke, u, v, groesse=0.16, farbe=GRAU):
+    """Kleines Quadrat an der Ecke entlang der Einheitsrichtungen u und v (2D oder 3D)."""
+    punkte = np.array([ecke + groesse * u, ecke + groesse * (u + v), ecke + groesse * v])
+    ax.plot(*punkte.T, color=farbe, linewidth=1.1, zorder=4)
+
+
+def generator_figure(grad=120, eps_grad=38):
+    """Links (3D): Warum eine kleine Drehung ein Kreuzprodukt ist — n × v steht senkrecht auf Achse n und Vektor v und
+    zeigt entlang der Kreistangente. Rechts (2D, Blick entlang n): Ein Schritt 1 + θK dreht und streckt ein
+    Einheitsquadrat (Fläche 1) zu einem Quadrat der Seitenlänge √(1 + θ²); weil die Höhe entlang n bei 1 bleibt, ist
+    det(1 + θK) = 1 + θ²."""
+    theta, eps = np.radians(grad), np.radians(eps_grad)
+    fig = plt.figure(figsize=(13, 4.9))
+    raster = fig.add_gridspec(1, 2, width_ratios=[1.0, 1.18], wspace=0.14)
+
+    a = fig.add_subplot(raster[0], projection="3d", computed_zorder=False)
+    t = np.linspace(0, 2 * np.pi, 180)
+    rr, tt = np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 2 * np.pi, 72))
+    a.plot_surface(rr * np.cos(tt), rr * np.sin(tt), np.zeros_like(rr),
+                   color="#dce6f2", alpha=0.22, linewidth=0, shade=False, zorder=0)
+    a.plot(np.cos(t), np.sin(t), np.zeros_like(t), color=HELL, linewidth=1.3, zorder=1)
+    a.plot([-1.05, 1.05], [0, 0], [0, 0], color=LEER, linewidth=0.9, zorder=1)
+    a.plot([0, 0], [-1.05, 1.05], [0, 0], color=LEER, linewidth=0.9, zorder=1)
+    n, v, tang = np.array([0.0, 0.0, 1.0]), np.array([0.0, -1.0, 0.0]), np.array([1.0, 0.0, 0.0])
+    a.plot([0, 0], [0, 0], [-0.25, 0.0], color=HELL, linewidth=1.0, linestyle="--", zorder=1)
+    a.quiver(0, 0, 0, *n, color=GRUEN, linewidth=2.8, arrow_length_ratio=0.14, zorder=4)
+    a.text(0.06, 0.0, 1.04, "Drehachse n", color=GRUEN, fontsize=9.2, fontweight="bold", ha="left", va="bottom", zorder=7)
+    ring = np.array([[0.22 * np.cos(p), 0.22 * np.sin(p), 0.72] for p in np.linspace(0.35 * np.pi, 1.85 * np.pi, 45)])
+    a.plot(*ring.T, color=GRUEN, linewidth=1.9, zorder=5)
+    a.quiver(*ring[-6], *(ring[-1] - ring[-6]), color=GRUEN, linewidth=1.9, arrow_length_ratio=0.85, zorder=6)
+    a.quiver(0, 0, 0, *v, color=BLAU, linewidth=2.8, arrow_length_ratio=0.14, zorder=5)
+    a.text(-0.14, -0.58, 0.0, "v", color=BLAU, fontsize=10.5, fontweight="bold", ha="right", va="center", zorder=7)
+    _rechter_winkel(a, np.zeros(3), v, n), _rechter_winkel(a, v, -v, tang)
+    a.plot(*zip(v, v + 1.05 * tang), color=GRAU, linewidth=1.1, linestyle="--", zorder=2)
+    a.text(1.08, -1.03, 0.02, "Tangente n × v = Kv", color=GRAU, fontsize=8.3, ha="left", va="center", zorder=7)
+    schritt = eps * tang
+    v_neu = v + schritt
+    a.quiver(*v, *schritt, color=ORANGE, linewidth=2.8, arrow_length_ratio=0.20, zorder=6)
+    a.text(0.34, -1.16, -0.06, "ε · (n × v)", color=ORANGE, fontsize=8.8, fontweight="bold", ha="center", va="top", zorder=7)
+    tb = np.linspace(-np.pi / 2, -np.pi / 2 + eps, 40)
+    a.plot(np.cos(tb), np.sin(tb), np.zeros_like(tb), color=BLAU, linewidth=2.6, zorder=5)
+    a.quiver(0, 0, 0, *v_neu, color=ORANGE, linewidth=2.4, alpha=0.9, arrow_length_ratio=0.12, zorder=5)
+    a.scatter(*v_neu, color=ORANGE, s=44, depthshade=False, zorder=7)
+    a.text(v_neu[0] + 0.08, v_neu[1] + 0.28, 0.16, "v + εKv\n(ragt über den\nKreis hinaus)", color=ORANGE, fontsize=8.3,
+           ha="left", va="bottom", zorder=7)
+    tm = np.linspace(-np.pi / 2, -np.pi / 2 + eps, 20)
+    a.plot(0.42 * np.cos(tm), 0.42 * np.sin(tm), np.zeros_like(tm), color=TINTE, linewidth=1.1, zorder=4)
+    a.text(0.52 * np.cos(-np.pi / 2 + eps / 2), 0.52 * np.sin(-np.pi / 2 + eps / 2), 0.02, "ε", color=TINTE,
+           fontsize=9.2, ha="center", va="center")
+    a.set_xlim(-1.1, 1.35), a.set_ylim(-1.25, 1.05), a.set_zlim(-0.3, 1.12)
+    a.set_box_aspect((1.15, 1.12, 0.78), zoom=1.26), a.set_axis_off(), a.view_init(elev=27, azim=-72)
+    a.set_title("Kleine Drehung: v wandert entlang der Tangente n × v", fontsize=10.4, color=TINTE, loc="left", pad=2)
+
+    b = fig.add_subplot(raster[1])
+    e1, e2 = np.array([1.0, 0.0]), np.array([0.0, 1.0])
+    ae1, ae2 = np.array([1.0, theta]), np.array([-theta, 1.0])
+    lang, flaeche = np.hypot(1.0, theta), 1.0 + theta ** 2
+    b.plot(np.cos(t), np.sin(t), color=HELL, linewidth=1.1, linestyle="--", zorder=1)
+    tb2 = np.linspace(0, theta, 80)
+    b.plot(np.cos(tb2), np.sin(tb2), color=BLAU, linewidth=1.6, linestyle=":", zorder=2)
+    quad_neu = np.array([np.zeros(2), ae1, ae1 + ae2, ae2])
+    b.add_patch(Polygon(quad_neu, closed=True, facecolor=ORANGE_HELL, edgecolor=ORANGE, linewidth=2.0, alpha=0.62, zorder=2))
+    quad_alt = np.array([np.zeros(2), e1, e1 + e2, e2])
+    b.add_patch(Polygon(quad_alt, closed=True, facecolor=BLAU_HELL, edgecolor=BLAU, linewidth=2.0, alpha=0.88, zorder=3))
+    b.annotate("", ae1, e1, arrowprops={"arrowstyle": "-|>", "color": GRUEN, "linewidth": 2.2, "shrinkA": 0, "shrinkB": 0}, zorder=5)
+    _rechter_winkel(b, e1, -e1, e2, groesse=0.16, farbe=TINTE)
+    _rechter_winkel(b, np.zeros(2), ae1 / lang, ae2 / lang, groesse=0.22, farbe=ORANGE)
+    for vec, farbe in ((e1, BLAU), (e2, BLAU), (ae1, ORANGE), (ae2, ORANGE)):
+        b.annotate("", vec, (0, 0), arrowprops={"arrowstyle": "-|>", "color": farbe, "linewidth": 2.4, "shrinkA": 0, "shrinkB": 0}, zorder=6)
+    b.text(0.5, 0.45, "Fläche\n1", color=BLAU, fontsize=9.0, fontweight="bold", ha="center", va="center", zorder=6)
+    b.text(0.52, -0.14, "e₁ (Länge 1)", color=BLAU, fontsize=8.6, ha="center", va="top")
+    b.text(-0.08, 0.55, "e₂", color=BLAU, fontsize=8.6, ha="right", va="center")
+    b.text(1.10, theta / 2, f"θ · e₂\n(Länge {de(theta, '.2f')})", color=GRUEN, fontsize=8.6, fontweight="bold", ha="left", va="center")
+    b.text(ae1[0] + 0.08, ae1[1] + 0.08, f"e₁ + θe₂\n(L = √(1 + θ²) = {de(lang, '.2f')})", color=ORANGE,
+           fontsize=8.4, fontweight="bold", ha="left", va="bottom", zorder=7)
+    b.text(ae2[0] - 0.06, ae2[1] - 0.14, "e₂ − θe₁\n(gleiche Länge L)", color=ORANGE, fontsize=8.4, ha="right", va="top", zorder=7)
+    b.text(0.03, 0.96,
+           f"Fläche = L² = 1 + θ² = {de(flaeche, '.2f')}\nHöhe entlang n bleibt 1  ⇒  det = {de(flaeche, '.2f')}",
+           transform=b.transAxes, color=TINTE, fontsize=8.6, fontweight="bold", ha="left", va="top",
+           bbox={"facecolor": "white", "edgecolor": ORANGE, "linewidth": 0.9, "alpha": 0.94, "pad": 3.5}, zorder=8)
+    alle = np.vstack([quad_neu, quad_alt, [[-1.1, -0.6], [1.9, 1.1]]])
+    b.set_xlim(min(alle[:, 0].min() - 1.15, -2.2), max(alle[:, 0].max() + 1.55, 2.6))
+    b.set_ylim(min(alle[:, 1].min() - 0.5, -0.8), alle[:, 1].max() + 0.85)
+    b.set_aspect("equal", adjustable="datalim")
+    _achse(b, f"Blick entlang n: Ein Schritt 1 + θK bei θ = {de(grad, 'g')}° ({de(theta, '.2f')} rad)",
+           "entlang e₁", "entlang e₂")
+    _titel(fig, "Geometrie des Erzeugers K: Tangente im Raum (links) und Streckung eines Quadrats bei N = 1 (rechts)")
+    plt.subplots_adjust(left=0.01, right=0.98, top=0.87, bottom=0.11, wspace=0.10)
+    plt.show()
+
+
 def rotation_figure(achse, grad, schritte=(3, 6, 24)):
     """Links ein Vektor senkrecht zur Achse, von oben gesehen: blau der Kreisbogen der Drehung, orange der Weg aus N
     Schritten (1 + θK/N), der bei wenigen Schritten nach außen läuft. Mitte: Fehler dieser Schritte gegen N. Rechts:
