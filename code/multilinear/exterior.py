@@ -1,8 +1,8 @@
 """Notebook multilinear: äußere Algebra. Das Keilprodukt u ∧ v ist die Fläche, die u und v aufspannen, mit Richtung.
 
-Gerechnet wird in der Algebra aus quotients.py mit der Regel v·v = 0. Das Modul liest Flächen und Volumen aus dem
+Gerechnet wird in der Algebra aus quotients.py mit der Relation v·v = 0. Das Modul liest Flächen und Volumen aus dem
 Keilprodukt ab, prüft, ob ein Bivektor eine einzelne Fläche ist, überträgt eine lineare Abbildung auf Flächen (Matrix
-der Minoren) und vergleicht, welche Produkte welche Abbildungen überstehen. Schritte 5 und 6. Keine Daten von außen.
+der Minoren) und prüft, welche Produkte mit welchen Abbildungen verträglich sind. Schritte 5 und 6. Keine Daten von außen.
 """
 import itertools
 import math
@@ -28,7 +28,7 @@ def wedge(*vektoren):
 
 
 def components(element, grad):
-    """Koeffizienten eines Elements vom Grad grad in der Basis der aufsteigenden Wörter."""
+    """Koeffizienten eines Elements vom Grad grad in der Basis der aufsteigend sortierten Monome."""
     return np.array([element.teile.get(w, 0) for w in element.alg.basis(grad)], dtype=float)
 
 
@@ -58,7 +58,7 @@ def wedge_facts(u, v, w):
 
 
 def shape_frame(u, v):
-    """Verschiedene Paare von Vektoren mit demselben Keilprodukt: Der Bivektor merkt sich Ebene, Größe und Drehsinn."""
+    """Verschiedene Paare von Vektoren mit demselben Keilprodukt: Der Bivektor legt Ebene, Flächeninhalt und Drehsinn fest."""
     u, v = np.asarray(u), np.asarray(v)
     paare = {"u, v": (u, v), "u + v, v (geschert)": (u + v, v), "2u, v/2 (gestreckt)": (2 * u, v / 2),
              "(u + v)/2, v − u (anderes Paar)": ((u + v) / 2, v - u), "v, u (vertauscht)": (v, u)}
@@ -100,14 +100,14 @@ def grade_frame(groessen):
 
 # ----- Schritt 6 -----
 def compound(a, k):
-    """Λ^k(A): die Matrix aller k×k-Unterdeterminanten von A, Zeilen und Spalten nach aufsteigenden Wörtern."""
+    """Λ^k(A): die Matrix aller k×k-Unterdeterminanten von A, Zeilen und Spalten nach aufsteigenden Indexmengen."""
     a = np.asarray(a, dtype=float)
     woerter = list(itertools.combinations(range(len(a)), k))
     return np.array([[np.linalg.det(a[np.ix_(z, s)]) for s in woerter] for z in woerter])
 
 
 def push(element, a):
-    """Überträgt eine lineare Abbildung A auf ein Element: jedes Wort e_i e_j … wird zu A e_i ∧ A e_j ∧ …"""
+    """Überträgt eine lineare Abbildung A auf ein Element: jedes Monom e_i e_j … wird zu A e_i ∧ A e_j ∧ …"""
     a = np.asarray(a, dtype=float)
     alg = quotients.exterior(element.alg.n)
     bild = alg.element({})
@@ -156,7 +156,7 @@ def _drehung(achse, grad):
 
 
 def equivariance_frame(u, v):
-    """Welches Produkt übersteht welche Abbildung f? Je Zelle der Abstand zwischen 'erst abbilden, dann multiplizieren'
+    """Welches Produkt ist mit welcher Abbildung f verträglich? Je Zelle der Abstand zwischen 'erst abbilden, dann multiplizieren'
     und 'erst multiplizieren, dann abbilden' (0 = verträglich)."""
     u, v = np.asarray(u, float), np.asarray(v, float)
     cl = quotients.clifford([1, 1, 1])
@@ -173,7 +173,7 @@ def equivariance_frame(u, v):
 
 
 def equivariance_matrix(u, v):
-    """Dieselbe Tafel als Wahrheitswerte (für das Bild)."""
+    """Dieselbe Tabelle als Wahrheitswerte (für das Bild)."""
     return equivariance_frame(u, v).map(lambda x: x == "0")
 
 

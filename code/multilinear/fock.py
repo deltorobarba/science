@@ -1,10 +1,10 @@
 """Notebook multilinear: die vier Algebren als Zustandsräume und Operatoren von Fermionen und Bosonen.
 
-Die äußere Algebra über n Moden ist der Zustandsraum von Fermionen (ein Wort = besetzte Moden, v ∧ v = 0 ist das
+Die äußere Algebra über n Moden ist der Zustandsraum von Fermionen (ein Basiselement = besetzte Moden, v ∧ v = 0 ist das
 Pauli-Verbot), die symmetrische Algebra der von Bosonen (Polynome). Erzeuger und Vernichter sind 'mit einem Vektor
-multiplizieren' und 'einen Vektor herausnehmen'; ihre Summe erfüllt die Regel der Clifford-Algebra, ihr Gegenstück
+multiplizieren' und 'einen Vektor entfernen'; ihre Summe erfüllt die Relation der Clifford-Algebra, ihr Gegenstück
 bei Polynomen (mal x und d/dx) die der Weyl-Algebra. Das Modul baut die Matrizen aus quotients.py und prüft die
-Regeln. Schritt 10. Keine Daten von außen.
+Vertauschungsrelationen. Schritt 11. Keine Daten von außen.
 """
 import itertools
 import math
@@ -20,14 +20,14 @@ PAULI = {"I": np.eye(2, dtype=complex), "X": np.array([[0, 1], [1, 0]], dtype=co
 
 
 def _basis(alg):
-    """Alle Wörter der Algebra über n Moden, sortiert als Besetzungszahlen (Mode 1 ist das höchste Bit)."""
+    """Alle Basiselemente der Algebra über n Moden, sortiert als Besetzungszahlen (Mode 1 ist das höchste Bit)."""
     n = alg.n
     woerter = [tuple(i for i in range(n) if bits[i]) for bits in itertools.product((0, 1), repeat=n)]
     return woerter, {w: k for k, w in enumerate(woerter)}
 
 
 def left_matrix(alg, element):
-    """Matrix der Multiplikation von links mit element auf allen Wörtern der Algebra."""
+    """Matrix der Multiplikation von links mit element in der Basis der Algebra."""
     woerter, platz = _basis(alg)
     m = np.zeros((len(woerter), len(woerter)))
     for spalte, w in enumerate(woerter):
@@ -48,7 +48,7 @@ def _anti(a, b):
 
 
 def fermion_facts(n=3):
-    """Regeln der Fermionen aus dem Keilprodukt, und die Clifford-Algebra als Keilprodukt plus Herausnehmen."""
+    """Vertauschungsrelationen der Fermionen aus dem Keilprodukt, und das Clifford-Produkt als Summe aus Erzeuger und Vernichter."""
     erzeuger, vernichter = fermion_operators(n)
     eins = np.eye(2 ** n)
     regel = max(np.abs(_anti(vernichter[i], erzeuger[j]) - (i == j) * eins).max() for i in range(n) for j in range(n))
@@ -59,7 +59,7 @@ def fermion_facts(n=3):
     majorana = majoranas(n)
     regel_m = max(np.abs(_anti(majorana[i], majorana[j]) - 2 * (i == j) * eins).max() for i in range(2 * n) for j in range(2 * n))
     return pd.Series({
-        "Zustände (Wörter der äußeren Algebra)": 2 ** n,
+        "Zustände (Basiselemente der äußeren Algebra)": 2 ** n,
         "a_i a†_j + a†_j a_i − δ_ij, größter Eintrag": de(regel, "g"),
         "(a†_i)², größter Eintrag (Pauli-Verbot)": de(doppelt, "g"),
         "Eigenwerte der Teilchenzahl Σ a†_i a_i": ", ".join(f"{int(k)} ({v}×)" for k, v in zip(*np.unique(np.round(np.diag(zahl)), return_counts=True))),
@@ -126,7 +126,7 @@ def span_text(groessen=(1, 2, 3)):
 
 
 def boson_facts(grad=8):
-    """Polynome in x bis zum Grad grad: 'mal x' und 'd/dx' erfüllen die Regel der Weyl-Algebra, bis auf den Rand."""
+    """Polynome in x bis zum Grad grad: 'mal x' und 'd/dx' erfüllen die Relation der Weyl-Algebra, außer in der letzten Zeile der Matrix."""
     mal_x, ableiten = np.zeros((grad + 1, grad + 1)), np.zeros((grad + 1, grad + 1))
     for k in range(grad):
         mal_x[k + 1, k], ableiten[k, k + 1] = 1, k + 1
@@ -149,10 +149,10 @@ def boson_facts(grad=8):
 
 
 def count_frame(n, teilchen):
-    """Zustände von k Teilchen in n Moden: Fermionen C(n, k), Bosonen C(n + k − 1, k); gezählt als Wörter."""
+    """Zustände von k Teilchen in n Moden: Fermionen C(n, k), Bosonen C(n + k − 1, k); gezählt an den Basiselementen."""
     aussen, symm = quotients.exterior(n), quotients.symmetric(n)
-    tabelle = pd.DataFrame({k: {"Fermionen: Wörter in Λ^k": len(aussen.basis(k)), "C(n, k)": quotients.binomial(n, k),
-                                "Bosonen: Wörter in S^k": len(symm.basis(k)), "C(n + k − 1, k)": math.comb(n + k - 1, k)}
+    tabelle = pd.DataFrame({k: {"Fermionen: Dimension von Λ^k": len(aussen.basis(k)), "C(n, k)": quotients.binomial(n, k),
+                                "Bosonen: Dimension von S^k": len(symm.basis(k)), "C(n + k − 1, k)": math.comb(n + k - 1, k)}
                             for k in teilchen}).T
     tabelle.index.name = f"Teilchen k (n = {n})"
     return tabelle

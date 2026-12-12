@@ -1,6 +1,7 @@
 """Notebook algebra: Abbildungen (Landkarte der Strukturen, Symmetrien des Quadrats, Untergruppen, Potenzen,
 Nebenklassen, Färbungen, Eigenwerte vor und nach dem Mitteln, Molekül mit Achsen und Orbitalenergien, Würfel von
-Diamant, Multiplikationstafeln, Periode und Fourier-Spektrum, Stabilizer-Code).
+Diamant, Multiplikationstafeln, Periode und Fourier-Spektrum, 3-Qubit-QFT auf Bloch-Kugeln, Stabilizer-Code,
+Galois-Theorie).
 
 Farben: Blau = erste Sorte (Drehungen, Normalteiler, zyklisch, X, besetzt), Orange = zweite Sorte (Spiegelungen, kein
 Normalteiler, nicht zyklisch, Z, Nullteiler), Grün = Hervorhebung (Produkt 1, Schraubenachse), Grau = Hilfslinien.
@@ -11,9 +12,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
-from matplotlib.patches import Polygon, Rectangle
+from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
+import galois
 import groups
 import modular
 import molecules
@@ -505,6 +507,82 @@ def order_figure(a, n, t, erfolg):
     plt.show()
 
 
+def _mini_bloch(ax, elev=22, azim=-40):
+    """Kompakte Bloch-Kugel für das 3×3-QFT-Raster."""
+    u, v = np.linspace(0, 2 * np.pi, 40), np.linspace(0, np.pi, 24)
+    ax.plot_surface(np.outer(np.cos(u), np.sin(v)), np.outer(np.sin(u), np.sin(v)), np.outer(np.ones_like(u), np.cos(v)),
+                    color="#dce6f2", alpha=0.14, linewidth=0, shade=True, antialiased=True, zorder=0)
+    t = np.linspace(0, 2 * np.pi, 140)
+    c, s, z0 = np.cos(t), np.sin(t), np.zeros_like(t)
+    ax.plot(c, s, z0, color=HELL, linewidth=0.95, zorder=1)
+    ax.plot(c, z0, s, color=HELL, linewidth=0.75, linestyle="--", zorder=1)
+    ax.plot(z0, c, s, color=HELL, linewidth=0.75, linestyle="--", zorder=1)
+    for k in range(3):
+        e = np.eye(3)[k]
+        ax.plot(*zip(-1.08 * e, 1.08 * e), color="#c4ccd6", linewidth=0.75, zorder=1)
+    ax.text(0, 0, 1.24, "|0⟩", color=GRAU, fontsize=7.8, ha="center", va="center", zorder=2)
+    ax.text(0, 0, -1.24, "|1⟩", color=GRAU, fontsize=7.8, ha="center", va="center", zorder=2)
+    ax.text(1.24, 0, 0, "+x", color=GRAU, fontsize=7.5, ha="center", va="center", zorder=2)
+    ax.text(0, 1.24, 0, "+y", color=GRAU, fontsize=7.5, ha="center", va="center", zorder=2)
+    ax.set_xlim(-1.14, 1.14), ax.set_ylim(-1.14, 1.14), ax.set_zlim(-1.14, 1.14)
+    ax.set_box_aspect((1, 1, 1), zoom=1.36), ax.set_axis_off(), ax.view_init(elev=elev, azim=azim)
+
+
+def qft_bloch_figure(zustaende=("000", "001", "010")):
+    """3×3 Bloch-Kugeln für die 3-Qubit-QFT (vor dem abschließenden Wire-Swap): jede Zeile ein Startzustand, jede
+    Spalte ein Qubit. Blau: Hadamard H vom Pol auf den Äquator. Orange: kontrollierte Phasendrehungen CR_k entlang des
+    Äquators."""
+    n_rows = len(zustaende)
+    fig = plt.figure(figsize=(13, 3.35 * n_rows))
+    raster = fig.add_gridspec(n_rows, 3, hspace=0.14, wspace=0.04)
+    spalten_titel = ("Qubit q₀  (Takt +45° je +1 in x)", "Qubit q₁  (Takt +90° je +1 in x)", "Qubit q₂  (Takt +180° je +1 in x)")
+    erste_spalte = []
+    for r, bits in enumerate(zustaende):
+        pfade = modular.qft_paths(bits)
+        for col, pfad in enumerate(pfade):
+            ax = fig.add_subplot(raster[r, col], projection="3d", computed_zorder=False)
+            if col == 0:
+                erste_spalte.append((ax, bits))
+            _mini_bloch(ax)
+            start = np.array([0.0, 0.0, float(pfad["start_pol"])])
+            ax.quiver(0, 0, 0, *start, color=TINTE, linewidth=1.3, alpha=0.38, linestyle="--", arrow_length_ratio=0.14, zorder=3)
+            ax.scatter(*start, color=TINTE, s=34, depthshade=False, zorder=6)
+            ts = np.linspace(0, np.pi / 2, 45)
+            sgn = pfad["start_pol"]
+            h_arc = np.column_stack([sgn * np.sin(ts), np.zeros_like(ts), sgn * np.cos(ts)]) * 1.03
+            ax.plot(*h_arc.T, color=BLAU, linewidth=2.4, solid_capstyle="round", zorder=5)
+            ax.quiver(*h_arc[-8], *(h_arc[-1] - h_arc[-8]), color=BLAU, linewidth=2.2, arrow_length_ratio=0.72, zorder=6)
+            hat_rot = len(pfad["rotations"]) > 0
+            for phi0, phi1, _ in pfad["rotations"]:
+                tr = np.linspace(phi0, phi1, 50)
+                r_arc = np.column_stack([np.cos(tr), np.sin(tr), np.zeros_like(tr)]) * 1.04
+                ax.plot(*r_arc.T, color=ORANGE, linewidth=2.8, solid_capstyle="round", zorder=6)
+                ax.quiver(*r_arc[-8], *(r_arc[-1] - r_arc[-8]), color=ORANGE, linewidth=2.6, arrow_length_ratio=0.72, zorder=7)
+            phi_end = pfad["phi_end"]
+            ende = np.array([np.cos(phi_end), np.sin(phi_end), 0.0])
+            end_farbe = ORANGE if hat_rot else BLAU
+            ax.quiver(0, 0, 0, *ende, color=end_farbe, linewidth=2.8, arrow_length_ratio=0.14, zorder=7)
+            ax.scatter(*ende, color=end_farbe, s=46, depthshade=False, zorder=8)
+            deg = int(round(np.degrees(phi_end))) % 360
+            ops = "H" + ("" if not hat_rot else " → " + " → ".join(lbl for _, _, lbl in pfad["rotations"]))
+            ax.text(0.0, 0.0, -1.52, f"|{pfad['bit']}⟩  ({ops})  →  φ = {deg}°",
+                    color=end_farbe, fontsize=8.4, fontweight="bold", ha="center", va="top")
+            if r == 0:
+                ax.set_title(spalten_titel[col], fontsize=9.8, color=TINTE, loc="center", pad=4)
+    griffe = [Line2D([], [], marker="o", linestyle="", color=TINTE, markersize=5.5, label="Startzustand |0⟩ oder |1⟩"),
+              Line2D([], [], color=BLAU, linewidth=2.4, label="Hadamard H (Pol → Äquator: 0° oder 180°)"),
+              Line2D([], [], color=ORANGE, linewidth=2.8, label="kontrollierte Phase CR_k (Drehung auf dem Äquator)")]
+    fig.legend(handles=griffe, loc="lower center", ncol=3, fontsize=8.6, frameon=False, bbox_to_anchor=(0.53, 0.005))
+    fig.suptitle("3-Qubit-QFT auf Bloch-Kugeln: Basiszustände bleiben unverschränkt, die Binärzahl x wird zur Äquator-Uhr",
+                 fontsize=10.8, color=TINTE, x=0.015, ha="left", y=0.985)
+    plt.subplots_adjust(left=0.11, right=0.99, top=0.92, bottom=0.05, hspace=0.18, wspace=0.02)
+    for ax, bits in erste_spalte:
+        pos = ax.get_position()
+        fig.text(0.015, (pos.y0 + pos.y1) / 2, f"Start |{bits}⟩\n(x = {int(bits, 2)})", fontsize=9.8, fontweight="bold",
+                 color=TINTE, ha="left", va="center", bbox={"facecolor": "#f4f6f9", "edgecolor": HELL, "linewidth": 0.9, "pad": 4.0})
+    plt.show()
+
+
 # ----- Schritt 11 -----
 def code_figure(code):
     """Links die Erzeuger des Codes (Zeile = Erzeuger, Spalte = Qubit; blau X, orange Z, grün Y). Rechts das Syndrom
@@ -522,5 +600,165 @@ def code_figure(code):
     _tafel(b, syndrom * art[None, :], [["" for _ in texte] for _ in code.texte], [f"g{i + 1}" for i in range(len(code.texte))],
            kurz, f"Syndrome der {len(texte)} Fehler auf einem Qubit: {len({tuple(s) for s in syndrom.T})} verschiedene",
            "Fehler (Art und Qubit)", "", ["#eef1f4", BLAU, ORANGE, GRUEN], schrift=8)
+    plt.tight_layout()
+    plt.show()
+
+
+# ----- Schritt 12 -----
+def _galois_box(ax, x, y, w, h, titel, unter, farbe, hell):
+    ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.03,rounding_size=0.08",
+                                facecolor=hell, edgecolor=farbe, linewidth=1.4, zorder=3))
+    ax.text(x, y + 0.08, titel, ha="center", va="center", fontsize=9.1, fontweight="bold", color=TINTE, zorder=4)
+    ax.text(x, y - 0.14, unter, ha="center", va="center", fontsize=7.8, color=GRAU, zorder=4)
+
+
+def galois_correspondence_figure():
+    """Links: die drei Nullstellen von x³ − 2 in der komplexen Ebene (gleichseitiges Dreieck, Drehung r und
+    Spiegelung s). Rechts: der Hauptsatz der Galois-Theorie — links der Untergruppenverband von S₃ (groß oben, klein
+    unten), rechts gespiegelt der Zwischenkörper-Turm von ℚ (oben) bis ℚ(∛2, ω) (unten)."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(13, 5.2), width_ratios=[0.92, 1.38])
+
+    r_rad = 2 ** (1 / 3)
+    t = np.linspace(0, 2 * np.pi, 240)
+    a.plot(r_rad * np.cos(t), r_rad * np.sin(t), color=HELL, linewidth=1.1, linestyle="--", zorder=1)
+    a.axhline(0, color=HELL, linewidth=0.9, zorder=1), a.axvline(0, color=HELL, linewidth=0.9, zorder=1)
+    a.plot([-1.65, 1.65], [0, 0], color=ORANGE, linewidth=1.3, linestyle=(0, (5, 3)), alpha=0.85, zorder=2)
+    a.text(-1.60, 0.09, "Spiegelung s (kompl. Konjugation)", color=ORANGE, fontsize=8.0, ha="left", va="bottom")
+    winkel = [0.0, 2 * np.pi / 3, 4 * np.pi / 3]
+    pts = np.array([[r_rad * np.cos(w), r_rad * np.sin(w)] for w in winkel])
+    tri = np.vstack([pts, pts[0]])
+    a.plot(tri[:, 0], tri[:, 1], color="#c8d2de", linewidth=1.3, zorder=2)
+    for w0 in winkel:
+        arc = np.linspace(w0 + 0.16, w0 + 2 * np.pi / 3 - 0.16, 40)
+        a.plot(1.10 * r_rad * np.cos(arc), 1.10 * r_rad * np.sin(arc), color=BLAU, linewidth=1.9, zorder=4)
+        a.annotate("", (1.10 * r_rad * np.cos(arc[-1]), 1.10 * r_rad * np.sin(arc[-1])),
+                   (1.10 * r_rad * np.cos(arc[-4]), 1.10 * r_rad * np.sin(arc[-4])),
+                   arrowprops={"arrowstyle": "-|>", "color": BLAU, "linewidth": 1.9}, zorder=5)
+    a.text(0.66, 1.30, "Drehung r (120°)\nα₁ → α₂ → α₃ → α₁", color=BLAU, fontsize=8.3, fontweight="bold", ha="left", va="center")
+    a.annotate("", (pts[2, 0] - 0.16, pts[2, 1] + 0.18), (pts[1, 0] - 0.16, pts[1, 1] - 0.18),
+               arrowprops={"arrowstyle": "<->", "color": ORANGE, "linewidth": 2.0, "connectionstyle": "arc3,rad=0.22"}, zorder=5)
+    a.text(-0.22, -0.34, "s tauscht\nα₂ ↔ α₃", color=ORANGE, fontsize=8.2, fontweight="bold", ha="center", va="center")
+    for p, txt, (dx, dy) in zip(pts, ["α₁ = ∛2\n(reell)", "α₂ = ω∛2", "α₃ = ω²∛2"], [(0.14, 0.22), (-0.08, 0.24), (-0.08, -0.26)]):
+        a.scatter(p[0], p[1], color=TINTE, s=64, zorder=6)
+        a.text(p[0] + dx, p[1] + dy, txt, fontsize=8.8, fontweight="bold", color=TINTE, ha="left" if dx > 0 else "center", va="center", zorder=7)
+    a.set_xlim(-1.75, 1.95), a.set_ylim(-1.68, 1.68), a.set_aspect("equal")
+    _achse(a, "Nullstellen von x³ − 2 in ℂ: Symmetriegruppe S₃", "Realteil", "Imaginärteil")
+
+    ug_s3, ug_a3, ug_e = (1.9, 4.2), (0.95, 2.85), (1.9, 0.35)
+    ug_sp = [(2.20, 1.65), (3.20, 1.65), (4.20, 1.65)]
+    fk_q, fk_qw, fk_l = (7.25, 4.2), (6.20, 2.85), (7.25, 0.35)
+    fk_kub = [(7.25, 1.65), (8.25, 1.65), (9.25, 1.65)]
+    for p, q, col, lw in [(ug_s3, ug_a3, BLAU, 2.0), (ug_a3, ug_e, BLAU, 2.0), (fk_q, fk_qw, GRUEN, 2.2), (fk_qw, fk_l, GRUEN, 2.2)] + [
+        (ende, mitte, HELL, 1.2) for ende, gruppe in ((ug_s3, ug_sp), (ug_e, ug_sp), (fk_q, fk_kub), (fk_l, fk_kub)) for mitte in gruppe]:
+        b.plot([p[0], q[0]], [p[1], q[1]], color=col, linewidth=lw, zorder=1)
+    for x1, x2, y, col in [(ug_s3[0] + 0.65, fk_q[0] - 0.65, 4.2, BLAU), (ug_a3[0] + 0.84, fk_qw[0] - 0.68, 2.85, BLAU),
+                           (ug_sp[2][0] + 0.48, fk_kub[0][0] - 0.48, 1.65, ORANGE), (ug_e[0] + 0.65, fk_l[0] - 0.78, 0.35, BLAU)]:
+        b.annotate("", (x2, y), (x1, y), arrowprops={"arrowstyle": "<->", "color": col, "linewidth": 1.3, "linestyle": (0, (3, 2))}, zorder=2)
+    _galois_box(b, *ug_s3, 1.20, 0.56, "S₃", "|H| = 6 (normal)", BLAU, BLAU_HELL)
+    _galois_box(b, *ug_a3, 1.56, 0.56, "A₃ = {e, r, r²}", "|H| = 3 (normal)", BLAU, BLAU_HELL)
+    for pos, name in zip(ug_sp, ["{e, s}", "{e, sr}", "{e, sr²}"]):
+        _galois_box(b, *pos, 0.88, 0.54, name, "|H| = 2", ORANGE, ORANGE_HELL)
+    _galois_box(b, *ug_e, 1.20, 0.56, "{e}", "|H| = 1 (normal)", BLAU, BLAU_HELL)
+    _galois_box(b, *fk_q, 1.20, 0.56, "ℚ", "Grad 1", BLAU, BLAU_HELL)
+    _galois_box(b, *fk_qw, 1.28, 0.56, "ℚ(ω)", "Grad 2 (Galois)", BLAU, BLAU_HELL)
+    for pos, name in zip(fk_kub, ["ℚ(∛2)", "ℚ(ω∛2)", "ℚ(ω²∛2)"]):
+        _galois_box(b, *pos, 0.90, 0.54, name, "Grad 3", ORANGE, ORANGE_HELL)
+    _galois_box(b, *fk_l, 1.48, 0.56, "ℚ(∛2, ω)", "Grad 6 (Galois)", BLAU, BLAU_HELL)
+    b.text(5.32, 3.55, "S₃/A₃ ≅ Z₂\n(+ √−3)", color=GRUEN, fontsize=8.0, fontweight="bold", ha="center", va="center",
+           bbox={"facecolor": "white", "edgecolor": GRUEN, "linewidth": 0.8, "pad": 2.0}, zorder=5)
+    b.text(5.32, 1.05, "A₃/{e} ≅ Z₃\n(+ ∛2)", color=GRUEN, fontsize=8.0, fontweight="bold", ha="center", va="center",
+           bbox={"facecolor": "white", "edgecolor": GRUEN, "linewidth": 0.8, "pad": 2.0}, zorder=5)
+    b.text(2.4, 4.94, "Untergruppen H von S₃", ha="center", va="center", fontsize=9.8, fontweight="bold", color=TINTE)
+    b.text(7.5, 4.94, "Fixkörper Lᴴ zwischen ℚ und L", ha="center", va="center", fontsize=9.8, fontweight="bold", color=TINTE)
+    b.text(4.55, 4.52, "umgekehrte Inklusion:  |H| · [Lᴴ : ℚ] = 6", ha="center", va="center", fontsize=8.1, color=GRAU)
+    b.text(0.06, 2.15, "größer ↑\nkleiner ↓", ha="center", va="center", fontsize=7.6, color=GRAU)
+    b.text(9.95, 2.15, "kleiner ↑\ngrößer ↓", ha="center", va="center", fontsize=7.6, color=GRAU)
+    griffe = [Line2D([], [], marker="s", linestyle="", markerfacecolor=BLAU_HELL, markeredgecolor=BLAU, markersize=8,
+                     label="Normalteiler ↔ normale (Galois-)Erweiterung"),
+              Line2D([], [], marker="s", linestyle="", markerfacecolor=ORANGE_HELL, markeredgecolor=ORANGE, markersize=8,
+                     label="kein Normalteiler ↔ nicht normal (nur 1 Nullstelle)"),
+              Line2D([], [], color=GRUEN, linewidth=2.2, label="Wurzelturm über abelsche Faktorgruppen")]
+    b.legend(handles=griffe, loc="lower center", ncol=1, fontsize=8.0, frameon=False, bbox_to_anchor=(0.5, -0.17))
+    b.set_xlim(-0.25, 10.35), b.set_ylim(-0.15, 5.24), b.axis("off")
+    b.set_title("Hauptsatz der Galois-Theorie: Untergruppen ↔ Zwischenkörper", fontsize=10.5, color=TINTE, loc="left")
+    plt.tight_layout()
+    plt.show()
+
+
+def galois_solvability_figure(coeffs=(2, -4, 0, 0, 0, 1)):
+    """Links: Kommutatorreihen von S₂, S₃, S₄ und F₂₀ (kommen bei {e} an) gegen S₅ (Mauer bei A₅ = 60). Mitte: Beweis
+    der Einfachheit von A₅ — alle 16 Teilsummen aus {1} + {12, 12, 15, 20} verfehlen jeden echten Teiler von 60.
+    Rechts: die fünf Nullstellen des konkreten Grad-5-Polynoms in ℂ."""
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 4.7), width_ratios=[1.15, 1.05, 0.95])
+
+    serien = [("S₂ (Grad 2): Z₂", [2, 1], BLAU, ":"),
+              ("S₃ (Grad 3): Z₂, Z₃", [6, 3, 1], BLAU, "-."),
+              ("S₄ (Grad 4): Z₂, Z₃, Z₂²", [24, 12, 4, 1], BLAU, "-"),
+              ("F₂₀ (x⁵−2): Z₄, Z₅", [20, 5, 1], GRUEN, "-"),
+              ("S₅ (Grad 5): fest bei A₅!", [120, 60, 60, 60], ORANGE, "--")]
+    for name, ordn, farbe, ls in serien:
+        xs = np.arange(len(ordn))
+        a.semilogy(xs, ordn, color=farbe, marker="o", markersize=6.2, linewidth=2.1, linestyle=ls, label=name)
+        for x, y in zip(xs, ordn):
+            if y == 1 or (name.startswith("S₅") and x > 1):
+                continue
+            dy = 1.32 if name.startswith(("S₅", "S₄")) else (0.64 if name.startswith("F₂₀") and x == 0 else (1.35 if name.startswith("F₂₀") else 0.65))
+            a.text(x, y * dy, str(y), fontsize=8.0, color=farbe, ha="center", va="center", fontweight="bold")
+    a.axhline(1, color=TINTE, linewidth=1.0, linestyle=":")
+    a.text(3.12, 1.18, "{e}: aufgelöst", fontsize=8.0, color=TINTE, ha="right", va="bottom")
+    a.annotate("Mauer A₅\n([A₅, A₅] = A₅)", (1.6, 60), (1.75, 20),
+               arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 1.3},
+               fontsize=8.2, fontweight="bold", color=ORANGE, ha="center")
+    a.set_xticks([0, 1, 2, 3], ["G", "G'", "G''", "G'''"])
+    a.set_ylim(0.62, 650), a.set_xlim(-0.25, 3.25)
+    _achse(a, "Kommutatorreihe: Nur bis Grad 4 bei {e}", "Stufe der Kommutatorreihe", "Ordnung |G⁽ᵏ⁾|")
+    a.legend(fontsize=7.4, frameon=False, loc="upper right")
+
+    d = galois.a5_simplicity_data()
+    for t in [x for x in d["divisors"] if 1 < x < d["order"]]:
+        b.axvline(t, color=BLAU_HELL, linewidth=2.6, zorder=1)
+        if t >= 10:
+            b.text(t, 0.96, str(t), fontsize=7.6, color=BLAU, ha="center", va="top")
+    b.text(4.0, 0.96, "2..6", fontsize=7.6, color=BLAU, ha="center", va="top")
+    b.axvline(1, color=BLAU, linewidth=1.2, linestyle=":", zorder=1)
+    b.axvline(60, color=BLAU, linewidth=1.2, linestyle=":", zorder=1)
+    echte = [s for s in d["sums"] if 1 < s < d["order"]]
+    b.scatter(echte, [0.46] * len(echte), color=ORANGE, s=58, zorder=4, label="echte Klassensumme 1 + …")
+    b.scatter([1, 60], [0.46, 0.46], color=BLAU, s=72, zorder=5, label="trivial: {e} (1) und A₅ (60)")
+    for s in echte:
+        b.text(s, 0.34, str(s), fontsize=7.5, color=ORANGE, ha="center", va="top", fontweight="bold")
+    b.text(1, 0.58, "1", fontsize=8.0, color=BLAU, ha="center", va="bottom", fontweight="bold")
+    b.text(60, 0.58, "60", fontsize=8.0, color=BLAU, ha="center", va="bottom", fontweight="bold")
+    b.text(30, 0.14, "Klassengrößen von A₅: 1, 12, 12, 15, 20\nKein oranger Punkt trifft einen blauen Teiler (0 Treffer)!",
+           fontsize=8.0, color=TINTE, ha="center", va="center",
+           bbox={"facecolor": "white", "edgecolor": ORANGE, "linewidth": 0.9, "pad": 3.0})
+    b.set_xlim(-3, 64), b.set_ylim(0.0, 1.04), b.set_yticks([])
+    _achse(b, "A₅ hat keinen echten Normalteiler", "Größe (blaue Balken = echte Teiler von 60)", "")
+    b.grid(axis="x", visible=False), b.grid(axis="y", visible=False)
+    b.legend(fontsize=7.6, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.85))
+
+    info = galois.quintic_analysis(coeffs)
+    c.axhline(0, color=HELL, linewidth=1.0, zorder=1), c.axvline(0, color=HELL, linewidth=1.0, zorder=1)
+    if info["real"]:
+        nr = len(info["real"])
+        c.scatter(info["real"], [0] * nr, color=BLAU, s=64, zorder=4, label=f"{nr} reelle Nullstelle" + ("" if nr == 1 else "n"))
+    if info["complex"]:
+        c.scatter([z.real for z in info["complex"]], [z.imag for z in info["complex"]], color=ORANGE, s=64, zorder=5,
+                  label=f"{len(info['complex'])} komplexe (konjugiert)")
+        for k in range(0, len(info["complex"]), 2):
+            z1, z2 = info["complex"][k], info["complex"][k + 1]
+            c.annotate("", (z2.real, z2.imag + 0.12), (z1.real, z1.imag - 0.12),
+                       arrowprops={"arrowstyle": "<->", "color": ORANGE, "linewidth": 1.6, "linestyle": "--"}, zorder=3)
+    if len(info["real"]) == 3 and len(info["complex"]) == 2:
+        c.text(info["complex"][0].real + 0.12, 0.08, "Konjugation =\nTransposition", color=ORANGE, fontsize=7.9,
+               fontweight="bold", ha="left", va="bottom")
+    lim = max(1.6, np.abs(info["roots"]).max() * 1.32)
+    c.set_xlim(-lim, lim), c.set_ylim(-lim, lim), c.set_aspect("equal")
+    mod_s = ", ".join(f"mod {p}: {'+'.join(map(str, t))}" for p, t in info["mod_types"].items() if t is not None)
+    _achse(c, f"Nullstellen von {info['name']}", "Realteil", "Imaginärteil")
+    c.legend(fontsize=7.6, frameon=False, loc="lower left")
+    c.text(0.03, 0.96, f"{mod_s}\n→ Gal = S₅ (120)" if info["generated_order"] == 120 else mod_s,
+           transform=c.transAxes, fontsize=7.6, color=TINTE, ha="left", va="top",
+           bbox={"facecolor": "white", "edgecolor": HELL, "linewidth": 0.8, "pad": 2.5})
     plt.tight_layout()
     plt.show()

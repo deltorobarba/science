@@ -29,7 +29,7 @@ def outer(*vektoren):
 
 
 def product_frame(u, v, namen=("a", "b")):
-    """Die Komponenten von u ⊗ v als Tafel: Zeile i, Spalte j ist u_i · v_j, der Koeffizient des Worts e_i e_j."""
+    """Die Komponenten von u ⊗ v als Tabelle: Zeile i, Spalte j ist u_i · v_j, der Koeffizient von e_i ⊗ e_j."""
     return pd.DataFrame(outer(u, v), index=[f"{n} ⊗" for n in namen[:len(u)]], columns=list(namen[:len(v)]))
 
 
@@ -125,7 +125,7 @@ def basis_change_frame(v, alpha, a):
     return pd.DataFrame({
         "alte Basis": [zeile(v), zeile(alpha), de(alpha @ v, "g"), de(alpha @ v, "g")],
         "neue Basis": [zeile(v_neu), zeile(alpha_neu), de(alpha_neu @ v_neu, "g"), de((np.linalg.solve(a, alpha)) @ v_neu, "g")],
-        "Regel": ["A⁻¹ · v", "Aᵀ · α", "bleibt", "ändert sich"],
+        "Umrechnung": ["A⁻¹ · v", "Aᵀ · α", "bleibt", "ändert sich"],
     }, index=["Vektor v", "Kovektor α", "α(v) = Σ αᵢ vⁱ", "falsch: α wie einen Vektor umrechnen"])
 
 
@@ -138,7 +138,7 @@ def invariants_frame(a, seed=2):
     m_neu, g_neu = np.linalg.solve(a, m @ a), a.T @ g @ a
     return pd.DataFrame({
         "Typ": ["ein Index oben, einer unten", "zwei Indizes unten"],
-        "Regel": ["A⁻¹ M A", "Aᵀ g A"],
+        "Umrechnung": ["A⁻¹ M A", "Aᵀ g A"],
         "Spur alt": [de(np.trace(m), "g"), de(np.trace(g), "g")],
         "Spur neu": [de(np.trace(m_neu), "g"), de(np.trace(g_neu), "g")],
         "Determinante alt, neu": [f"{de(np.linalg.det(m), '.3g')}, {de(np.linalg.det(m_neu), '.3g')}",

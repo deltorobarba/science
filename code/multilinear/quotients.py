@@ -1,15 +1,15 @@
-"""Notebook multilinear: die Tensoralgebra und die Algebren, die aus ihr durch eine einzige Regel entstehen.
+"""Notebook multilinear: die Tensoralgebra und ihre Quotienten nach einer einzigen Relation.
 
-Ein Element der Tensoralgebra T(V) ist eine Summe von Wörtern aus den Basisvektoren; multipliziert wird durch
-Aneinanderhängen. Jede Algebra der Familie fügt eine Regel für zwei Nachbarn hinzu:
+Ein Element der Tensoralgebra T(V) ist eine Summe von Monomen (Produkten von Basisvektoren, im Code 'wort');
+multipliziert wird durch Hintereinanderschreiben. Jeder Quotient fügt eine Relation für zwei benachbarte Faktoren hinzu:
 
     e_j e_i = s · e_i e_j + Rest(j, i)   für j > i,          e_i e_i = Quadrat(i)   (nur für s = −1)
 
 mit s = −1 (antikommutativ) oder s = +1 (kommutativ). Ohne Rest sind das die äußere und die symmetrische Algebra, mit
 einer Zahl als Rest die Clifford-Algebra (symmetrische Form) und die Weyl-Algebra (antisymmetrische Form), mit einem
-Vektor als Rest die einhüllende Algebra einer Lie-Algebra. Das Modul bringt jedes Wort mit dieser Regel in die
-Reihenfolge der Basis (Normalform) und rechnet damit Produkte. Geprüft wird auf einem zweiten Weg: Dimensionen über
-den Rang des Ideals, Produkte über Matrizen. Schritte 4, 5, 7 bis 12. Keine Daten von außen.
+Vektor als Rest die einhüllende Algebra einer Lie-Algebra. Das Modul sortiert die Faktoren jedes Monoms mit dieser
+Relation aufsteigend (Normalform) und rechnet damit Produkte. Geprüft wird auf einem zweiten Weg: Dimensionen über
+den Rang des Ideals, Produkte über Matrizen. Schritte 4 bis 12. Keine Daten von außen.
 """
 import itertools
 import math
@@ -52,7 +52,7 @@ def _zahl(c):
 
 
 class Algebra:
-    """Tensoralgebra über n Basisvektoren mit einer Regel für das Vertauschen zweier Nachbarn."""
+    """Tensoralgebra über n Basisvektoren mit einer Relation für das Vertauschen zweier benachbarter Faktoren."""
 
     def __init__(self, name, n, vorzeichen=None, rest=None, quadrat=None, namen=None, regel=""):
         self.name, self.n, self.s, self.regel = name, n, vorzeichen, regel
@@ -63,8 +63,8 @@ class Algebra:
 
     # ----- Normalform -----
     def ordne(self, wort):
-        """Schreibt ein Wort als Summe von Wörtern in aufsteigender Reihenfolge: {Wort: Koeffizient}."""
-        if self.s is None:                         # freie Tensoralgebra: jedes Wort bleibt, wie es ist
+        """Schreibt ein Monom als Summe von Monomen mit aufsteigend sortierten Faktoren: {Monom: Koeffizient}."""
+        if self.s is None:                         # Tensoralgebra ohne Relation: jedes Monom bleibt unverändert
             return {wort: 1}
         if wort in self._normal:
             return self._normal[wort]
@@ -73,7 +73,7 @@ class Algebra:
             j, i = wort[k], wort[k + 1]
             if j > i or (j == i and self.s == -1):
                 links, rechts, ergebnis = wort[:k], wort[k + 2:], {}
-                if j > i:                          # Nachbarn tauschen, mit Vorzeichen
+                if j > i:                          # benachbarte Faktoren vertauschen, mit Vorzeichen
                     _dazu(ergebnis, self.ordne(links + (i, j) + rechts), self.s)
                     zusatz = self.rest.get((j, i), {})
                 else:                              # e_i e_i wird eine Zahl (0 in der äußeren Algebra)
@@ -100,7 +100,7 @@ class Algebra:
         return Element(self, {(i,): c for i, c in enumerate(komponenten)})
 
     def basis(self, grad):
-        """Die Wörter der Länge grad in Normalform: eine Basis des Teils vom Grad grad."""
+        """Die Monome vom Grad grad in Normalform: eine Basis des Teils vom Grad grad."""
         if self.s is None:
             return list(itertools.product(range(self.n), repeat=grad))
         if self.s == -1:
@@ -108,7 +108,7 @@ class Algebra:
         return list(itertools.combinations_with_replacement(range(self.n), grad))
 
     def wort(self, w):
-        """Ein Wort als Text: 'e₁e₂', bei kommutativen Algebren mit Potenzen ('a²b')."""
+        """Ein Monom als Text: 'e₁e₂', bei kommutativen Algebren mit Potenzen ('a²b')."""
         if not w:
             return "1"
         if self.s == 1:
@@ -127,7 +127,7 @@ def _dazu(ziel, teile, faktor=1):
 
 
 class Element:
-    """Summe von Wörtern in Normalform mit Koeffizienten; rechnet mit +, −, * und Zahlen."""
+    """Summe von Monomen in Normalform mit Koeffizienten; rechnet mit +, −, * und Zahlen."""
     __slots__ = ("alg", "teile")
 
     def __init__(self, alg, teile):
@@ -172,7 +172,7 @@ class Element:
         return hash(frozenset(self.teile.items()))
 
     def grad(self, k):
-        """Der Teil aus Wörtern der Länge k."""
+        """Der Teil vom Grad k."""
         return Element(self.alg, {w: c for w, c in self.teile.items() if len(w) == k})
 
     def grade(self):
@@ -208,9 +208,9 @@ def _negativ(c):
         return False
 
 
-# ----- die Familie -----
+# ----- die Tensoralgebra und ihre Quotienten -----
 def tensor(n, namen=None):
-    return Algebra("Tensoralgebra T(V)", n, None, namen=namen, regel="keine")
+    return Algebra("Tensoralgebra T(V)", n, None, namen=namen, regel="keine Relation")
 
 
 def exterior(n, namen=None):
@@ -251,7 +251,7 @@ def dimension(alg, grad):
 
 
 def ideal_dimension(n, grad, art):
-    """Dimension von V^{⊗grad} modulo dem Ideal der Regel, über den Rang gezählt (ohne Normalform).
+    """Dimension von V^{⊗grad} modulo dem Ideal der Relation, über den Rang gezählt (ohne Normalform).
 
     art = 'außen': das Ideal wird von allen v ⊗ v erzeugt, art = 'symmetrisch': von allen u ⊗ v − v ⊗ u.
     """
@@ -277,8 +277,8 @@ def dimension_frame(n, grade):
     zeilen = {}
     for k in grade:
         zeilen[k] = {"T(V): n^k": n ** k,
-                     "S(V): Wörter": dimension(s, k), "S(V): über den Rang": ideal_dimension(n, k, "symmetrisch"),
-                     "Λ(V): Wörter": dimension(a, k), "Λ(V): über den Rang": ideal_dimension(n, k, "außen")}
+                     "S(V): Normalform": dimension(s, k), "S(V): Rang des Ideals": ideal_dimension(n, k, "symmetrisch"),
+                     "Λ(V): Normalform": dimension(a, k), "Λ(V): Rang des Ideals": ideal_dimension(n, k, "außen")}
     tabelle = pd.DataFrame(zeilen).T
     tabelle.index.name = "Grad k"
     return tabelle
@@ -299,18 +299,18 @@ def binomial(n, k):
     return math.comb(n, k) if 0 <= k <= n else 0
 
 
-# ----- Schritt 4: die Familie über zwei Basisvektoren -----
+# ----- Schritt 4: die fünf Algebren über zwei Basisvektoren -----
 def family(namen=("a", "b")):
     """Die Tensoralgebra und ihre vier Quotienten über zwei Basisvektoren (Form: a·a = b·b = 1 bzw. ω(a, b) = 1)."""
     return [tensor(2, namen), exterior(2, namen), symmetric(2, namen), clifford([1, 1], namen), weyl([[0, 1], [-1, 0]], namen)]
 
 
 def family_frame(u, v):
-    """Dasselbe Produkt u ⊗ v in jeder Algebra der Familie: Was die Regel aus den vier Wörtern aa, ab, ba, bb macht."""
+    """Dasselbe Produkt u ⊗ v in T(V) und in den vier Quotienten: Wirkung der Relation auf die Produkte aa, ab, ba, bb."""
     zeilen = {}
     for alg in family():
         a, b, x, y = alg.e(0), alg.e(1), alg.vektor(u), alg.vektor(v)
-        zeilen[alg.name] = {"Regel": alg.regel, "a·a": str(a * a), "b·a": str(b * a), "u·v": str(x * y), "u·v − v·u": str(x * y - y * x)}
+        zeilen[alg.name] = {"Relation": alg.regel, "a·a": str(a * a), "b·a": str(b * a), "u·v": str(x * y), "u·v − v·u": str(x * y - y * x)}
     return pd.DataFrame(zeilen).T
 
 
@@ -328,7 +328,7 @@ def parts(alg, u, v):
 
 
 def parts_frame(u, v):
-    """Symmetrisch gegen kommutativ: Jede Regel nimmt sich einen der beiden Teile von u ⊗ v vor. Ohne Form setzt sie
+    """Symmetrisch und kommutativ: Jede Relation betrifft einen der beiden Teile von u ⊗ v. Ohne Form setzt sie
     ihn auf 0, mit Form ersetzt sie ihn durch eine Zahl; der andere Teil bleibt."""
     zeilen = {}
     for alg in family():
@@ -339,12 +339,12 @@ def parts_frame(u, v):
 
 
 def polarization_text(u, v):
-    """Warum v ⊗ v = 0 alle symmetrischen Tensoren löscht: u ⊗ v + v ⊗ u ist eine Kombination von Quadraten."""
+    """Warum aus v ⊗ v = 0 folgt, dass jeder symmetrische Tensor 0 ist: u ⊗ v + v ⊗ u ist eine Kombination von Quadraten."""
     t = tensor(2, ("a", "b"))
     x, y = t.vektor(u), t.vektor(v)
     stimmt = x * y + y * x == (x + y) * (x + y) - x * x - y * y
     return (f"Polarisation: u ⊗ v + v ⊗ u = (u + v) ⊗ (u + v) − u ⊗ u − v ⊗ v: {'stimmt' if stimmt else 'stimmt nicht'}. "
-            "Wer alle Quadrate v ⊗ v auf 0 setzt, setzt deshalb jeden symmetrischen Tensor vom Grad 2 auf 0.")
+            "Sind alle Quadrate v ⊗ v gleich 0, ist deshalb auch jeder symmetrische Tensor vom Grad 2 gleich 0.")
 
 
 def polynomial_check(rng, versuche=50):
@@ -357,15 +357,15 @@ def polynomial_check(rng, versuche=50):
 
 
 def check_frame(seed=1, versuche=200):
-    """Jede Algebra der Familie ist assoziativ; daneben, wie viele Wörter je Grad übrig bleiben (n = 4)."""
+    """Alle fünf Algebren sind assoziativ; daneben die Dimension je Grad (n = 4) und die Grade im Produkt Vektor mal Grad 2."""
     rng = np.random.default_rng(seed)
     omega = np.kron(np.eye(2, dtype=int), [[0, 1], [-1, 0]])
     algebren = [tensor(4), exterior(4), symmetric(4), clifford([1, 1, 1, 1]), weyl(omega)]
     zeilen = {}
     for alg in algebren:
         nach = step_grades(alg, rng)
-        zeilen[alg.name] = {"Wörter je Grad 0 bis 5 (n = 4)":", ".join(str(dimension(alg, k)) for k in range(6)),
-                            "zusammen": "unendlich" if alg.s != -1 else 2 ** alg.n,
+        zeilen[alg.name] = {"Dimension je Grad 0 bis 5 (n = 4)": ", ".join(str(dimension(alg, k)) for k in range(6)),
+                            "Dimension gesamt": "unendlich" if alg.s != -1 else 2 ** alg.n,
                             "Vektor mal Grad 2 gibt Grad": " und ".join(str(g) for g in nach),
                             f"(xy)z − x(yz), {versuche} Tripel": associator(alg, rng, versuche, grad=3 if alg.s is not None else 2)}
     return pd.DataFrame(zeilen).T
@@ -378,7 +378,7 @@ def step_grades(alg, rng, grad=2):
     return (vektor * element).grade()
 
 
-# ----- Schritt 10: der Grad 2 der Algebren mit Form -----
+# ----- Schritt 11: der Grad 2 der Algebren mit Form -----
 def quadratics(alg):
     """Der Teil vom Grad 2, den die Form nicht zu einer Zahl macht: ¼(e_i·e_j − e_j·e_i) mit i < j in der
     Clifford-Algebra (antisymmetrisch), ½(e_i·e_j + e_j·e_i) mit i ≤ j in der Weyl-Algebra (symmetrisch).
@@ -462,7 +462,7 @@ def degree_two_frame(moden=2, seed=6, versuche=200):
         q = basis[(0, 1)]
         spalten[alg.name] = {
             "Form F": "symmetrisch: eᵢ·eⱼ + eⱼ·eᵢ = 2δᵢⱼ" if cliff else "antisymmetrisch: ∂ₖ·xₖ − xₖ·∂ₖ = 1",
-            "Grad 2, den die Form übrig lässt": "¼(eᵢ·eⱼ − eⱼ·eᵢ): antisymmetrisch" if cliff else "½(rᵢ·rⱼ + rⱼ·rᵢ): symmetrisch",
+            "Teil vom Grad 2, den die Form nicht ersetzt": "¼(eᵢ·eⱼ − eⱼ·eᵢ): antisymmetrisch" if cliff else "½(rᵢ·rⱼ + rⱼ·rᵢ): symmetrisch",
             f"Anzahl bei m = {m} Erzeugern": f"{anzahl} = m(m − 1)/2" if cliff else f"{anzahl} = m(m + 1)/2",
             "[Grad 2, Vektor] = M·Vektor, MᵀF + FM = 0": f"{vektor} von {anzahl}",
             "F·M ist": "antisymmetrisch" if vorzeichen == {-1} else "symmetrisch" if vorzeichen == {+1} else "gemischt",
@@ -476,7 +476,7 @@ def degree_two_frame(moden=2, seed=6, versuche=200):
     return pd.DataFrame(spalten)
 
 
-# ----- Schritt 11: einhüllende Algebra -----
+# ----- Schritt 12: einhüllende Algebra -----
 def so3_brackets():
     """Strukturkonstanten der Drehungen: [e_i, e_j] = ε_ijk e_k."""
     c = np.zeros((3, 3, 3), dtype=int)
@@ -486,7 +486,7 @@ def so3_brackets():
 
 
 def evaluate(element, matrizen):
-    """Setzt Matrizen für die Basisvektoren ein: jedes Wort wird ein Matrixprodukt."""
+    """Setzt Matrizen für die Basisvektoren ein: jedes Monom wird ein Matrixprodukt."""
     n = len(matrizen[0])
     summe = np.zeros((n, n), dtype=complex)
     for wort, c in element.teile.items():
@@ -533,7 +533,7 @@ def enveloping_facts(seed=4):
     return pd.Series({
         "y·x, umgeordnet": str(y * x),
         "z·y·x, umgeordnet": str(z * y * x),
-        "Wörter je Grad 0 bis 4 (wie Polynome)": ", ".join(str(dimension(u, k)) for k in range(5)),
+        "Dimension je Grad 0 bis 4 (wie Polynome)": ", ".join(str(dimension(u, k)) for k in range(5)),
         "Elemente bis Grad 2, die mit x, y, z vertauschen": f"{len(zentrum)} von {groesse} Dimensionen: 1 und C",
         "C = x² + y² + z²: [C, x], [C, y], [C, z]": ", ".join(str(casimir * e - e * casimir) for e in (x, y, z)),
         "gefundenes Element: Vielfaches von C plus Zahl": "stimmt" if _parallel(nicht_eins, casimir) else "stimmt nicht",
@@ -561,7 +561,7 @@ def _vielfaches(m):
 
 
 def special_cases(u, v, seed=5):
-    """Die einhüllende Algebra enthält die untere Zeile der Tafel: Klammer 0 gibt S(V), die Heisenberg-Algebra die Weyl-Algebra."""
+    """Die einhüllende Algebra enthält die kommutative Zeile als Sonderfälle: Klammer 0 gibt S(V), die Heisenberg-Algebra die Weyl-Algebra."""
     rng = np.random.default_rng(seed)
     abelsch, symm = enveloping(np.zeros((2, 2, 2), dtype=int), ["a", "b"]), symmetric(2, ["a", "b"])
     heis = np.zeros((3, 3, 3), dtype=int)
@@ -573,7 +573,7 @@ def special_cases(u, v, seed=5):
         teile_b = {wort: int(rng.integers(-3, 4)) for k in range(3) for wort in w.basis(k)}
         in_h = Element(h, teile_a) * Element(h, teile_b)
         z_eins = Element(w, {})
-        for wort, c in in_h.teile.items():                         # z = 1 setzen: den Buchstaben z streichen
+        for wort, c in in_h.teile.items():                         # z = 1 setzen: den Faktor z streichen
             z_eins = z_eins + Element(w, {tuple(i for i in wort if i != 2): c})
         gleich += z_eins == Element(w, teile_a) * Element(w, teile_b)
     return pd.Series({
@@ -585,10 +585,10 @@ def special_cases(u, v, seed=5):
     }, name="Sonderfälle")
 
 
-# ----- Schritt 12: Größen zur Übersicht -----
+# ----- Schritt 4: Größen zum Vergleich von Fermionen und Bosonen -----
 def tower_frame(moden=(1, 2, 3, 4), grad=4):
-    """Größen zu n Moden, also 2n Erzeugern, mit den Wörtern der Algebren gezählt: Die Clifford-Algebra ist endlich
-    (4ⁿ Wörter, 2ⁿ Zustände der Fermionen), die Weyl-Algebra wächst mit dem Grad ohne Ende. Dazu die Zahl der Elemente
+    """Größen zu n Moden, also 2n Erzeugern, an den Basiselementen der Algebren gezählt: Die Clifford-Algebra hat die
+    Dimension 4ⁿ (2ⁿ Zustände der Fermionen), die Dimension der Weyl-Algebra wächst mit dem Grad unbegrenzt. Dazu die Zahl der Elemente
     vom Grad 2, also die Dimension von so(2n) und sp(2n)."""
     zeilen = {}
     for n in moden:
@@ -596,11 +596,11 @@ def tower_frame(moden=(1, 2, 3, 4), grad=4):
         cl, w = clifford([1] * m), weyl(np.kron(np.eye(n, dtype=int), [[0, 1], [-1, 0]]))
         zeilen[f"n = {n}"] = {
             "Erzeuger 2n": m,
-            "Wörter in Cl (4ⁿ)": sum(dimension(cl, k) for k in range(m + 1)),
+            "Dimension von Cl (4ⁿ)": sum(dimension(cl, k) for k in range(m + 1)),
             "Zustände der Fermionen (2ⁿ)": sum(dimension(exterior(n), k) for k in range(n + 1)),
             "Grad 2 in Cl: so(2n)": len(quadratics(cl)),
             "Grad 2 in W: sp(2n)": len(quadratics(w)),
-            f"Wörter in W bis Grad {grad}": sum(dimension(w, k) for k in range(grad + 1)),
+            f"Dimension von W bis Grad {grad}": sum(dimension(w, k) for k in range(grad + 1)),
             f"bis Grad {2 * grad}": sum(dimension(w, k) for k in range(2 * grad + 1)),
         }
     tabelle = pd.DataFrame(zeilen).T

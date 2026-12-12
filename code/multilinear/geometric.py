@@ -1,9 +1,9 @@
 """Notebook multilinear: Geometric Algebra. Das geometrische Produkt zweier Vektoren ist uv = u·v + u∧v.
 
-Gerechnet wird in der Clifford-Algebra aus quotients.py mit einer Basis aus zueinander senkrechten Vektoren (Regel
+Gerechnet wird in der Clifford-Algebra aus quotients.py mit einer Basis aus zueinander senkrechten Vektoren (Relationen
 e_i e_i = ±1, e_j e_i = −e_i e_j). Das Modul trennt ein Produkt nach Graden, teilt durch Vektoren, vergleicht kleine
 Clifford-Algebren mit komplexen Zahlen, Quaternionen und Pauli-Matrizen, spiegelt und dreht mit dem Sandwich-Produkt
-und zerlegt eine orthogonale Matrix in Spiegelungen. Schritte 7 und 8. Keine Daten von außen.
+und zerlegt eine orthogonale Matrix in Spiegelungen. Schritte 8 und 9. Keine Daten von außen.
 """
 import itertools
 import math
@@ -35,7 +35,7 @@ def algebra(signatur):
 
 
 def reverse(x):
-    """Umkehrung: jedes Wort rückwärts gelesen. Ein Wort der Länge k bekommt das Vorzeichen (−1)^(k(k−1)/2)."""
+    """Umkehrung: die Faktoren jedes Monoms in umgekehrter Reihenfolge. Ein Monom vom Grad k bekommt das Vorzeichen (−1)^(k(k−1)/2)."""
     return x.alg.element({w: c * (-1) ** (len(w) * (len(w) - 1) // 2) for w, c in x.teile.items()})
 
 
@@ -76,7 +76,7 @@ def sandwich_matrix(versor):
     return np.array([vector_components(zeichen * versor * alg.e(i) * invers) for i in range(alg.n)]).T
 
 
-# ----- Schritt 7 -----
+# ----- Schritt 8 -----
 def product_facts(u, v):
     """Das geometrische Produkt zweier Vektoren: symmetrischer Teil Skalarprodukt, antisymmetrischer Teil Keilprodukt."""
     alg = quotients.clifford([1] * len(u), namen=["a", "b", "c"][:len(u)] if len(u) <= 3 else None)
@@ -117,7 +117,7 @@ def division_facts(seed=3):
 
 
 def _quadrate(alg):
-    """Quadrate aller Basiswörter: Zahl der +1 und der −1."""
+    """Quadrate aller Basiselemente: Zahl der +1 und der −1."""
     plus = minus = 0
     for k in range(alg.n + 1):
         for w in alg.basis(k):
@@ -132,7 +132,7 @@ def _quaternionen(alg, i, j, k):
 
 
 def pauli_check():
-    """Vergleicht alle 64 Produkte der Basiswörter von Cl(3) mit den Produkten der Pauli-Matrizen."""
+    """Vergleicht alle 64 Produkte der Basiselemente von Cl(3) mit den Produkten der Pauli-Matrizen."""
     alg = algebra([1, 1, 1])
 
     def matrix(element):
@@ -163,18 +163,18 @@ def signature_frame():
         ("Cl(0, 2)", c02, "Quaternionen", f"i = e₁, j = e₂, k = e₁e₂ mit ij = k, ijk = −1: {'ja' if quat else 'nein'}"),
         ("Cl(2, 0)", c20, "reelle 2×2-Matrizen", f"(e₁e₂)² = −1: {'ja' if eben else 'nein'}"),
         ("Cl(3, 0)", c30, "Pauli-Matrizen", f"{gleich} von {alle} Produkten wie σ, Rang {rang}"),
-        ("Cl(1, 3)", c13, "Raumzeit-Algebra (Dirac-Matrizen)", "siehe Schritt 9"),
+        ("Cl(1, 3)", c13, "Raumzeit-Algebra (Dirac-Matrizen)", "siehe Schritt 10"),
     ]
     tabelle = pd.DataFrame([{"Algebra": name, "Dimension": 2 ** alg.n, "Quadrate +1": _quadrate(alg)[0], "Quadrate −1": _quadrate(alg)[1],
                              "bekannt als": bekannt, "Probe": probe} for name, alg, bekannt, probe in zeilen]).set_index("Algebra")
-    text = (f"Cl(3, 0): e₁e₂e₃ wird unter den Pauli-Matrizen zu {de(pseudo[0, 0].imag, 'g')}·i·1 und vertauscht mit allen Vektoren: "
-            f"{'ja' if i_zentral else 'nein'}. Das i der Quantenmechanik ist hier das Volumenelement. "
-            f"Die drei Flächen e₃e₂, e₁e₃, e₂e₁ rechnen wie die Quaternionen i, j, k (ij = k, ijk = −1): {'ja' if gerade else 'nein'}.")
+    text = (f"Cl(3, 0): In der Darstellung durch Pauli-Matrizen ist e₁e₂e₃ die Matrix {de(pseudo[0, 0].imag, 'g')}·i·1; es vertauscht mit allen "
+            f"Vektoren: {'ja' if i_zentral else 'nein'}. Die imaginäre Einheit i der Quantenmechanik entspricht hier dem Volumenelement. "
+            f"Die drei Bivektoren e₃e₂, e₁e₃, e₂e₁ erfüllen die Relationen der Quaternionen i, j, k (ij = k, ijk = −1): {'ja' if gerade else 'nein'}.")
     return tabelle, text
 
 
 def table(signatur=(1, 1, 1)):
-    """Multiplikationstafel der Basiswörter: Vorzeichen und Ergebnis."""
+    """Multiplikationstafel der Basiselemente: Vorzeichen und Ergebnis."""
     alg = algebra(signatur)
     woerter = [w for k in range(alg.n + 1) for w in alg.basis(k)]
     zeichen = np.zeros((len(woerter), len(woerter)), dtype=int)
@@ -185,7 +185,7 @@ def table(signatur=(1, 1, 1)):
     return [alg.wort(w) for w in woerter], zeichen, texte
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 9 -----
 def rodrigues(achse, winkel):
     """Drehmatrix im Raum um eine Achse (Winkel in Radiant), zum Vergleich."""
     n = np.asarray(achse, float) / np.linalg.norm(achse)

@@ -502,6 +502,87 @@ def cover_figure(spins=(0.5, 1)):
     plt.show()
 
 
+def _bloch_kugel(ax, elev=22, azim=-38):
+    """Schlichte Bloch-Kugel mit |0⟩, |1⟩, |+⟩ und |+i⟩."""
+    u, v = np.linspace(0, 2 * np.pi, 52), np.linspace(0, np.pi, 32)
+    ax.plot_surface(np.outer(np.cos(u), np.sin(v)), np.outer(np.sin(u), np.sin(v)), np.outer(np.ones_like(u), np.cos(v)),
+                    color="#dce6f2", alpha=0.14, linewidth=0, shade=True, antialiased=True, zorder=0)
+    t = np.linspace(0, 2 * np.pi, 180)
+    c, s, z0 = np.cos(t), np.sin(t), np.zeros_like(t)
+    ax.plot(c, s, z0, color=HELL, linewidth=1.0, zorder=1)
+    ax.plot(c, z0, s, color=HELL, linewidth=0.8, linestyle="--", zorder=1)
+    ax.plot(z0, c, s, color=HELL, linewidth=0.8, linestyle="--", zorder=1)
+    for k in range(3):
+        e = np.eye(3)[k]
+        ax.plot(*zip(-1.10 * e, 1.10 * e), color="#c4ccd6", linewidth=0.85, zorder=1)
+    ax.text(0, 0, 1.24, "|0⟩", color=GRAU, fontsize=9.0, ha="center", va="center", zorder=2)
+    ax.text(0, 0, -1.24, "|1⟩", color=GRAU, fontsize=9.0, ha="center", va="center", zorder=2)
+    ax.text(1.26, 0, 0, "|+⟩ (x)", color=GRAU, fontsize=8.4, ha="center", va="center", zorder=2)
+    ax.text(0, 1.25, 0, "|+i⟩ (y)", color=GRAU, fontsize=8.4, ha="center", va="center", zorder=2)
+    ax.set_xlim(-1.15, 1.15), ax.set_ylim(-1.15, 1.15), ax.set_zlim(-1.15, 1.15)
+    ax.set_box_aspect((1, 1, 1), zoom=1.35), ax.set_axis_off(), ax.view_init(elev=elev, azim=azim)
+
+
+def bloch_cover_figure(winkel=(180, 360, 720)):
+    """Drei Bloch-Kugeln mit SU(2)-Phasenuhr darunter: Drehung von |+⟩ um die z-Achse um 180°, 360° und 720°. Bei
+    360° ist der Bloch-Vektor wieder am Startpunkt |+⟩, aber die Phase e^(−iθ/2) in SU(2) steht auf −1 (orange). Erst
+    nach 720° kehrt auch SU(2) zu +1 zurück."""
+    fig = plt.figure(figsize=(13, 5.4))
+    raster = fig.add_gridspec(2, 3, height_ratios=[2.35, 1.0], hspace=0.06, wspace=0.06)
+    start = np.array([1.0, 0.0, 0.0])
+    farben = (BLAU, ORANGE, GRUEN)
+    titel_liste = ("θ = 180°: halb um den Äquator", "θ = 360°: Bloch-Pfeil zurück, aber U = −1!", "θ = 720°: zwei Runden, erst jetzt U = +1")
+    ztexte = ("U|+⟩ = −i|−⟩", "U|+⟩ = −|+⟩  (Vorzeichen −1!)", "U|+⟩ = +|+⟩  (wieder +1)")
+
+    for k, (grad, farbe, titel, ztxt) in enumerate(zip(winkel, farben, titel_liste, ztexte)):
+        ax = fig.add_subplot(raster[0, k], projection="3d", computed_zorder=False)
+        _bloch_kugel(ax)
+        theta = np.radians(grad)
+        ax.quiver(0, 0, 0, *start, color=TINTE, linewidth=1.6, alpha=0.40, linestyle="--", arrow_length_ratio=0.14, zorder=3)
+        ax.scatter(*start, color=TINTE, s=42, depthshade=False, zorder=6)
+        if grad <= 360:
+            ts = np.linspace(0, theta, 90)
+            pts = np.column_stack([np.cos(ts), np.sin(ts), np.zeros_like(ts)]) * 1.03
+            ax.plot(*pts.T, color=farbe, linewidth=2.8, solid_capstyle="round", zorder=5)
+            ax.quiver(*pts[-8], *(pts[-1] - pts[-8]), color=farbe, linewidth=2.6, arrow_length_ratio=0.72, zorder=6)
+        else:
+            t1, t2 = np.linspace(0, 2 * np.pi, 90), np.linspace(2 * np.pi, theta, 90)
+            p1 = np.column_stack([1.02 * np.cos(t1), 1.02 * np.sin(t1), np.full_like(t1, 0.05)])
+            p2 = np.column_stack([1.05 * np.cos(t2), 1.05 * np.sin(t2), np.full_like(t2, -0.05)])
+            ax.plot(*p1.T, color=ORANGE, linewidth=2.0, alpha=0.75, linestyle="--", zorder=4)
+            ax.plot(*p2.T, color=GRUEN, linewidth=2.8, solid_capstyle="round", zorder=5)
+            ax.quiver(*p2[-8], *(p2[-1] - p2[-8]), color=GRUEN, linewidth=2.6, arrow_length_ratio=0.72, zorder=6)
+            ax.text(-0.35, -0.70, 0.50, "1. Runde → −1\n2. Runde → +1", color=TINTE, fontsize=8.0, ha="center", va="bottom", zorder=7)
+        ende = np.array([np.cos(theta), np.sin(theta), 0.0])
+        ax.quiver(0, 0, 0, *ende, color=farbe, linewidth=3.0, arrow_length_ratio=0.14, zorder=6)
+        ax.scatter(*ende, color=farbe, s=54, depthshade=False, zorder=7)
+        ax.text(0.0, 0.0, -1.52, ztxt, color=farbe, fontsize=8.8, fontweight="bold", ha="center", va="top")
+        ax.set_title(titel, fontsize=10.0, color=TINTE, loc="left", pad=2)
+
+        px = fig.add_subplot(raster[1, k])
+        tc = np.linspace(0, 2 * np.pi, 200)
+        px.plot(np.cos(tc), np.sin(tc), color=HELL, linewidth=1.2, zorder=1)
+        px.axhline(0, color=LEER, linewidth=0.9, zorder=1), px.axvline(0, color=LEER, linewidth=0.9, zorder=1)
+        ta = np.linspace(0, -theta / 2, 100)
+        px.plot(0.72 * np.cos(ta), 0.72 * np.sin(ta), color=farbe, linewidth=2.2, zorder=3)
+        phase = su2.unitary((0, 0, 1), grad)[0, 0]
+        px.annotate("", (phase.real, phase.imag), (0, 0),
+                    arrowprops={"arrowstyle": "-|>", "color": farbe, "linewidth": 2.4, "shrinkA": 0, "shrinkB": 0}, zorder=5)
+        px.scatter([1], [0], color=TINTE, s=30, zorder=4)
+        px.scatter([phase.real], [phase.imag], color=farbe, s=54, zorder=6)
+        for x, y, txt, ha, va in [(1.18, 0, "+1", "left", "center"), (-1.18, 0, "−1", "right", "center"),
+                                  (0, 1.18, "+i", "center", "bottom"), (0, -1.18, "−i", "center", "top")]:
+            px.text(x, y, txt, fontsize=8.2, color=GRAU, ha=ha, va=va)
+        px.text(1.78, 0.25, f"SU(2)-Phase:\ne^(−i·{de(grad, 'g')}°/2)", fontsize=8.4, color=TINTE, ha="left", va="center")
+        val_txt = "−i" if grad == 180 else ("−1  (nicht +1!)" if grad == 360 else "+1  (zurück!)")
+        px.text(1.78, -0.35, f"= {val_txt}", fontsize=8.8, fontweight="bold", color=farbe, ha="left", va="center")
+        px.set_xlim(-1.55, 3.85), px.set_ylim(-1.45, 1.45), px.set_aspect("equal"), px.axis("off")
+
+    _titel(fig, "SU(2) auf der Bloch-Kugel: Der Pfeil (SO(3)) dreht doppelt so schnell wie die Phase e^(−iθ/2) in SU(2)")
+    plt.subplots_adjust(left=0.01, right=0.99, top=0.90, bottom=0.02, hspace=0.04, wspace=0.05)
+    plt.show()
+
+
 # ----- Schritt 6 -----
 def _bruch(j):
     return su2.bruch(j).replace("-", "−")
