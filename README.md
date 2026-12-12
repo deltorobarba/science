@@ -12,7 +12,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 
 **Maths & Science**
 * [Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, molecular symmetry, finite fields, Shor, stabilizer codes
-* [Lie Groups](https://github.com/deltorobarba/science/blob/main/code/lie.ipynb): Rotations, BCH, robot arm, spin, oscillator, quantum gates, Clifford group, stabilizer tableau
+* [Lie Groups](https://github.com/deltorobarba/science/blob/main/code/lie.ipynb): Rotations, BCH, spin, oscillator, Clifford group, stabilizer tableau
 * [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Tensors, wedge product, geometric algebra, fermions and bosons
 
 **Quantum Computing**
