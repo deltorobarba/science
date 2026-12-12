@@ -12,9 +12,9 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 
 **Maths & Science**
 * [Abstract Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, molecular symmetry, finite fields, Galois
-* [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Tensor algebra. geometric algebra, differential forms
+* [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Tensor algebra, geometric algebra, differential forms
 * [Lie Algebra](https://github.com/deltorobarba/science/blob/main/code/lie.ipynb): Rotations, BCH, spin, oscillator, Clifford group, stabilizer tableau
-* [Galaxies & Nebuale](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51, M16, Hubble mosaic, spiral arms, warp, rotation curves
+* [Galaxies & Nebulae](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51, M16, Hubble mosaic, spiral arms, warp, rotation curves
 
 **Quantum Computing**
 * [Qubits](https://github.com/deltorobarba/science/blob/main/code/qubits.ipynb): Calibration data of Willow and IBM Heron, T1, T2, readout, benchmarking
