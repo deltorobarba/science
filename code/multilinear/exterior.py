@@ -39,7 +39,7 @@ def minors(vektoren):
     return np.array([np.linalg.det(m[list(zeilen)]) for zeilen in itertools.combinations(range(m.shape[0]), k)])
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 9 -----
 def wedge_frame(u, v, w):
     """Das Keilprodukt an Beispielen, eine Zeile je Aussage: Fläche, Drehsinn, derselbe Bivektor aus anderen Vektoren,
     Volumen, ein Bivektor im ℝ⁴, der keine einzelne Fläche ist, und die Dimensionen je Grad."""
@@ -66,7 +66,7 @@ def _ganz(c):
     return int(round(c)) if abs(c - round(c)) < 1e-12 else c
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 8 -----
 def compound(a, k):
     """Λ^k(A): die Matrix aller k×k-Unterdeterminanten von A, Zeilen und Spalten nach aufsteigenden Indexmengen."""
     a = np.asarray(a, dtype=float)

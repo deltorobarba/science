@@ -435,7 +435,7 @@ def overview_figure(moden=2):
     plt.show()
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 9 -----
 def _flaeche(ax, ecken, farbe, alpha=0.55, rand=None):
     ax.add_collection3d(Poly3DCollection([ecken], facecolor=farbe, edgecolor=rand or farbe, alpha=alpha, linewidth=1.2))
 
@@ -507,7 +507,7 @@ def wedge_figure(u, v, w):
     plt.show()
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 8 -----
 def maps_figure(u, v):
     """Links eine Fläche mit ihrer Normalen, in der Mitte nach einer Scherung: A bildet die Fläche richtig ab, die
     Normale nicht. Rechts, welches Produkt mit welcher Abbildung verträglich ist."""
