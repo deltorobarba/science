@@ -2,7 +2,7 @@
 
 Eine k-lineare Form nimmt k Vektoren und gibt eine Zahl, eine lineare Abbildung nimmt einen Vektor und gibt einen Vektor.
 Beide stehen in einer Basis als Matrix, rechnen sich beim Basiswechsel aber verschieden um. Das Modul wertet Formen aus,
-zählt die Signatur einer symmetrischen Form und stellt beides nebeneinander. Schritt 3. Keine Daten von außen.
+zählt die Signatur einer symmetrischen Form und stellt beides nebeneinander; dazu der Pullback. Schritte 3 und 4. Keine Daten von außen.
 """
 import numpy as np
 import pandas as pd
@@ -43,7 +43,7 @@ def transform_frame(matrix, a):
     }, index=["Eingang", "Ergebnis", "in der Basis A", "Matrix in der Basis A", "Eigenwerte der Matrix", "bleibt gleich"])
 
 
-# ----- Pullback -----
+# ----- Schritt 4: Pullback -----
 class Network:
     """Kleines Netz x → a = W₁x → z = tanh(a) → y = W₂z → L = ½ |y − ziel|². Vorwärts laufen die Werte, rückwärts der Kovektor dL."""
 

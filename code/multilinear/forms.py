@@ -3,7 +3,7 @@ jedem Vektor und antisymmetrisch: ein Element der äußeren Algebra über den Ko
 
 Eine Form ist hier ein Wörterbuch {Indizes der Basisform: Koeffizient}, die Koeffizienten sind Ausdrücke in sympy.
 Das Modul wertet Formen auf Vektoren aus, bildet die äußere Ableitung d, zieht Formen mit einer Abbildung zurück
-(Pullback) und prüft den Satz von Stokes auf einer Ellipse mit Zahlen. Schritt 4. Keine Daten von außen.
+(Pullback) und prüft den Satz von Stokes auf einer Ellipse mit Zahlen. Schritt 5. Keine Daten von außen.
 """
 import itertools
 import math
@@ -97,7 +97,7 @@ def text(form, koordinaten):
     return "".join(stuecke)
 
 
-# ----- Schritt 4 -----
+# ----- Schritt 5 -----
 def degree_frame():
     """Formen im Raum nach Grad: wie viele Vektoren eine k-Form nimmt, worüber man sie integriert, welcher Multivektor
     aus Schritt 8 ihr Gegenstück ist, wie viele Basisformen es gibt und was die äußere Ableitung d dort ist."""
@@ -107,7 +107,7 @@ def degree_frame():
         "2-Form": ("a dx∧dy + b dx∧dz + c dy∧dz", "2 Vektoren", "Fläche", "Bivektor", "dx∧dy, dx∧dz, dy∧dz", "Divergenz"),
         "3-Form": ("f dx∧dy∧dz", "3 Vektoren", "Volumen", "Trivektor", "dx∧dy∧dz", "0 (Grad 4 gibt es nicht)"),
     }
-    spalten = ["allgemeine Gestalt", "nimmt", "Integral über", "Gegenstück (Schritt 8)", "Basisformen", "d wirkt als"]
+    spalten = ["allgemeine Gestalt", "nimmt", "Integral über", "Gegenstück (Schritt 9)", "Basisformen", "d wirkt als"]
     tabelle = pd.DataFrame(zeilen, index=spalten).T
     tabelle.insert(5, "Anzahl C(3, k)", [math.comb(3, k) for k in range(4)])
     tabelle.index.name = "Grad"

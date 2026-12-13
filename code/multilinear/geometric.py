@@ -3,7 +3,7 @@
 Gerechnet wird in der Clifford-Algebra aus quotients.py mit einer Basis aus zueinander senkrechten Vektoren (Relationen
 e_i e_i = ±1, e_j e_i = −e_i e_j). Das Modul trennt ein Produkt nach Graden, teilt durch Vektoren, vergleicht kleine
 Clifford-Algebren mit komplexen Zahlen, Quaternionen und Pauli-Matrizen und spiegelt und dreht mit dem
-Sandwich-Produkt. Schritt 8. Keine Daten von außen.
+Sandwich-Produkt. Schritt 9. Keine Daten von außen.
 """
 import itertools
 
@@ -54,7 +54,7 @@ def sandwich_matrix(versor):
     return np.array([vector_components(zeichen * versor * alg.e(i) * invers) for i in range(alg.n)]).T
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 9 -----
 def _quadrate(alg):
     """Quadrate aller Basiselemente: Zahl der +1 und der −1."""
     plus = minus = 0
@@ -102,7 +102,7 @@ def signature_frame():
         ("Cl(0, 2)", c02, "Quaternionen", f"i = e₁, j = e₂, k = e₁e₂ mit ij = k, ijk = −1: {'ja' if quat else 'nein'}"),
         ("Cl(2, 0)", c20, "reelle 2×2-Matrizen", f"(e₁e₂)² = −1: {'ja' if eben else 'nein'}"),
         ("Cl(3, 0)", c30, "Pauli-Matrizen", f"{gleich} von {alle} Produkten wie σ, Rang {rang}"),
-        ("Cl(1, 3)", c13, "Raumzeit-Algebra (Dirac-Matrizen)", "siehe Schritt 9"),
+        ("Cl(1, 3)", c13, "Raumzeit-Algebra (Dirac-Matrizen)", "siehe Schritt 10"),
     ]
     tabelle = pd.DataFrame([{"Algebra": name, "Dimension": 2 ** alg.n, "Quadrate +1": _quadrate(alg)[0], "Quadrate −1": _quadrate(alg)[1],
                              "bekannt als": bekannt, "Probe": probe} for name, alg, bekannt, probe in zeilen]).set_index("Algebra")

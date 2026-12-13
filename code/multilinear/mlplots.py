@@ -84,7 +84,7 @@ def _vorzeichen(werte):
     return np.where(np.abs(werte) < 1e-12, 0, np.where(werte > 0, 1, 2))
 
 
-# ----- Schritt 7 -----
+# ----- Schritt 8 -----
 def _glied(c, name):
     """Ein Glied wie 2a, b oder −b (die 1 fällt weg)."""
     return name if c == 1 else f"−{name}" if c == -1 else f"{_zahl(c)}{name}"
@@ -272,7 +272,7 @@ def dual_figure(v, alpha, a, h, b, start, rate=0.1):
     plt.show()
 
 
-# ----- Schritt 6 -----
+# ----- Schritt 7 -----
 def symmetry_figure(u, v, groessen):
     """Links u ⊗ v als Summe aus symmetrischem und antisymmetrischem Teil; rechts die Teile von V ⊗ V ⊗ V je Dimension."""
     fig = plt.figure(figsize=(13.5, 4.2))
@@ -304,7 +304,7 @@ def symmetry_figure(u, v, groessen):
     plt.show()
 
 
-# ----- Schritt 7: die Tensoralgebra und ihre Quotienten -----
+# ----- Schritt 8: die Tensoralgebra und ihre Quotienten -----
 def family_tree_figure(u, v):
     """Oben die Tensoralgebra, darunter ihre vier Quotienten als Quadrant. Spalten: Vorzeichen beim Vertauschen zweier
     Faktoren (blau antikommutativ, orange kommutativ). Zeilen: ohne Form und mit Form; grün ist der Term, den die Form
@@ -385,7 +385,7 @@ def family_tree_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 10 -----
+# ----- Schritt 11 -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.
@@ -436,7 +436,7 @@ def overview_figure(moden=2):
     plt.show()
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 9 -----
 def _flaeche(ax, ecken, farbe, alpha=0.55, rand=None):
     ax.add_collection3d(Poly3DCollection([ecken], facecolor=farbe, edgecolor=rand or farbe, alpha=alpha, linewidth=1.2))
 
@@ -508,7 +508,7 @@ def wedge_figure(u, v, w):
     plt.show()
 
 
-# ----- Schritt 5 -----
+# ----- Schritt 6 -----
 def maps_figure(u, v):
     """Links eine Fläche mit ihrer Normalen, in der Mitte nach einer Scherung: A bildet die Fläche richtig ab, die
     Normale nicht. Rechts, welches Produkt mit welcher Abbildung verträglich ist."""
@@ -553,7 +553,7 @@ def maps_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 4 -----
+# ----- Schritt 5 -----
 def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0, 0.3))):
     """Links eine 1-Form: die Höhenlinien von f und derselbe Vektor w an zwei Punkten; df(w) ist die Ableitung von f
     in Richtung w und hängt vom Punkt ab. In der Mitte eine 2-Form: dx∧dy gibt die orientierte Fläche des
@@ -628,7 +628,7 @@ def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0
     plt.show()
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 9 -----
 def product_figure(u, v):
     """Links die beiden Teile des Produkts an den Vektoren: Projektion (Skalarprodukt) und Fläche (Keilprodukt). In der
     Mitte das Produkt uv als Punkt mit den Koordinaten (Zahl, Fläche). Rechts die Multiplikationstafel von Cl(3)."""
@@ -674,7 +674,7 @@ def product_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 10 -----
 def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
     von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
