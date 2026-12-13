@@ -2,7 +2,7 @@
 
 Ein Tensor nimmt mehrere Vektoren und ist in jedem linear; seine Komponenten in einer Basis sind ein Zahlenfeld. Das
 Modul bildet Tensorprodukte, enthält die Zerlegung von Strassen für das Produkt zweier 2×2-Matrizen, rechnet Komponenten von Vektoren und Kovektoren in eine
-andere Basis um und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie. Schritte 1 bis 3. Keine Daten von außen.
+andere Basis um und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie. Schritte 1, 2 und 6. Keine Daten von außen.
 """
 import itertools
 import math
@@ -56,7 +56,7 @@ def descent(h, b, start, a, rate, metrik=False):
     return a @ (np.linalg.solve(a, start) - rate * gradient_y)
 
 
-# ----- Schritt 3: Symmetrie -----
+# ----- Schritt 6: Symmetrie -----
 def split(t):
     """Symmetrischer und antisymmetrischer Teil eines Tensors mit zwei Indizes."""
     t = np.asarray(t, float)

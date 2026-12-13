@@ -3,7 +3,7 @@
 Gerechnet wird in der Algebra aus quotients.py mit der Relation v·v = 0. Das Modul liest Flächen und Volumen aus dem
 Keilprodukt ab, prüft, ob ein Bivektor eine einzelne Fläche ist, überträgt eine lineare Abbildung auf Flächen (Matrix
 der Minoren), prüft, welche Produkte mit welchen Abbildungen verträglich sind, und vergleicht Determinante und Permanente.
-Schritte 6 und 8. Keine Daten von außen.
+Schritte 5 und 8. Keine Daten von außen.
 """
 import itertools
 import math
@@ -108,7 +108,7 @@ def beam_splitter():
     return {"Fermionen\n|det U|²": np.linalg.det(u) ** 2, "unterscheidbar\nSumme der Wege": sum(w ** 2 for w in wege), "Bosonen\n|perm U|²": permanent(u) ** 2}
 
 
-# ----- Schritt 6 -----
+# ----- Schritt 5 -----
 def compound(a, k):
     """Λ^k(A): die Matrix aller k×k-Unterdeterminanten von A, Zeilen und Spalten nach aufsteigenden Indexmengen."""
     a = np.asarray(a, dtype=float)

@@ -2,11 +2,10 @@
 
 Gerechnet wird in der Clifford-Algebra aus quotients.py mit einer Basis aus zueinander senkrechten Vektoren (Relationen
 e_i e_i = ±1, e_j e_i = −e_i e_j). Das Modul trennt ein Produkt nach Graden, teilt durch Vektoren, vergleicht kleine
-Clifford-Algebren mit komplexen Zahlen, Quaternionen und Pauli-Matrizen, spiegelt und dreht mit dem Sandwich-Produkt
-und zerlegt eine orthogonale Matrix in Spiegelungen. Schritte 9 und 10. Keine Daten von außen.
+Clifford-Algebren mit komplexen Zahlen, Quaternionen und Pauli-Matrizen und spiegelt und dreht mit dem
+Sandwich-Produkt. Schritt 9. Keine Daten von außen.
 """
 import itertools
-import math
 
 import numpy as np
 import pandas as pd
@@ -103,7 +102,7 @@ def signature_frame():
         ("Cl(0, 2)", c02, "Quaternionen", f"i = e₁, j = e₂, k = e₁e₂ mit ij = k, ijk = −1: {'ja' if quat else 'nein'}"),
         ("Cl(2, 0)", c20, "reelle 2×2-Matrizen", f"(e₁e₂)² = −1: {'ja' if eben else 'nein'}"),
         ("Cl(3, 0)", c30, "Pauli-Matrizen", f"{gleich} von {alle} Produkten wie σ, Rang {rang}"),
-        ("Cl(1, 3)", c13, "Raumzeit-Algebra (Dirac-Matrizen)", "siehe Schritt 11"),
+        ("Cl(1, 3)", c13, "Raumzeit-Algebra (Dirac-Matrizen)", "siehe Schritt 10"),
     ]
     tabelle = pd.DataFrame([{"Algebra": name, "Dimension": 2 ** alg.n, "Quadrate +1": _quadrate(alg)[0], "Quadrate −1": _quadrate(alg)[1],
                              "bekannt als": bekannt, "Probe": probe} for name, alg, bekannt, probe in zeilen]).set_index("Algebra")
@@ -123,53 +122,3 @@ def table(signatur=(1, 1, 1)):
         (wort, c), = (alg.e(*a) * alg.e(*b)).teile.items()
         zeichen[i, j], texte[i][j] = c, ("−" if c < 0 else "") + alg.wort(wort)
     return [alg.wort(w) for w in woerter], zeichen, texte
-
-
-# ----- Schritt 10 -----
-def rodrigues(achse, winkel):
-    """Drehmatrix im Raum um eine Achse (Winkel in Radiant), zum Vergleich."""
-    n = np.asarray(achse, float) / np.linalg.norm(achse)
-    k = np.array([[0, -n[2], n[1]], [n[2], 0, -n[0]], [-n[1], n[0], 0]])
-    return np.eye(3) + math.sin(winkel) * k + (1 - math.cos(winkel)) * k @ k
-
-
-def rotor(n1, n2):
-    """Rotor aus zwei Spiegelungen, erst an n1, dann an n2: R = n2 n1. Dreht um das Doppelte des Winkels dazwischen."""
-    n1, n2 = np.asarray(n1, float) / np.linalg.norm(n1), np.asarray(n2, float) / np.linalg.norm(n2)
-    alg = algebra([1] * len(n1))
-    return alg.vektor(n2) * alg.vektor(n1)
-
-
-def reflections(m, tol=1e-12):
-    """Zerlegt eine orthogonale Matrix in höchstens n Spiegelungen (Cartan-Dieudonné, wie Householder-QR):
-    gibt die Einheitsvektoren n_1, …, n_k mit M = H(n_1) · … · H(n_k)."""
-    m = np.asarray(m, float).copy()
-    n, normalen = len(m), []
-    for i in range(n):
-        differenz = m[:, i] - np.eye(n)[:, i]
-        if np.linalg.norm(differenz) < tol:
-            continue
-        normale = differenz / np.linalg.norm(differenz)
-        m = (np.eye(n) - 2 * np.outer(normale, normale)) @ m
-        normalen.append(normale)
-    return normalen
-
-
-def reflection_frame(dimensionen, seed=7):
-    """Jede orthogonale Matrix ist ein Produkt von höchstens n Spiegelungen; als Produkt von Vektoren ein Versor."""
-    rng = np.random.default_rng(seed)
-    zeilen = {}
-    for n in dimensionen:
-        for art in ("Drehung", "mit Spiegelung"):
-            q, _ = np.linalg.qr(rng.normal(size=(n, n)))
-            if (np.linalg.det(q) < 0) != (art == "mit Spiegelung"):
-                q[:, 0] = -q[:, 0]
-            normalen = reflections(q)
-            alg = algebra([1] * n)
-            versor = alg.eins()
-            for normale in normalen:
-                versor = versor * alg.vektor(normale)
-            zeilen[f"n = {n}, {art}"] = {"det": de(np.linalg.det(q), ".0f"), "Spiegelungen": len(normalen),
-                                         "Grade im Produkt der Normalen": ", ".join(str(g) for g in _rund(versor, 9).grade()),
-                                         "Versor gegen Matrix": de(np.abs(sandwich_matrix(versor) - q).max(), ".0e")}
-    return pd.DataFrame(zeilen).T

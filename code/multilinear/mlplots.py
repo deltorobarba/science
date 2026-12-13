@@ -1,6 +1,6 @@
 """Notebook multilinear: Abbildungen (ein Produkt in fünf Algebren, Tensorprodukt und Rang, Vektor und Kovektor,
 Zerlegung nach Symmetrie, Linear-, Bilinear- und Multilinearformen, Pullback, Tensoralgebra mit ihren Quotienten, Form und Grad 2, Keilprodukt als
-Fläche, Determinante und Permanente, lineare Abbildungen, Differentialformen, geometrisches Produkt, Spiegel und Rotor, Raumzeit).
+Fläche, Determinante und Permanente, lineare Abbildungen, Differentialformen, geometrisches Produkt, Raumzeit).
 
 Farben: Blau = erste Sorte (u, Vektor, Vorzeichen +, antikommutative Algebren), Orange = zweite Sorte (v, Kovektor,
 Vorzeichen −, kommutative Algebren), Grün = Hervorhebung (Ergebnis, die Form), Grau = Hilfslinien.
@@ -272,7 +272,7 @@ def dual_figure(v, alpha, a, h, b, start, rate=0.1):
     plt.show()
 
 
-# ----- Schritt 3 -----
+# ----- Schritt 6 -----
 def symmetry_figure(u, v, groessen):
     """Links u ⊗ v als Summe aus symmetrischem und antisymmetrischem Teil; rechts die Teile von V ⊗ V ⊗ V je Dimension."""
     fig = plt.figure(figsize=(13.5, 4.2))
@@ -385,7 +385,7 @@ def family_tree_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 12 -----
+# ----- Schritt 11 -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.
@@ -508,7 +508,7 @@ def wedge_figure(u, v, w):
     plt.show()
 
 
-# ----- Schritt 6 -----
+# ----- Schritt 5 -----
 def maps_figure(u, v):
     """Links eine Fläche mit ihrer Normalen, in der Mitte nach einer Scherung: A bildet die Fläche richtig ab, die
     Normale nicht. Rechts, welches Produkt mit welcher Abbildung verträglich ist."""
@@ -553,7 +553,7 @@ def maps_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 5 -----
+# ----- Schritt 4 -----
 def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0, 0.3))):
     """Links eine 1-Form: die Höhenlinien von f und derselbe Vektor w an zwei Punkten; df(w) ist die Ableitung von f
     in Richtung w und hängt vom Punkt ab. In der Mitte eine 2-Form: dx∧dy gibt die orientierte Fläche des
@@ -675,79 +675,6 @@ def product_figure(u, v):
 
 
 # ----- Schritt 10 -----
-def rotor_figure(n1, n2, x, x3=(1.0, 0.2, 0.5)):
-    """Links zwei Spiegel in der Ebene: Zwei Spiegelungen nacheinander drehen um den doppelten Winkel. In der Mitte
-    dieselbe Drehung im Raum. Rechts die beiden Zahlen des Rotors über dem Drehwinkel."""
-    n1, n2 = np.asarray(n1, float) / np.linalg.norm(n1), np.asarray(n2, float) / np.linalg.norm(n2)
-    fig = plt.figure(figsize=(13.5, 4.7))
-    alpha = math.acos(np.clip(n1 @ n2, -1, 1))
-    ax = fig.add_subplot(1, 3, 1)
-    a2, b2 = n1[:2] / np.linalg.norm(n1[:2]), n2[:2] / np.linalg.norm(n2[:2])
-    punkt = np.asarray(x, float)[:2]
-    punkt = punkt / np.linalg.norm(punkt) * 2
-    alg = geometric.algebra([1, 1])
-    spiegel = lambda n, p: geometric.vector_components(-alg.vektor(n) * alg.vektor(p) * alg.vektor(n))
-    p1 = spiegel(a2, punkt)
-    p2 = spiegel(b2, p1)
-    for n, farbe, name in ((a2, BLAU, "Spiegel 1"), (b2, ORANGE, "Spiegel 2")):
-        richtung = np.array([-n[1], n[0]])
-        ax.plot(*np.array([-2.9 * richtung, 2.9 * richtung]).T, color=farbe, linewidth=2, label=name)
-        _pfeil(ax, (0, 0), tuple(0.8 * n), farbe, 1.4, z=4)
-    ax.text(*(0.9 * a2 + np.array([0.0, -0.28])), "n₁", color=BLAU, fontsize=10)
-    ax.text(*(0.9 * b2 + np.array([0.05, 0.05])), "n₂", color=ORANGE, fontsize=10)
-    kreis = np.linspace(0, 2 * np.pi, 200)
-    ax.plot(2 * np.cos(kreis), 2 * np.sin(kreis), color=HELL, linewidth=1)
-    for p, name, farbe, ort, seite in ((punkt, "x", TINTE, (0.18, 0.12), "left"), (p1, "x′ = −n₁ x n₁", BLAU, (-0.18, -0.42), "right"),
-                                       (p2, "x″ = −n₂ x′ n₂", GRUEN, (-0.25, 0.3), "center")):
-        ax.plot(*p, "o", color=farbe, markersize=8, zorder=6)
-        ax.text(p[0] + ort[0], p[1] + ort[1], name, color=farbe, fontsize=10, fontweight="bold", ha=seite)
-    ax.plot(*np.array([punkt, p1]).T, color=GRAU, linewidth=1, linestyle=":"), ax.plot(*np.array([p1, p2]).T, color=GRAU, linewidth=1, linestyle=":")
-    w0, w2 = math.degrees(math.atan2(punkt[1], punkt[0])), math.degrees(math.atan2(p2[1], p2[0]))
-    ax.add_patch(Arc((0, 0), 4, 4, theta1=min(w0, w2), theta2=max(w0, w2), color=GRUEN, linewidth=3))
-    ax.set_xlim(-3.1, 3.6), ax.set_ylim(-3.0, 3.0), ax.set_aspect("equal")
-    _achse(ax, f"Spiegel im Winkel {de(math.degrees(alpha), '.0f')}°: Drehung um {de(2 * math.degrees(alpha), '.0f')}°")
-    ax.legend(fontsize=8.5, loc="lower left", frameon=False)
-    ax = fig.add_subplot(1, 3, 2, projection="3d")
-    rotor = geometric.rotor(n1, n2)
-    achse = np.cross(n1, n2) / np.linalg.norm(np.cross(n1, n2))
-    start = np.asarray(x3, float) / np.linalg.norm(x3)
-    u_, v_ = np.linspace(0, 2 * np.pi, 48), np.linspace(0, np.pi, 30)
-    ax.plot_surface(np.outer(np.cos(u_), np.sin(v_)), np.outer(np.sin(u_), np.sin(v_)), np.outer(np.ones_like(u_), np.cos(v_)),
-                    color="#dce6f2", alpha=0.15, linewidth=0)
-    bahn = np.array([geometric.rodrigues(achse, t) @ start for t in np.linspace(0, 2 * alpha, 50)])
-    ax.plot(*bahn.T, color=GRUEN, linewidth=3)
-    ziel = geometric.sandwich_matrix(rotor) @ start
-    hilf = np.cross(achse, [1.0, 0.0, 0.0])
-    e1 = hilf / np.linalg.norm(hilf)
-    e2 = np.cross(achse, e1)
-    scheibe = np.array([0.75 * (math.cos(t) * e1 + math.sin(t) * e2) for t in np.linspace(0, 2 * np.pi, 60)])
-    ax.add_collection3d(Poly3DCollection([scheibe], facecolor=BLAU, alpha=0.3, edgecolor=BLAU))
-    ax.quiver(0, 0, 0, *(1.0 * achse), color=GRAU, linewidth=1.5, arrow_length_ratio=0.1)
-    for p, name, farbe in ((start, "x", TINTE), (ziel, "R x R̃", GRUEN)):
-        ax.plot(*zip([0, 0, 0], p), color=farbe, linewidth=2)
-        ax.scatter(*p, color=farbe, s=40)
-        ax.text(*(p * 1.15), name, color=farbe, fontsize=10, fontweight="bold")
-    ax.text(*(0.8 * e1 + 0.15 * achse), "Ebene B", color=BLAU, fontsize=9)
-    ax.set_xlim(-1, 1), ax.set_ylim(-1, 1), ax.set_zlim(-1, 1), ax.set_axis_off()
-    ax.set_box_aspect((1, 1, 1), zoom=1.45), ax.view_init(elev=24, azim=-50)
-    ax.set_title("Im Raum: Drehung in der Ebene B", fontsize=10.5, color=TINTE, loc="left")
-    ax = fig.add_subplot(1, 3, 3)
-    theta = np.linspace(0, 720, 400)
-    ax.plot(theta, np.cos(np.radians(theta) / 2), color=BLAU, linewidth=2.2, label="Zahl: cos(θ/2)")
-    ax.plot(theta, -np.sin(np.radians(theta) / 2), color=ORANGE, linewidth=2.2, label="Koeffizient von B: −sin(θ/2)")
-    hier = 2 * math.degrees(alpha)
-    ax.plot([hier, hier], [math.cos(alpha), -math.sin(alpha)], "o", color=GRUEN, markersize=7, zorder=5)
-    ax.axvline(360, color=GRAU, linewidth=0.9, linestyle=":")
-    ax.text(366, 0.72, "360°: R = −1,\ndieselbe Drehung", fontsize=9, color=GRAU)
-    ax.set_xticks(range(0, 721, 90)), ax.set_ylim(-1.75, 1.12)
-    _achse(ax, "R = cos(θ/2) − sin(θ/2)·B", "Drehwinkel θ in Grad (Spiegelwinkel: θ/2)", "Koeffizient")
-    ax.legend(fontsize=8.5, loc="lower left", frameon=False)
-    _titel(fig, "Rotoren: Eine Spiegelung ist x → −n x n, zwei Spiegelungen sind eine Drehung x → R x R̃ mit R = n₂n₁")
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
-    plt.show()
-
-
-# ----- Schritt 11 -----
 def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
     von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
@@ -802,7 +729,7 @@ def _kasten(ax, mitte, titel, zeilen, farbe, rand, breite=2.5, hoehe=1.25):
         ax.text(x, y + hoehe / 2 - 0.58 - 0.27 * k, zeile, ha="center", va="center", fontsize=8.8, color=TINTE, zorder=4)
 
 
-# ----- Schritt 4 -----
+# ----- Schritt 3 -----
 WERTE = LinearSegmentedColormap.from_list("werte", ["#f7a57d", "#fde0d1", "#ffffff", "#d6e6f9", "#8dbcf0"])
 
 
