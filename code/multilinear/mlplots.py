@@ -813,13 +813,13 @@ def multilinear_figure(alpha, u, v, raum, matrix):
     plt.show()
 
 
-def pullback_figure(a, v, alpha, x):
+def pullback_figure(a, v, alpha):
     """Links und in der Mitte eine Abbildung A: Der Vektor v geht nach vorn (Av), der Kovektor α zurück (Aᵀα); beide Pfeile
-    kreuzen gleich viele Linien. Rechts ein kleines Netz: Werte vorwärts, der Kovektor dL Schicht für Schicht rückwärts."""
+    kreuzen gleich viele Linien."""
     a, v, alpha = (np.asarray(z, float) for z in (a, v, alpha))
     zurueck, vorn = a.T @ alpha, a @ v
-    fig = plt.figure(figsize=(13.8, 4.5))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.75])
+    fig = plt.figure(figsize=(9.4, 5.2))
+    gs = fig.add_gridspec(1, 2, wspace=0.22)
     grenzen = (-0.5, max(vorn[0], v[0]) + 0.8, -0.5, max(vorn[0], v[0]) + 0.8)
     for k, (vektor, form, namen, farbe) in enumerate([(v, zurueck, ("v", "Aᵀα"), BLAU), (vorn, alpha, ("Av", "α"), BLAU_DUNKEL)]):
         ax = fig.add_subplot(gs[k])
@@ -835,28 +835,6 @@ def pullback_figure(a, v, alpha, x):
         _achse(ax, ("vor der Abbildung" if k == 0 else "nach der Abbildung A") + f": {namen[1]} = ({_zahl(form[0])}, {_zahl(form[1])})",
                f"({namen[1]})({namen[0]}) = {_zahl(form @ vektor)}: {namen[0]} kreuzt {_zahl(form @ vektor)} Linien".replace("(α)", "α"))
         ax.grid(False)
-    ax = fig.add_subplot(gs[2])
-    ax.set_xlim(0, 10), ax.set_ylim(0, 5)
-    netz = bilinear.Network()
-    werte, kovektoren = netz.forward(x), netz.pullback(x)
-    _leer(ax, "Backpropagation: dL wird Schicht für Schicht zurückgezogen")
-    orte = {"x": 1.0, "a": 3.55, "z": 6.1, "y": 8.65}
-    paar = lambda p: f"({de(p[0], '.2f')}, {de(p[1], '.2f')})"
-    for name, ort in orte.items():
-        _feld(ax, (ort - 0.85, 3.05), 1.7, 0.95, BLAU_HELL, BLAU)
-        ax.text(ort, 3.72, name, ha="center", va="center", fontsize=11.5, fontweight="bold", color=BLAU_DUNKEL, zorder=5)
-        ax.text(ort, 3.3, paar(werte[name]), ha="center", va="center", fontsize=9, color=TINTE, zorder=5)
-        _feld(ax, (ort - 0.85, 1.0), 1.7, 0.95, ORANGE_HELL, ORANGE)
-        ax.text(ort, 1.67, f"dL an {name}", ha="center", va="center", fontsize=10, fontweight="bold", color=ORANGE_DUNKEL, zorder=5)
-        ax.text(ort, 1.25, paar(kovektoren[name]), ha="center", va="center", fontsize=9, color=TINTE, zorder=5)
-    for (links, rechts), hin, her in zip([("x", "a"), ("a", "z"), ("z", "y")], ["W₁", "tanh", "W₂"], ["W₁ᵀ", "tanh′", "W₂ᵀ"]):
-        _pfeil(ax, (orte[links] + 0.9, 3.52), (orte[rechts] - 0.9, 3.52), BLAU, 2)
-        _pfeil(ax, (orte[rechts] - 0.9, 1.47), (orte[links] + 0.9, 1.47), ORANGE, 2)
-        mitte = (orte[links] + orte[rechts]) / 2
-        ax.text(mitte, 3.72, hin, ha="center", va="bottom", fontsize=10, color=BLAU_DUNKEL), ax.text(mitte, 1.67, her, ha="center", va="bottom", fontsize=10, color=ORANGE_DUNKEL)
-    _pfeil(ax, (orte["y"], 2.98), (orte["y"], 2.02), GRUEN, 2)
-    ax.text(orte["y"] - 0.12, 2.5, f"L = {de(werte['L'], '.3f')}", ha="right", va="center", fontsize=10, color=GRUEN_DUNKEL, fontweight="bold")
-    ax.text(0.15, 4.45, "vorwärts: Werte", fontsize=9.5, color=BLAU_DUNKEL), ax.text(0.15, 0.4, "rückwärts: der Kovektor dL; am Eingang x ist er der Gradient", fontsize=9.5, color=ORANGE_DUNKEL)
     _titel(fig, "Pullback: Eine Abbildung bringt Vektoren nach vorn und zieht Formen zurück; die Zahl α(Av) = (Aᵀα)(v) bleibt")
     fig.tight_layout(rect=(0, 0.1, 1, 0.94))
     plt.show()
