@@ -8,7 +8,7 @@ multipliziert wird durch Hintereinanderschreiben. Jeder Quotient fügt eine Rela
 mit s = −1 (antikommutativ) oder s = +1 (kommutativ). Ohne Rest sind das die äußere und die symmetrische Algebra, mit
 einer Zahl als Rest die Clifford-Algebra (symmetrische Form) und die Weyl-Algebra (antisymmetrische Form), mit einem
 Vektor als Rest die einhüllende Algebra einer Lie-Algebra. Das Modul sortiert die Faktoren jedes Monoms mit dieser
-Relation aufsteigend (Normalform) und rechnet damit Produkte. Schritte 7 und 11. Keine Daten von außen.
+Relation aufsteigend (Normalform) und rechnet damit Produkte. Schritte 7 und 10. Keine Daten von außen.
 """
 import itertools
 from fractions import Fraction
@@ -263,7 +263,7 @@ def family_frame(u, v):
     return pd.DataFrame(zeilen).T
 
 
-# ----- Schritt 11: der Grad 2 der Algebren mit Form -----
+# ----- Schritt 10: der Grad 2 der Algebren mit Form -----
 def quadratics(alg):
     """Der Teil vom Grad 2, den die Form nicht zu einer Zahl macht: ¼(e_i·e_j − e_j·e_i) mit i < j in der
     Clifford-Algebra (antisymmetrisch), ½(e_i·e_j + e_j·e_i) mit i ≤ j in der Weyl-Algebra (symmetrisch).

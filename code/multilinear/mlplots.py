@@ -1,6 +1,6 @@
 """Notebook multilinear: Abbildungen (ein Produkt in fünf Algebren, Tensorprodukt und Rang, Vektor und Kovektor,
 Zerlegung nach Symmetrie, Linear-, Bilinear- und Multilinearformen, Pullback, Tensoralgebra mit ihren Quotienten, Form und Grad 2, Keilprodukt als
-Fläche, Determinante und Permanente, lineare Abbildungen, Differentialformen, geometrisches Produkt, Raumzeit).
+Fläche, lineare Abbildungen, Differentialformen, geometrisches Produkt, Raumzeit).
 
 Farben: Blau = erste Sorte (u, Vektor, Vorzeichen +, antikommutative Algebren), Orange = zweite Sorte (v, Kovektor,
 Vorzeichen −, kommutative Algebren), Grün = Hervorhebung (Ergebnis, die Form), Grau = Hilfslinien.
@@ -144,7 +144,7 @@ def example_figure(u, v):
     plt.show()
 
 
-# ----- Kästen mit Text, für die Schritte 7 und 12 -----
+# ----- Kästen mit Text, für die Schritte 7 und 10 -----
 def _gemischt(ax, x, y, stuecke, schrift=10.0, ha="center"):
     """Eine Textzeile aus Stücken (Text, fett, Farbe), als Ganzes an x ausgerichtet ('center' oder 'left').
     Die Achse braucht vorher feste Grenzen und eine feste Lage (danach kein tight_layout)."""
@@ -385,7 +385,7 @@ def family_tree_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 11 -----
+# ----- Schritt 10 -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.
@@ -628,7 +628,7 @@ def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0
     plt.show()
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 8 -----
 def product_figure(u, v):
     """Links die beiden Teile des Produkts an den Vektoren: Projektion (Skalarprodukt) und Fläche (Keilprodukt). In der
     Mitte das Produkt uv als Punkt mit den Koordinaten (Zahl, Fläche). Rechts die Multiplikationstafel von Cl(3)."""
@@ -674,7 +674,7 @@ def product_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 10 -----
+# ----- Schritt 9 -----
 def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
     von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
@@ -862,37 +862,3 @@ def pullback_figure(a, v, alpha, x):
     plt.show()
 
 
-# ----- Schritt 8: Determinante und Permanente -----
-def determinant_figure(u, v, w):
-    """Links die sechs Produkte der 3×3-Matrix mit den Zeilen u, v, w: mit Vorzeichen addiert die Determinante, ohne
-    Vorzeichen die Permanente. In der Mitte zwei Teilchen am Strahlteiler, rechts der Rechenaufwand."""
-    m = np.array([u, v, w], dtype=float)
-    terme = exterior.permutation_terms(m)
-    fig = plt.figure(figsize=(13.5, 4.7))
-    gs = fig.add_gridspec(2, 6, width_ratios=[0.75, 0.75, 0.75, 0.12, 1.75, 1.9])
-    for k, (p, vorzeichen, wert) in enumerate(terme):
-        ax = fig.add_subplot(gs[k // 3, k % 3])
-        nummern = np.zeros((3, 3), dtype=int)
-        nummern[range(3), p] = 1 if vorzeichen > 0 else 2
-        _raster(ax, nummern, [[_zahl(c) for c in zeile] for zeile in m], list("uvw") if k % 3 == 0 else [""] * 3, [""] * 3, "",
-                [LEER, "#8dbcf0", "#f7a57d"], schrift=10)
-        ax.text(0.5, -0.05, f"{'+' if vorzeichen > 0 else '−'} {_zahl(wert)}", transform=ax.transAxes, ha="center", va="top", fontsize=12, fontweight="bold",
-                color=BLAU_DUNKEL if vorzeichen > 0 else ORANGE_DUNKEL)
-    ax = fig.add_subplot(gs[:, 4])
-    werte = exterior.beam_splitter()
-    ax.bar(range(3), list(werte.values()), width=0.6, color=[BLAU, GRAU, ORANGE])
-    for i, wert in enumerate(werte.values()):
-        ax.text(i, wert + 0.025, de(abs(wert), ".2g"), ha="center", fontsize=11, fontweight="bold", color=TINTE)
-    ax.set_xticks(range(3), list(werte), fontsize=9), ax.set_ylim(0, 1.15)
-    _achse(ax, "Zwei Teilchen am Strahlteiler 50:50", "", "Wahrscheinlichkeit: je eines an jedem Ausgang")
-    ax = fig.add_subplot(gs[:, 5])
-    n = np.arange(2, 61)
-    ax.semilogy(n, n * 2.0 ** n, color=ORANGE, linewidth=2.4), ax.semilogy(n, n ** 3 / 3, color=BLAU, linewidth=2.4)
-    ax.text(38, 3e15, "Permanente\nn · 2ⁿ (Ryser)", color=ORANGE_DUNKEL, fontsize=10, ha="right", va="center")
-    ax.text(58, 2e6, "Determinante\nn³/3 (Gauß)", color=BLAU_DUNKEL, fontsize=10, ha="right", va="center")
-    ax.set_xlim(0, 61), ax.set_ylim(1, 1e21)
-    _achse(ax, "Rechenschritte für eine n×n-Matrix", "n", "Zahl der Rechenschritte, etwa")
-    summe = lambda mit: _zahl(sum((s if mit else 1) * wert for _, s, wert in terme))
-    _titel(fig, f"Sechs Produkte, je ein Eintrag pro Zeile und Spalte: mit Vorzeichen die Determinante {summe(True)}, ohne die Permanente {summe(False)}")
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
-    plt.show()
