@@ -3,7 +3,7 @@
 Gerechnet wird in der Algebra aus quotients.py mit der Relation v·v = 0. Das Modul liest Flächen und Volumen aus dem
 Keilprodukt ab, prüft, ob ein Bivektor eine einzelne Fläche ist, überträgt eine lineare Abbildung auf Flächen (Matrix
 der Minoren), prüft, welche Produkte mit welchen Abbildungen verträglich sind, und vergleicht Determinante und Permanente.
-Schritte 6 und 9. Keine Daten von außen.
+Schritte 6 und 8. Keine Daten von außen.
 """
 import itertools
 import math
@@ -40,7 +40,7 @@ def minors(vektoren):
     return np.array([np.linalg.det(m[list(zeilen)]) for zeilen in itertools.combinations(range(m.shape[0]), k)])
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 8 -----
 def wedge_frame(u, v, w):
     """Das Keilprodukt an Beispielen, eine Zeile je Aussage: Fläche, Drehsinn, derselbe Bivektor aus anderen Vektoren,
     Volumen, ein Bivektor im ℝ⁴, der keine einzelne Fläche ist, und die Dimensionen je Grad."""

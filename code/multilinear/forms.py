@@ -100,14 +100,14 @@ def text(form, koordinaten):
 # ----- Schritt 5 -----
 def degree_frame():
     """Formen im Raum nach Grad: wie viele Vektoren eine k-Form nimmt, worüber man sie integriert, welcher Multivektor
-    aus Schritt 9 ihr Gegenstück ist, wie viele Basisformen es gibt und was die äußere Ableitung d dort ist."""
+    aus Schritt 8 ihr Gegenstück ist, wie viele Basisformen es gibt und was die äußere Ableitung d dort ist."""
     zeilen = {
         "0-Form": ("Funktion f", "keinen Vektor", "Punkt", "Zahl", "1", "Gradient"),
         "1-Form": ("a dx + b dy + c dz", "1 Vektor", "Kurve", "Vektor", "dx, dy, dz", "Rotation"),
         "2-Form": ("a dx∧dy + b dx∧dz + c dy∧dz", "2 Vektoren", "Fläche", "Bivektor", "dx∧dy, dx∧dz, dy∧dz", "Divergenz"),
         "3-Form": ("f dx∧dy∧dz", "3 Vektoren", "Volumen", "Trivektor", "dx∧dy∧dz", "0 (Grad 4 gibt es nicht)"),
     }
-    spalten = ["allgemeine Gestalt", "nimmt", "Integral über", "Gegenstück (Schritt 9)", "Basisformen", "d wirkt als"]
+    spalten = ["allgemeine Gestalt", "nimmt", "Integral über", "Gegenstück (Schritt 8)", "Basisformen", "d wirkt als"]
     tabelle = pd.DataFrame(zeilen, index=spalten).T
     tabelle.insert(5, "Anzahl C(3, k)", [math.comb(3, k) for k in range(4)])
     tabelle.index.name = "Grad"

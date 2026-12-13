@@ -144,7 +144,7 @@ def example_figure(u, v):
     plt.show()
 
 
-# ----- Kästen mit Text, für die Schritte 7 und 8 -----
+# ----- Kästen mit Text, für die Schritte 7 und 12 -----
 def _gemischt(ax, x, y, stuecke, schrift=10.0, ha="center"):
     """Eine Textzeile aus Stücken (Text, fett, Farbe), als Ganzes an x ausgerichtet ('center' oder 'left').
     Die Achse braucht vorher feste Grenzen und eine feste Lage (danach kein tight_layout)."""
@@ -385,7 +385,7 @@ def family_tree_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 12 -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.
@@ -436,7 +436,7 @@ def overview_figure(moden=2):
     plt.show()
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 8 -----
 def _flaeche(ax, ecken, farbe, alpha=0.55, rand=None):
     ax.add_collection3d(Poly3DCollection([ecken], facecolor=farbe, edgecolor=rand or farbe, alpha=alpha, linewidth=1.2))
 
@@ -628,7 +628,7 @@ def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0
     plt.show()
 
 
-# ----- Schritt 10 -----
+# ----- Schritt 9 -----
 def product_figure(u, v):
     """Links die beiden Teile des Produkts an den Vektoren: Projektion (Skalarprodukt) und Fläche (Keilprodukt). In der
     Mitte das Produkt uv als Punkt mit den Koordinaten (Zahl, Fläche). Rechts die Multiplikationstafel von Cl(3)."""
@@ -674,7 +674,7 @@ def product_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 11 -----
+# ----- Schritt 10 -----
 def rotor_figure(n1, n2, x, x3=(1.0, 0.2, 0.5)):
     """Links zwei Spiegel in der Ebene: Zwei Spiegelungen nacheinander drehen um den doppelten Winkel. In der Mitte
     dieselbe Drehung im Raum. Rechts die beiden Zahlen des Rotors über dem Drehwinkel."""
@@ -747,7 +747,7 @@ def rotor_figure(n1, n2, x, x3=(1.0, 0.2, 0.5)):
     plt.show()
 
 
-# ----- Schritt 12 -----
+# ----- Schritt 11 -----
 def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
     von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
@@ -935,7 +935,7 @@ def pullback_figure(a, v, alpha, x):
     plt.show()
 
 
-# ----- Schritt 9: Determinante und Permanente -----
+# ----- Schritt 8: Determinante und Permanente -----
 def determinant_figure(u, v, w):
     """Links die sechs Produkte der 3×3-Matrix mit den Zeilen u, v, w: mit Vorzeichen addiert die Determinante, ohne
     Vorzeichen die Permanente. In der Mitte zwei Teilchen am Strahlteiler, rechts der Rechenaufwand."""
