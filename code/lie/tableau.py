@@ -4,7 +4,7 @@ Ein Stabilizer-Zustand auf n Qubits ist durch n Paulis festgelegt, die ihn unver
 (Aaronson und Gottesman, 2004) speichert diese n Erzeuger und n Hilfszeilen (Destabilizer) als Bits: je Zeile wo
 ein X steht, wo ein Z steht, und ein Vorzeichen. Die Gatter H, S und CNOT ändern nur Spalten; eine Messung ist eine
 Zeilenrechnung. Dieses Modul enthält das Tableau, einen Zustandsvektor zum Nachprüfen an kleinen Schaltkreisen und
-den Lauf eines Stabilizer-Codes aus dem Notebook algebra. Schritt 11. Keine Daten von außen.
+den Lauf eines Stabilizer-Codes (Modul stabilizer). Schritt 11. Keine Daten von außen.
 """
 import time
 
@@ -246,9 +246,9 @@ def timing(groessen, vektor_bis=18, seed=6):
 
 # ----- Ein Stabilizer-Code im Tableau -----
 def code_run(code, seed=0):
-    """Lässt einen Code aus dem Notebook algebra laufen: Aus |0…0⟩ wird durch Messen der Erzeuger ein Code-Zustand,
+    """Lässt einen Code aus dem Modul stabilizer laufen: Aus |0…0⟩ wird durch Messen der Erzeuger ein Code-Zustand,
     dann wird jeder einfache Fehler eingespielt und das Syndrom gemessen. Verglichen wird mit dem Syndrom, das
-    algebra allein aus den Bitvektoren rechnet."""
+    das Modul stabilizer allein aus den Bitvektoren rechnet."""
     t = Tableau(code.n, seed)
     erst = [t.measure(g) for g in code.texte]
     zufall = sum(z for _, z in erst)
@@ -265,6 +265,6 @@ def code_run(code, seed=0):
     return pd.Series({
         "Erzeuger gemessen": f"{len(code.texte)}, davon {zufall} mit zufälligem Ergebnis",
         "zweite Messung derselben Erzeuger": "fest und gleich" if stabil else "abweichend",
-        "einfache Fehler mit demselben Syndrom wie in algebra": f"{gleich} von {len(texte)}",
+        "einfache Fehler mit demselben Syndrom wie aus den Bitvektoren": f"{gleich} von {len(texte)}",
         f"Messung von {'Z' * code.n}": ("fest" if not logisch[1] else "zufällig") + f", Wert {1 - 2 * logisch[0]:+d}",
     }, name=code.name)

@@ -1,9 +1,10 @@
 """Notebook algebra: Symmetrie von Molekülen (Punktgruppe) und Kristallen (Raumgruppe).
 
-Die Geometrien entstehen aus Bindungslängen und Winkeln der Lehrbücher. PySCF erkennt die Punktgruppe und rechnet
-Hartree-Fock; dieses Modul sucht dazu alle Symmetrieoperationen als 3×3-Matrizen, baut daraus die Gruppe als Tafel
-(Modul groups), ordnet jedes Energieniveau einer irreduziblen Darstellung zu (Modul characters) und zählt beim
-Kristall die Operationen der Raumgruppe, die PySCF findet. Schritt 8 des Notebooks. Keine Daten von außen.
+Die Geometrien der Moleküle entstehen aus Bindungslängen und Winkeln der Lehrbücher. PySCF erkennt die Punktgruppe
+und rechnet Hartree-Fock; dieses Modul sucht dazu alle Symmetrieoperationen als 3×3-Matrizen, baut daraus die Gruppe
+als Tafel (Modul groups), ordnet jedes Energieniveau einer irreduziblen Darstellung zu (Modul characters), sucht bei
+ebenen Molekülen die π-Orbitale und zählt beim Kristall von Benzol die Operationen der Raumgruppe, die PySCF findet.
+Schritt 8 des Notebooks. Die Atomlagen im Kristall sind Messwerte aus der Literatur (Quelle bei den Konstanten).
 """
 import itertools
 
@@ -248,17 +249,121 @@ def orbital_frame(mol, rechnung, g, ops):
     return pd.DataFrame(zeilen, index=pd.Index(range(1, len(zeilen) + 1), name="Niveau"))
 
 
-def orbital_check(mol, rechnung, g, ops):
-    """Vorhersage gegen Rechnung in einem Satz: Die Basisfunktionen zerfallen in irreduzible Darstellungen; je
-    Vorkommen ein Niveau, so oft entartet wie die Dimension."""
+def _komma(x, stellen=2):
+    return f"{x:.{stellen}f}".replace(".", ",").replace("-", "−")
+
+
+def fock_text(mol, rechnung, g, ops):
+    """Vorhersage gegen Rechnung. Hartree-Fock liefert die Fock-Matrix; ihre Eigenwerte sind die Orbitalenergien.
+    Sie vertauscht mit jeder Symmetrieoperation, also kommt nach Schritt 7 jede Energie so oft vor, wie die
+    irreduzible Darstellung ihres Orbitals groß ist. Die Vorhersage folgt allein aus der Gruppe: Die Basisfunktionen
+    zerfallen in irreduzible Darstellungen, je Vorkommen ein Niveau."""
     d, f = ao_matrices(mol, ops), rechnung.get_fock()
     vielfach, tafel = _zerlege(g, [np.trace(m) for m in d])
-    vorhersage = sorted(int(round(z[0].real)) for z, m in zip(tafel, vielfach) for _ in range(m))
-    rechnung_ = sorted(len(n) for n in levels(rechnung.mo_energy))
+    groessen = [int(round(z[0].real)) for z in tafel]
+    wort = {1: "einfach", 2: "doppelt", 3: "dreifach"}
+
+    def zaehle(liste):
+        return ", ".join(f"{liste.count(k)} {wort.get(k, f'{k}-fach')}" for k in sorted(set(liste)))
+    vorhersage = [k for k, m in zip(groessen, vielfach) for _ in range(m)]
+    berechnet = [len(n) for n in levels(rechnung.mo_energy)]
     treu = max(float(np.abs(m.T @ f @ m - f).max()) for m in d)
-    return (f"Der Fock-Operator vertauscht mit allen {len(ops)} Operationen (größte Abweichung {treu:.0e} Hartree). "
-            f"Die {mol.nao} Basisfunktionen zerfallen in {_summe(vielfach)}. Vorhergesagte Entartungen: "
-            f"{', '.join(map(str, vorhersage))}; berechnet: {', '.join(map(str, rechnung_))}.")
+    return (f"Hartree-Fock: {mol.nelectron} Elektronen in {mol.nelectron // 2} Orbitalen, gebaut aus {mol.nao} Basisfunktionen. "
+            f"Die Fock-Matrix vertauscht mit allen {len(ops)} Operationen (Abweichung "
+            + ("unter 10⁻¹⁰" if treu < 1e-10 else f"{treu:.0e}") + " Hartree). Die irreduziblen Darstellungen der Gruppe haben "
+            f"die Dimensionen {', '.join(map(str, sorted(set(groessen))))}. Vorhergesagte Niveaus: {zaehle(vorhersage)}; "
+            f"berechnet: {zaehle(berechnet)}.")
+
+
+# ----- π-Orbitale eines ebenen Moleküls -----
+def plane_normal(mol, tol=1e-4):
+    """Einheitsvektor senkrecht zur Molekülebene; None, wenn die Atome nicht in einer Ebene liegen."""
+    x = mol.atom_coords() - mol.atom_coords().mean(axis=0)
+    _, werte, vt = np.linalg.svd(x)
+    if werte[-1] > tol:
+        return None
+    n = vt[-1]
+    return n * np.sign(n[np.argmax(np.abs(n) > 1e-6)])
+
+
+def _senkrecht(mol, n):
+    """Je Atom die p-Funktion senkrecht zur Ebene als Kombination der Basisfunktionen: Matrix Basisfunktionen × Atome
+    (Spalten von Atomen ohne p-Funktion sind null)."""
+    achse = {"x": 0, "y": 1, "z": 2}
+    t = np.zeros((mol.nao, mol.natm))
+    for i, (a, _, schale, komp) in enumerate(mol.ao_labels(fmt=False)):
+        if schale[-1] == "p":
+            t[i, a] += n[achse[komp]]
+    return t
+
+
+def pi_orbitals(mol, rechnung):
+    """Die Orbitale eines ebenen Moleküls, die bei der Spiegelung an der Molekülebene das Vorzeichen wechseln
+    (π-Orbitale). None, wenn das Molekül nicht eben ist. Sonst ein Dict: Energien in eV, Besetzung, Koeffizient je
+    Atom (Anteil der p-Funktion senkrecht zur Ebene) und die Niveaus als Listen von Nummern. Orbitale gleicher
+    Energie stehen in fester Reihenfolge und mit festem Vorzeichen, damit jeder Lauf dasselbe Bild gibt."""
+    n = plane_normal(mol)
+    if n is None:
+        return None
+    spiegel = ao_matrices(mol, [np.eye(3) - 2 * np.outer(n, n)])[0]
+    c, s = np.asarray(rechnung.mo_coeff), rechnung.get_ovlp()
+    wechsel = np.einsum("ij,ij->j", c, s @ spiegel @ c)                # +1: bleibt gleich (σ), −1: wechselt (π)
+    welche = [j for j in range(c.shape[1]) if wechsel[j] < -0.5]
+    koeff = (_senkrecht(mol, n).T @ c[:, welche]).T
+    energie = np.asarray(rechnung.mo_energy)[welche]
+    niveaus = levels(energie) if welche else []
+    for niveau in niveaus:
+        ordnung = sorted(niveau, key=lambda j: tuple(np.round(-np.abs(koeff[j]), 3)))
+        koeff[niveau] = koeff[ordnung].copy()
+    for zeile in koeff:
+        gross = int(np.argmax(np.abs(zeile) > np.abs(zeile).max() - 1e-6))
+        if zeile[gross] < 0:
+            zeile *= -1
+    return {"Energie": energie * HARTREE_EV, "besetzt": np.asarray(rechnung.mo_occ)[welche] > 0, "Koeffizient": koeff,
+            "Niveaus": niveaus, "Normale": n}
+
+
+def ring_energies(mol, rechnung):
+    """Für einen Ring gleicher Atome (Benzol): Jede Drehung um ein Atom weiter lässt die Fock-Matrix gleich, ihr Teil
+    auf den p-Funktionen senkrecht zur Ebene ist deshalb zirkulant (jede Zeile ist die vorige, um einen Platz
+    verschoben). Eine zirkulante Matrix wird von der Fourier-Matrix diagonalisiert: Die Energien sind die
+    Fourier-Transformation einer Zeile, geteilt durch die der Überlappung. Gibt die Energien in Hartree in der
+    Reihenfolge k = 0, 1, …, oder None, wenn es keinen solchen Ring gibt."""
+    n = plane_normal(mol)
+    if n is None:
+        return None
+    t = _senkrecht(mol, n)
+    atome = [a for a in range(mol.natm) if np.abs(t[:, a]).max() > 0]
+    if len(atome) < 3:
+        return None
+    x = mol.atom_coords() - mol.atom_coords().mean(axis=0)
+    u = x[atome[0]] / np.linalg.norm(x[atome[0]])
+    winkel = [np.arctan2(x[a] @ np.cross(n, u), x[a] @ u) % (2 * np.pi) for a in atome]
+    t = t[:, [atome[i] for i in np.argsort(np.round(winkel, 6))]]
+    f, s = t.T @ rechnung.get_fock() @ t, t.T @ rechnung.get_ovlp() @ t
+    for m in (f, s):
+        if not np.allclose(m, [np.roll(m[0], k) for k in range(len(atome))], atol=1e-8):
+            return None
+    return np.fft.fft(f[0]).real / np.fft.fft(s[0]).real
+
+
+def pi_text(mol, rechnung):
+    """Die π-Orbitale in einem Satz, für einen Ring dazu die Gegenprobe über die Fourier-Transformation."""
+    pi = pi_orbitals(mol, rechnung)
+    if pi is None:
+        return "Das Molekül ist nicht eben: Es gibt keine Molekülebene und keine π-Orbitale; das Bild zeigt alle Niveaus."
+    if not pi["Niveaus"]:
+        return "Kein Orbital wechselt bei der Spiegelung an der Molekülebene das Vorzeichen."
+    teile = ", ".join(f"{_komma(float(np.mean(pi['Energie'][n])))} eV ({len(n)})" for n in pi["Niveaus"])
+    zahl = len(pi["Energie"])
+    text = (f"{zahl} Orbital{'e wechseln' if zahl > 1 else ' wechselt'} bei der Spiegelung an der Molekülebene das Vorzeichen "
+            f"(π-Orbitale), Energie und Zahl je Niveau: {teile}; besetzt: {int(pi['besetzt'].sum())}.")
+    ring = ring_energies(mol, rechnung)
+    if ring is not None:
+        abstand = float(np.abs(np.sort(ring) - np.sort(pi["Energie"] / HARTREE_EV)).max())
+        text += (" Ihr Teil der Fock-Matrix ist zirkulant: Die Fourier-Transformation einer Zeile gibt dieselben Energien "
+                 f"(Abweichung {'unter 10⁻⁵' if abstand < 1e-5 else f'{abstand:.0e}'} Hartree).")
+    return text
 
 
 # ----- Schwingungen -----
@@ -314,20 +419,30 @@ def survey(namen):
 
 
 # ----- Kristall: Raumgruppe -----
-def cubic_cell(gitter):
-    """Die acht Atome von Diamant im Würfel der Kantenlänge gitter und zu jedem sein Teilgitter (0 oder 1)."""
-    fcc = np.array([[0, 0, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.5, 0.5, 0]])
-    return gitter * np.vstack([fcc, fcc + 0.25]), np.repeat([0, 1], 4)
+# Festes Benzol bei 150 K: Nayak, Sathishkumar & Guru Row, CrystEngComm 12 (2010) 3112; Crystallography Open
+# Database, Eintrag 7238223. Raumgruppe Pbca, alle Winkel 90°, vier Moleküle in der Zelle.
+BENZOL_KANTEN = (6.914, 7.476, 9.563)                 # a, b, c in Å
+BENZOL_HALB = [("C", (0.1297, 0.5762, 0.40803)), ("H", (0.2172, 0.6275, 0.3460)), ("C", (0.1235, 0.6328, 0.54518)),
+               ("H", (0.2068, 0.7225, 0.5756)), ("C", (0.0057, 0.4432, 0.36289)), ("H", (0.0095, 0.4051, 0.2704))]
+BENZOL_MITTE = (0.0, 0.5, 0.5)                        # das Molekül sitzt auf diesem Inversionszentrum (Bruchteile der Kanten)
+PBCA = [((1, 1, 1), (0, 0, 0)), ((-1, -1, 1), (0.5, 0, 0.5)), ((1, -1, -1), (0.5, 0.5, 0)), ((-1, 1, -1), (0, 0.5, 0.5))]
+JE_MOLEKUEL = 12                                      # Atome je Molekül in der Liste von benzene_crystal
 
 
-def cube_atoms(gitter):
-    """Alle Atome im Würfel einschließlich seiner Ecken und Flächen (18 Stück, so zeichnet man Diamant) und ihr Teilgitter."""
-    atome, teil = cubic_cell(gitter)
-    alle = np.vstack([atome + gitter * np.array(n) for n in itertools.product(range(2), repeat=3)])
-    teil = np.tile(teil, 8)
-    drin = (alle <= gitter + 1e-6).all(axis=1)
-    alle, wo = np.unique(np.round(alle[drin], 6), axis=0, return_index=True)
-    return alle, teil[drin][wo]
+def benzene_crystal():
+    """Die 48 Atome einer Zelle von festem Benzol und ihre Gittervektoren in Å. Gemessen ist ein halbes Molekül
+    (BENZOL_HALB); die andere Hälfte entsteht durch die Inversion, die drei weiteren Moleküle durch die drei
+    Schraubenachsen der Raumgruppe (PBCA: Vorzeichen von x, y, z und Verschiebung). Der Ursprung liegt in der Mitte
+    von Molekül 1; die Atome stehen Molekül für Molekül, je zwölf."""
+    kanten, mitte = np.array(BENZOL_KANTEN), np.array(BENZOL_MITTE)
+    halb = np.array([x for _, x in BENZOL_HALB]) - mitte
+    symbole = [s for s, _ in BENZOL_HALB] * 2
+    eins = np.vstack([halb, -halb])
+    atome = []
+    for vorzeichen, schub in PBCA:
+        zentrum = np.round((np.array(vorzeichen) * mitte + np.array(schub) - mitte) % 1.0, 9) % 1.0
+        atome += [(s, tuple(float(w) for w in x * kanten)) for s, x in zip(symbole, eins * np.array(vorzeichen) + zentrum)]
+    return atome, np.diag(kanten)
 
 
 def space_group(zelle):
@@ -344,41 +459,10 @@ def space_group(zelle):
     return groups.Group(table, [f"g{i}" for i in range(len(paare))], "Raumgruppe modulo Gitter"), paare
 
 
-def crystal_facts(zelle, molekuelgruppe=None):
-    """Was das Abzählen über die Raumgruppe sagt: Operationen, Punktgruppe als Bild von (R | t) -> R, Anteil mit
-    Verschiebung, Lagesymmetrie eines Atoms und der Bahnensatz für die Atome der Zelle."""
-    g, paare = space_group(zelle)
-    eins = tuple(np.eye(3, dtype=int).flatten())
-    drehungen = sorted({tuple(r.flatten()) for r, _ in paare}, key=lambda d: (d != eins, d))
-    nummer = {d: i for i, d in enumerate(drehungen)}
-    matrizen = [np.array(d).reshape(3, 3) for d in drehungen]
-    punkt = groups.Group([[nummer[tuple((a @ b).flatten())] for b in matrizen] for a in matrizen],
-                         [f"R{i}" for i in range(len(matrizen))], "Punktgruppe")
-    phi = [nummer[tuple(r.flatten())] for r, _ in paare]
-    lage = [i for i, (_, t) in enumerate(paare) if np.abs(t).max() < 1e-8]            # lässt das Atom im Ursprung fest
-    lagegruppe = _teilgruppe(g, lage)
-    werte = {"Operationen (R | t), modulo Gitter": g.order,
-             "Kristallklasse (PySCF)": zelle.lattice_symmetry.spacegroup.groupname["point_group_symbol"],
-             "verschiedene R (Punktgruppe)": f"{punkt.order}, isomorph zu {abstract_name(punkt)}",
-             "(R | t) → R erhält Produkte": "ja" if groups.is_homomorphism(g, punkt, phi) else "nein",
-             "Operationen mit Verschiebung t ≠ 0": g.order - len(lage),
-             "lassen das Atom im Ursprung fest": f"{len(lage)}, isomorph zu {abstract_name(lagegruppe)}",
-             "Bahn × Stabilisator": f"{zelle.natm} Atome × {len(lage)} = {zelle.natm * len(lage)}"}
-    if molekuelgruppe is not None:
-        werte[f"Lagesymmetrie isomorph zu {molekuelgruppe.name} des Moleküls"] = \
-            "ja" if groups.isomorphism(lagegruppe, molekuelgruppe) is not None else "nein"
-    return pd.Series(werte, name="Diamant")
-
-
-def _teilgruppe(g, elemente):
-    wo = {x: i for i, x in enumerate(elemente)}
-    return groups.Group([[wo[int(g.table[a, b])] for b in elemente] for a in elemente], [g.names[x] for x in elemente], "Lage")
-
-
-
 def cartesian_operations(zelle):
-    """Jede Operation der Raumgruppe in kartesischen Koordinaten (Å), x -> R x + t, mit ihrer Art und ihrem
-    Schraub- oder Gleitanteil: dem Teil der Verschiebung, der sich durch keine Wahl des Ursprungs beseitigen lässt
+    """Jede Operation der Raumgruppe in kartesischen Koordinaten (Å), x -> R x + t, mit ihrer Art, ihrer Richtung
+    (Drehachse oder Normale der Spiegelebene als Kante a, b, c, wenn sie längs einer Kante liegt) und ihrem Schraub-
+    oder Gleitanteil: dem Teil der Verschiebung, der sich durch keine Wahl des Ursprungs beseitigen lässt
     (Verschiebung längs der Drehachse oder in der Spiegelebene; Verschiebungen um Gittervektoren zählen nicht)."""
     gitter = np.asarray(zelle.lattice_vectors()).T * BOHR                 # Spalten = Gittervektoren in Å
     zurueck = np.linalg.inv(gitter)
@@ -389,8 +473,97 @@ def cartesian_operations(zelle):
         k = rotation_order(dreh)
         fest = sum(np.linalg.matrix_power(dreh, j) for j in range(k)) / k        # Projektor auf das, was R festlässt
         anteil = min(np.linalg.norm(fest @ gitter @ (t + np.array(n))) for n in itertools.product(range(-2, 3), repeat=3))
-        liste.append({"R": dreh, "t": gitter @ t, "Art": kind(dreh), "fest": bool(np.abs(t).max() < 1e-8), "Anteil": float(anteil)})
+        art, richtung = kind(dreh), ""
+        if art in ("C₂", "σ"):                                              # Eigenvektor zu +1 (Achse) oder −1 (Normale)
+            werte, vektoren = np.linalg.eigh((dreh + dreh.T) / 2)
+            v = vektoren[:, int(np.argmin(np.abs(werte - (1 if art == "C₂" else -1))))]
+            kante = [i for i in range(3) if abs(abs(v @ gitter[:, i]) / np.linalg.norm(gitter[:, i]) - 1) < 1e-6]
+            richtung = "abc"[kante[0]] if kante else ""
+        liste.append({"R": dreh, "t": gitter @ t, "Art": art, "Richtung": richtung, "fest": bool(np.abs(t).max() < 1e-8),
+                      "Anteil": float(anteil)})
     return liste
+
+
+def operation_names(zelle):
+    """Ein Name je Operation der Raumgruppe: E, i, Drehung oder Schraube (mit Verschiebung längs der Achse),
+    Spiegelung oder Gleitspiegelung (mit Verschiebung in der Ebene), dazu die Kante, längs der die Achse liegt oder
+    auf der die Ebene senkrecht steht."""
+    namen = []
+    for o in cartesian_operations(zelle):
+        echt = o["Anteil"] > 1e-6
+        if o["Art"] in ("E", "i"):
+            namen.append(o["Art"])
+        elif o["Art"] == "σ":
+            namen.append(("Gleitspiegelung" if echt else "Spiegelung") + (f" ⊥ {o['Richtung']}" if o["Richtung"] else ""))
+        elif o["Art"][0] == "C":
+            namen.append(("Schraube " if echt else "Drehung ") + o["Art"] + (f" ∥ {o['Richtung']}" if o["Richtung"] else ""))
+        else:
+            namen.append(o["Art"])
+    return namen
+
+
+def molecule_centers(zelle, je=JE_MOLEKUEL):
+    """Die Mittelpunkte der Moleküle der Zelle in Å (die Atome stehen Molekül für Molekül, je `je` Stück)."""
+    return (zelle.atom_coords() * BOHR).reshape(-1, je, 3).mean(axis=1)
+
+
+def molecule_action(zelle, je=JE_MOLEKUEL):
+    """Wohin jede Operation der Raumgruppe jedes Molekül legt: Liste von Permutationen der Moleküle (eine je
+    Operation, in der Reihenfolge von space_group). Verglichen werden die Mittelpunkte modulo Gittervektoren."""
+    gitter = np.asarray(zelle.lattice_vectors()).T * BOHR
+    bruch = molecule_centers(zelle, je) @ np.linalg.inv(gitter).T
+    _, paare = space_group(zelle)
+    wirkung = []
+    for r, t in paare:
+        bild = bruch @ r.T + t
+        abstand = np.abs((bild[:, None] - bruch[None] + 0.5) % 1.0 - 0.5).max(axis=2)
+        assert (abstand.min(axis=1) < 1e-4).all(), "Operation legt ein Molekül nicht auf ein Molekül"
+        wirkung.append(tuple(int(j) for j in abstand.argmin(axis=1)))
+    return wirkung
+
+
+def surroundings(zelle, grenze, je=JE_MOLEKUEL):
+    """Die Nachbarn von Molekül 1: alle Moleküle (auch in den Nachbarzellen), deren Mittelpunkt näher als grenze (Å)
+    an seinem liegt. Liste von Dicts mit der Nummer des Moleküls in der Zelle, dem Mittelpunkt und den Atomen (Å)."""
+    gitter = np.asarray(zelle.lattice_vectors()) * BOHR                   # Zeilen = Gittervektoren
+    atome = (zelle.atom_coords() * BOHR).reshape(-1, je, 3)
+    mitten = atome.mean(axis=1)
+    nachbarn = []
+    for k, n in itertools.product(range(len(atome)), itertools.product(range(-2, 3), repeat=3)):
+        schub = np.array(n) @ gitter
+        abstand = float(np.linalg.norm(mitten[k] + schub - mitten[0]))
+        if 1e-6 < abstand < grenze:
+            nachbarn.append({"Molekül": k, "Mitte": mitten[k] + schub - mitten[0], "Atome": atome[k] + schub - mitten[0],
+                             "Abstand": abstand})
+    return sorted(nachbarn, key=lambda d: (round(d["Abstand"], 3), d["Molekül"], tuple(np.round(d["Mitte"], 3))))
+
+
+def crystal_text(zelle, je=JE_MOLEKUEL):
+    """Was das Abzählen über die Raumgruppe sagt: Operationen, ihre Drehanteile als Gruppe, die Operationen, die ein
+    Molekül an seinem Platz lassen (Lagesymmetrie), der Bahnensatz für die Moleküle der Zelle und der Vergleich mit
+    dem freien Molekül."""
+    g, paare = space_group(zelle)
+    ops, wirkung = cartesian_operations(zelle), molecule_action(zelle, je)
+    eins = tuple(np.eye(3, dtype=int).flatten())
+    drehungen = sorted({tuple(r.flatten()) for r, _ in paare}, key=lambda d: (d != eins, d))
+    nummer = {d: i for i, d in enumerate(drehungen)}
+    matrizen = [np.array(d).reshape(3, 3) for d in drehungen]
+    punkt = groups.Group([[nummer[tuple((a @ b).flatten())] for b in matrizen] for a in matrizen],
+                         [f"R{i}" for i in range(len(matrizen))], "Punktgruppe")
+    bleibt = [o for o, w in zip(ops, wirkung) if w[0] == 0]                # lassen Molekül 1 an seinem Platz
+    bahn = len({w[0] for w in wirkung})
+    echte = [o for o in ops if o["Anteil"] > 1e-6]
+    frei = len(operations(*zip(*[(s, x) for s, x in geometry("C6H6")])))
+    ort = zelle.atom_coords() * BOHR
+    abstand = [np.linalg.norm(ort[i] - ort[j]) for i, j in ((0, 2), (0, 4), (2, 10))]      # die drei verschiedenen C–C-Bindungen
+    return (f"PySCF findet {g.order} Operationen (R | t) modulo Gitter, Kristallklasse "
+            f"{zelle.lattice_symmetry.spacegroup.groupname['point_group_symbol']}; ihre Drehanteile R bilden eine Gruppe mit "
+            f"{punkt.order} Elementen, isomorph zu {abstract_name(punkt)}. Die Zelle enthält {zelle.natm // je} Moleküle. "
+            f"{len(bleibt)} Operationen lassen Molekül 1 an seinem Platz ({_arten(bleibt)}): Bahn × Stabilisator = "
+            f"{bahn} × {len(bleibt)} = {bahn * len(bleibt)}. Das freie Molekül hat {frei} Operationen, im Kristall bleiben "
+            f"{len(bleibt)}. Die übrigen {len(ops) - len(bleibt)} gibt es nur mit Verschiebung: {_arten(echte)} "
+            f"(Schraubenachsen und Gleitspiegelungen). Gemessene C–C-Abstände: "
+            f"{', '.join(_komma(float(a), 3) for a in sorted(abstand))} Å.")
 
 
 def _arten(operationen):
@@ -398,66 +571,3 @@ def _arten(operationen):
     for o in sorted(operationen, key=lambda o: _rang(o["R"])):
         zahl[o["Art"]] = zahl.get(o["Art"], 0) + 1
     return ", ".join(art if n == 1 else f"{n} {art}" for art, n in zahl.items())
-
-
-def crystal_frame(zelle):
-    """Die Operationen der Raumgruppe in zwei Hälften: die das Atom im Ursprung festlassen und die es auf das andere
-    Teilgitter legen; je Hälfte die Arten und wie viele es nur als Schraube oder Gleitspiegelung gibt."""
-    ops = cartesian_operations(zelle)
-    zeilen = {}
-    for name, teil in (("lassen das Atom im Ursprung fest", [o for o in ops if o["fest"]]),
-                       ("legen es auf das andere Teilgitter", [o for o in ops if not o["fest"]])):
-        echte = [o for o in teil if o["Anteil"] > 1e-6]
-        zeilen[name] = {"Operationen": len(teil), "Drehanteil R": _arten(teil),
-                        "nur als Schraube oder Gleitspiegelung": _arten(echte) or "keine"}
-    return pd.DataFrame(zeilen).T
-
-
-def largest_site(zelle, teilung=8):
-    """Sucht den Punkt der Zelle, den die meisten Operationen festlassen (Raster aus Achteln der Gittervektoren).
-    Gibt die größte Zahl und alle Zahlen zurück, die vorkommen."""
-    _, paare = space_group(zelle)
-    zahlen = set()
-    for n in itertools.product(range(teilung), repeat=3):
-        x = np.array(n) / teilung
-        zahlen.add(sum(np.abs((r @ x + t - x + 0.5) % 1.0 - 0.5).max() < 1e-8 for r, t in paare))
-    return max(zahlen), sorted(zahlen)
-
-
-def site_text(zelle):
-    groesste, alle = largest_site(zelle)
-    _, paare = space_group(zelle)
-    return (f"Kein Punkt der Zelle bleibt unter allen {len(paare)} Operationen liegen: Der beste wird von {groesste} festgehalten "
-            f"(vorkommende Zahlen: {', '.join(map(str, alle))}). Schraubenachse im Bild: {screw_text(zelle)}")
-
-
-def screw_path(zelle, gitter):
-    """Eine Vierteldrehung um die z-Achse, die es nur zusammen mit einer Verschiebung gibt (Schraubenachse): die
-    Achse und fünf Atome im Würfel der Kantenlänge gitter, die sie nacheinander aufeinander legt."""
-    atome, _ = cube_atoms(gitter)
-    fcc = gitter / 2 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]])
-    for o in cartesian_operations(zelle):
-        if o["Art"] != "C₄" or o["Anteil"] < 1e-6 or abs(abs(o["R"][2, 2]) - 1) > 1e-6:
-            continue
-        for n in itertools.product(range(-2, 3), repeat=3):
-            t = o["t"] + np.array(n) @ fcc
-            for start in atome:
-                weg = [start]
-                for _ in range(4):
-                    weg.append(o["R"] @ weg[-1] + t)
-                weg = np.array(weg)
-                if (weg > -1e-6).all() and (weg < gitter + 1e-6).all() and np.allclose(np.diff(weg[:, 2]), gitter / 4):
-                    achse = np.linalg.lstsq(np.eye(2) - o["R"][:2, :2], t[:2], rcond=None)[0]
-                    return {"Weg": weg, "Achse": achse, "Hub": float(t[2]), "Winkel": float(np.degrees(np.arctan2(o["R"][1, 0], o["R"][0, 0])))}
-    return None
-
-
-def screw_text(zelle, gitter=None):
-    gitter = gitter or float(np.linalg.norm(zelle.lattice_vectors()[0]) * BOHR * np.sqrt(2))
-    s = screw_path(zelle, gitter)
-    if s is None:
-        return "keine gefunden."
-    def komma(x):
-        return f"{x / gitter:.2f}".replace(".", ",")
-    return (f"Vierteldrehung um die Achse durch ({komma(s['Achse'][0])} a, {komma(s['Achse'][1])} a), jedes Mal "
-            f"{komma(s['Hub'])} a höher; nach vier Schritten liegt das Atom eine Würfelkante über dem Start.")

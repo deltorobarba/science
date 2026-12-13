@@ -1,62 +1,19 @@
-"""Notebook algebra: die Pauli-Gruppe und Stabilizer-Codes der Quantenfehlerkorrektur.
+"""Notebook lie: Stabilizer-Codes der Quantenfehlerkorrektur als Bitvektoren.
 
-Die Pauli-Matrizen erzeugen mit den Vorfaktoren ±1 und ±i eine Gruppe mit 16 Elementen. Lässt man die Vorfaktoren
-weg, bleibt für n Qubits ein Vektor aus 2n Bits (wo steht ein X, wo ein Z), und ob zwei Paulis vertauschen, ist eine
-Rechnung über dem Körper GF(2). Ein Stabilizer-Code ist eine Untergruppe von Paulis, die alle miteinander
-vertauschen. Dieses Modul baut die Gruppe als Tafel, rechnet Syndrome und zählt Nebenklassen und Abstand durch
-Ausprobieren aller Paulis. Schritt 11 des Notebooks. Keine Daten von außen.
+Ein Pauli auf n Qubits ist bis auf Vorfaktoren ein Vektor aus 2n Bits (wo steht ein X, wo ein Z), und ob zwei Paulis
+vertauschen, ist eine Rechnung über dem Körper GF(2). Ein Stabilizer-Code ist eine Untergruppe von Paulis, die alle
+miteinander vertauschen. Dieses Modul rechnet Syndrome und zählt Nebenklassen und Abstand durch Ausprobieren aller
+Paulis. Schritt 11 des Notebooks (Lauf des Steane-Codes im Tableau). Keine Daten von außen.
 """
 import itertools
 
 import numpy as np
 import pandas as pd
 
-import groups
 
 PAULI = {"I": np.eye(2, dtype=complex), "X": np.array([[0, 1], [1, 0]], dtype=complex),
          "Y": np.array([[0, -1j], [1j, 0]]), "Z": np.array([[1, 0], [0, -1]], dtype=complex)}
 BUCHSTABE = {(0, 0): "I", (1, 0): "X", (1, 1): "Y", (0, 1): "Z"}
-
-
-# ----- Die Pauli-Gruppe eines Qubits als Tafel -----
-def pauli_group():
-    """Die 16 Matrizen (±1, ±i) mal (I, X, Y, Z) als Gruppe; die Tafel entsteht aus Matrizenprodukten."""
-    faktoren = {"": 1, "-": -1, "i": 1j, "-i": -1j}
-    namen = [f + p for p in "IXYZ" for f in faktoren]
-    matrizen = [faktoren[f] * PAULI[p] for p in "IXYZ" for f in faktoren]
-
-    def nummer(m):
-        return next(i for i, kandidat in enumerate(matrizen) if np.allclose(m, kandidat))
-    table = [[nummer(a @ b) for b in matrizen] for a in matrizen]
-    return groups.Group(table, namen, "P₁")
-
-
-def subgroup(g, erzeuger, name):
-    """Die von den genannten Elementen erzeugte Untergruppe als eigene Gruppe."""
-    elemente = sorted(g.generate([g.names.index(e) for e in erzeuger]))
-    wo = {x: i for i, x in enumerate(elemente)}
-    table = [[wo[int(g.table[a, b])] for b in elemente] for a in elemente]
-    return groups.Group(table, [g.names[x] for x in elemente], name)
-
-
-def pauli_facts():
-    """Was die Tafel über die Pauli-Gruppe sagt: Größe, Zentrum, Faktorgruppe, und welche Gruppen der Ordnung 8 in
-    ihr stecken."""
-    p = pauli_group()
-    z2 = groups.cyclic(2)
-    zentrum = frozenset(p.center())
-    reell = subgroup(p, ["X", "Z"], "von X und Z erzeugt")
-    quat = subgroup(p, ["iX", "iZ"], "von iX und iZ erzeugt")
-    d4, q8 = groups.dihedral(4), groups.quaternion()
-    return pd.Series({
-        "Elemente": p.order,
-        "Paare, die vertauschen": f"{p.commuting_pairs()} von {p.order ** 2}",
-        "Zentrum": p.text(zentrum),
-        "P₁ / Zentrum": f"{p.order // len(zentrum)} Elemente, isomorph zu Z₂×Z₂: "
-                        + ("ja" if groups.isomorphism(p.quotient(zentrum), groups.direct_product(z2, z2)) else "nein"),
-        "von X und Z erzeugt": f"{reell.order} Elemente, isomorph zu D₄: " + ("ja" if groups.isomorphism(reell, d4) else "nein"),
-        "von iX und iZ erzeugt": f"{quat.order} Elemente, isomorph zu Q₈: " + ("ja" if groups.isomorphism(quat, q8) else "nein"),
-    }, name="Pauli-Gruppe eines Qubits")
 
 
 # ----- Paulis auf n Qubits als Bitvektoren (x | z) -----
@@ -194,24 +151,6 @@ class Code:
 HAMMING = np.array([[0, 0, 0, 1, 1, 1, 1], [0, 1, 1, 0, 0, 1, 1], [1, 0, 1, 0, 1, 0, 1]])   # Spalte i = die Zahl i binär
 
 
-def hamming_facts():
-    """Der klassische Hamming-Code: 7 Bits, 3 Prüfungen. H·Hᵀ = 0 über GF(2) ist die Bedingung, unter der aus den
-    Zeilen X- und Z-Prüfungen werden dürfen, die vertauschen."""
-    worte = np.array([w for w in itertools.product((0, 1), repeat=7) if not (HAMMING @ w % 2).any()])
-    gewicht = worte.sum(axis=1)
-    return {"Codewörter": len(worte), "kleinstes Gewicht ≠ 0": int(gewicht[gewicht > 0].min()),
-            "H·Hᵀ modulo 2": "null" if not (HAMMING @ HAMMING.T % 2).any() else "nicht null",
-            "Syndrom eines Fehlers an Stelle 5": "".join(map(str, HAMMING[:, 4]))}
-
-
-def hamming_text():
-    """Der Hamming-Code in einem Satz."""
-    h = hamming_facts()
-    return (f"Hamming-Code: {h['Codewörter']} Codewörter aus 7 Bits, kleinstes Gewicht {h['kleinstes Gewicht ≠ 0']}; "
-            f"H·Hᵀ modulo 2 ist {h['H·Hᵀ modulo 2']}; ein Fehler an Stelle 5 gibt das Syndrom "
-            f"{h['Syndrom eines Fehlers an Stelle 5']} (die 5 als Binärzahl).")
-
-
 def steane():
     """Steane-Code [[7,1,3]]: jede Zeile der Hamming-Matrix einmal als X-Prüfung und einmal als Z-Prüfung."""
     zeilen = ["".join(b if bit else "I" for bit in zeile) for b in "XZ" for zeile in HAMMING]
@@ -232,8 +171,3 @@ def shor():
     """Shor-Code [[9,1,3]]: drei Blöcke aus je drei Qubits, ZZ in den Blöcken, XXXXXX über Nachbarblöcke."""
     zz = ["ZZIIIIIII", "IZZIIIIII", "IIIZZIIII", "IIIIZZIII", "IIIIIIZZI", "IIIIIIIZZ"]
     return Code(zz + ["XXXXXXIII", "IIIXXXXXX"], "Shor [[9,1,3]]")
-
-
-def code_frame(codes):
-    """Die Zählung mehrerer Codes nebeneinander."""
-    return pd.DataFrame({c.name: c.counts() for c in codes})

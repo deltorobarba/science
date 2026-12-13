@@ -1,10 +1,9 @@
 """Notebook algebra: Abbildungen (Landkarte der Strukturen, Symmetrien des Quadrats, Untergruppen, Potenzen,
-Nebenklassen, Färbungen, Eigenwerte vor und nach dem Mitteln, Molekül mit Achsen und Orbitalenergien, Würfel von
-Diamant, Multiplikationstafeln, Periode und Fourier-Spektrum, 3-Qubit-QFT auf Bloch-Kugeln, Stabilizer-Code,
-Galois-Theorie).
+Nebenklassen, Färbungen, Eigenwerte vor und nach dem Mitteln, Molekül mit Achsen und Orbitalen, Kristall von
+Benzol, Multiplikationstafeln, Periode und Fourier-Spektrum, 3-Qubit-QFT auf Bloch-Kugeln, Galois-Theorie).
 
-Farben: Blau = erste Sorte (Drehungen, Normalteiler, zyklisch, X, besetzt), Orange = zweite Sorte (Spiegelungen, kein
-Normalteiler, nicht zyklisch, Z, Nullteiler), Grün = Hervorhebung (Produkt 1, Schraubenachse), Grau = Hilfslinien.
+Farben: Blau = erste Sorte (Drehungen, Normalteiler, zyklisch, besetzt), Orange = zweite Sorte (Spiegelungen, kein
+Normalteiler, nicht zyklisch, Nullteiler), Grün = Hervorhebung (Produkt 1, π-Niveaus), Grau = Hilfslinien.
 """
 import itertools
 
@@ -71,11 +70,11 @@ def structure_figure(eine, zwei):
             ("Ring", "+ abelsche Gruppe, · assoziativ, distributiv", beispiele(zwei, "Ring"), "", True),
             ("kommutativer Ring", "dazu: · kommutativ", beispiele(zwei, "kommutativer Ring"), "Schritt 9", True),
             ("Integritätsbereich", "dazu: keine Nullteiler", beispiele(zwei, "Integritätsbereich"), "", True),
-            ("Körper", "dazu: teilen durch alles außer 0", beispiele(zwei, "Körper"), "Schritte 9 bis 11", True),
+            ("Körper", "dazu: teilen durch alles außer 0", beispiele(zwei, "Körper"), "Schritte 9 und 12", True),
             ("Verband", "kein Ring: ∪ lässt sich nicht umkehren", beispiele(zwei, "kein Ring"), "", False)]),
         ("Dazu Skalare, die Elemente strecken", GRUEN, GRUEN_HELL, [
             ("Modul", "Skalare aus einem Ring", ["Z₆ über den ganzen Zahlen"], "", True),
-            ("Vektorraum", "Skalare aus einem Körper", ["Bitvektoren über GF(2)"], "Schritt 11", True),
+            ("Vektorraum", "Skalare aus einem Körper", ["Bitvektoren über GF(2)"], "Schritt 9", True),
             ("Algebra", "Vektorraum mit einem Produkt", ["Matrizen, Polynome"], "", True),
             ("Darstellung", "eine Gruppe wirkt auf einem Vektorraum", ["Symmetrien als Matrizen"], "Schritte 7 und 8", False)])]
     fig, ax = plt.subplots(figsize=(13, 6.4))
@@ -327,9 +326,144 @@ def _drehachsen(ops):
     return achsen
 
 
-def molecule_figure(mol, ops, niveaus):
-    """Links das Molekül mit seinen Drehachsen (Farbe nach Ordnung) und einer Spiegelebene. Rechts die Energien der
-    Orbitale aus der Tabelle: ein Strich je Orbital, zusammenfallende nebeneinander, besetzte blau mit zwei Elektronen."""
+def _ebene(n):
+    """Zwei Einheitsvektoren in der Ebene senkrecht zu n, fest gewählt (jeder Lauf gibt dasselbe Bild)."""
+    e = np.eye(3)[int(np.argmin(np.abs(n)))]
+    u = e - (e @ n) * n
+    u = u / np.linalg.norm(u)
+    return u, np.cross(n, u)
+
+
+def _geruest(ax, flach, raum, symbole, farbe=TINTE, breite=2.2, punkt=60, zorder=3, wasserstoff=True):
+    """Ein Molekül in der Zeichenebene: Bindungen (Atome näher als 1,75 Å, nicht H–H), schwere Atome gefüllt, H offen."""
+    for i, j in itertools.combinations(range(len(raum)), 2):
+        if np.linalg.norm(raum[i] - raum[j]) < 1.75 and not (symbole[i] == "H" and symbole[j] == "H") \
+                and (wasserstoff or "H" not in (symbole[i], symbole[j])):
+            ax.plot(*zip(flach[i], flach[j]), color=farbe, linewidth=breite, solid_capstyle="round", zorder=zorder)
+    schwer = np.array([s != "H" for s in symbole])
+    ax.scatter(*flach[schwer].T, s=punkt, color=farbe, zorder=zorder + 1, linewidths=0)
+    if wasserstoff and (~schwer).any():
+        ax.scatter(*flach[~schwer].T, s=punkt * 0.45, color="white", edgecolor=farbe, linewidth=1.0, zorder=zorder + 1)
+
+
+def _leiter(ax, niveaus, schrift=True, marke=None):
+    """Orbitalenergien als Leiter: ein Strich je Orbital, zusammenfallende nebeneinander, besetzte blau."""
+    zeigen = niveaus[niveaus["Energie (eV)"] > -100]
+    energien = zeigen["Energie (eV)"].to_numpy(dtype=float)
+    spanne = (energien.max() - energien.min()) or 1.0
+    unten, texte = -np.inf, []
+    for energie, vielfach, name, elektronen in zip(energien, zeigen["Entartung"], zeigen["Darstellung"], zeigen["Elektronen"]):
+        farbe = BLAU if elektronen else GRAU
+        for k in range(vielfach):
+            mitte = (k - (vielfach - 1) / 2) * 0.62
+            ax.plot([mitte - 0.24, mitte + 0.24], [energie, energie], color=farbe, linewidth=2.4, solid_capstyle="butt")
+            if elektronen and schrift:
+                ax.text(mitte, energie + 0.012 * spanne, "↑↓", ha="center", va="bottom", fontsize=9, color=farbe)
+        unten = max(energie, unten + (0.055 if len(zeigen) < 12 else 0.04) * spanne)
+        texte.append((unten, energie, f"{name}, {vielfach}-fach" if vielfach > 1 else name))
+        if marke is not None and np.abs(np.asarray(marke) - energie).min() < 0.02:
+            ax.text(1.25, energie, "π", va="center", ha="left", fontsize=10, color=GRUEN, fontweight="bold")
+    if schrift:
+        for y, energie, text in texte:
+            ax.plot([1.65, 1.85], [energie, y], color=HELL, linewidth=0.8)
+            ax.text(1.9, y, text, va="center", fontsize=9, color=TINTE)
+    ax.axhline(0, color=HELL, linewidth=0.8)
+    ax.set_xlim((-2.2, 3.4) if schrift else (-1.3, 1.9)), ax.set_xticks([])
+    ax.set_ylim(energien.min() - 0.08 * spanne, max(energien.max(), unten if schrift else -np.inf) + 0.1 * spanne)
+    return len(niveaus) - len(zeigen)
+
+
+def _name(mol):
+    symbole = [mol.atom_symbol(i) for i in range(mol.natm)]
+    return "".join(c.translate(molecules.TIEF) if c.isdigit() else c for c in _formel(symbole))
+
+
+def molecule_figure(mol, rechnung, ops, niveaus):
+    """Ebenes Molekül: links der Blick von oben mit Drehachsen und Spiegelebenen, in der Mitte die π-Orbitale aus
+    Hartree-Fock auf ihrer Energie (Kreis je Atom: Fläche = Anteil, Farbe = Vorzeichen), rechts alle Niveaus.
+    Anderes Molekül: links das Molekül im Raum mit seinen Drehachsen, rechts alle Niveaus mit ihrer Darstellung."""
+    pi = molecules.pi_orbitals(mol, rechnung)
+    if pi is None or not pi["Niveaus"]:
+        return _raum_figure(mol, ops, niveaus)
+    n = pi["Normale"]
+    u, v = _ebene(n)
+    raum = (mol.atom_coords() - mol.atom_coords().mean(axis=0)) * molecules.BOHR
+    flach = raum @ np.column_stack([u, v])
+    symbole = [mol.atom_symbol(i) for i in range(mol.natm)]
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 5.2), width_ratios=[1.0, 1.3, 0.55], layout="constrained")
+    # links: Symmetrieelemente
+    weite = 1.28 * np.linalg.norm(flach, axis=1).max()
+    spiegel = [np.linalg.eigh((r + r.T) / 2)[1][:, 0] for r in ops if molecules.kind(r) == "σ"]      # Normalen der Spiegelebenen
+    quer = [m for m in spiegel if abs(m @ n) < 1e-6]
+    for m in quer:                                                     # Ebene senkrecht zum Bild: ihre Schnittlinie
+        d = np.cross(n, m) @ np.column_stack([u, v])
+        a.plot(*zip(-weite * d, weite * d), color=BLAU_HELL, linewidth=7, solid_capstyle="butt", zorder=0)
+    achsen = _drehachsen(ops)
+    liegend = [np.array(k) for k in achsen if abs(np.array(k) @ n) < 1e-3]
+    for k in liegend:
+        d = k @ np.column_stack([u, v])
+        a.plot(*zip(-weite * d, weite * d), color=GRAU, linewidth=1.3, linestyle=(0, (5, 3)), zorder=1)
+    _geruest(a, flach, raum, symbole, punkt=330, breite=2.6)
+    for punkt, symbol in zip(flach, symbole):
+        a.text(*punkt, symbol, ha="center", va="center", fontsize=8.5, color=TINTE if symbol == "H" else "white", zorder=6)
+    haupt = max((o for k, o in achsen.items() if abs(abs(np.array(k) @ n) - 1) < 1e-3), default=0)
+    marken = []
+    if haupt:
+        a.scatter([0], [0], s=70, color=ORANGE, zorder=7)
+        marken.append(Line2D([], [], marker="o", linestyle="", color=ORANGE, markersize=7,
+                             label=f"Drehachse C{str(haupt).translate(molecules.TIEF)} senkrecht zum Bild (um {360 // haupt}° drehen)"))
+    if liegend:
+        marken.append(Line2D([], [], color=GRAU, linewidth=1.3, linestyle=(0, (5, 3)),
+                             label=f"{len(liegend)} Drehachse{'n' if len(liegend) > 1 else ''} C₂ im Bild (umklappen)"))
+    if quer:
+        marken.append(Line2D([], [], color=BLAU_HELL, linewidth=7,
+                             label=f"{len(quer)} Spiegelebene{'n' if len(quer) > 1 else ''} senkrecht zum Bild"))
+    rest = ["die Bildebene ist auch eine Spiegelebene"] if len(spiegel) > len(quer) else []
+    rest += ["Inversion am Mittelpunkt"] if any(molecules.kind(r) == "i" for r in ops) else []
+    if rest:
+        marken.append(Line2D([], [], linestyle="", label="dazu: " + ", ".join(rest)))
+    a.legend(handles=marken, loc="upper center", bbox_to_anchor=(0.5, -0.01), fontsize=8.5, frameon=False, handlelength=2.2)
+    a.set_xlim(-weite, weite), a.set_ylim(-weite, weite), a.set_aspect("equal"), a.axis("off")
+    a.set_title(f"{_name(mol)} von oben: Punktgruppe {mol.topgroup}, {len(ops)} Operationen", fontsize=10.5, color=TINTE, loc="left")
+    # Mitte: π-Orbitale auf ihrer Energie
+    energien = [float(np.mean(pi["Energie"][niveau])) for niveau in pi["Niveaus"]]
+    spanne = max(energien) - min(energien) or 10.0
+    unten, oben = min(energien) - 0.23 * spanne - 3, max(energien) + 0.23 * spanne + 3
+    b.set_xlim(0, 1), b.set_ylim(unten, oben)
+    schwer = np.array([s != "H" for s in symbole])
+    rand = np.linalg.norm(flach[schwer], axis=1).max() + 1.05
+    gross = np.abs(pi["Koeffizient"]).max()
+    for niveau, energie in zip(pi["Niveaus"], energien):
+        besetzt = bool(pi["besetzt"][niveau[0]])
+        b.plot([0.0, 0.68], [energie, energie], color=BLAU if besetzt else GRAU, linewidth=1.2, zorder=1)
+        b.text(0.7, energie, f"{len(niveau)} Orbital{'e' if len(niveau) > 1 else ''}, " + f"{energie:.1f} eV".replace(".", ",").replace("-", "−")
+               + ("\nbesetzt ↑↓" if besetzt else "\nleer"), va="center", fontsize=9, color=TINTE, linespacing=1.25)
+        for k, nummer in enumerate(niveau):
+            mitte = 0.14 if len(niveau) == 1 else 0.33 + 0.24 * k
+            bild = b.inset_axes([mitte - 0.11, (energie - unten) / (oben - unten) - 0.105, 0.22, 0.21], zorder=3)
+            bild.patch.set_alpha(0.92)
+            _geruest(bild, flach[schwer], raum[schwer], list(np.array(symbole)[schwer]), farbe=HELL, breite=1.4, punkt=10)
+            for punkt, koeff in zip(flach, pi["Koeffizient"][nummer]):
+                if abs(koeff) > 0.02 * gross:
+                    bild.add_patch(plt.Circle(punkt, 0.78 * abs(koeff) / gross, facecolor=BLAU if koeff > 0 else ORANGE,
+                                              edgecolor="white", linewidth=0.6, zorder=5))
+            bild.set_xlim(-rand, rand), bild.set_ylim(-rand, rand), bild.set_aspect("equal")
+            bild.set_xticks([]), bild.set_yticks([])
+            for seite in bild.spines.values():
+                seite.set_visible(False)
+    b.set_xticks([])
+    _achse(b, "π-Orbitale aus Hartree-Fock: Kreis = Anteil am Atom", "blau: positiv, orange: negativ, kein Kreis: Knoten", "Energie (eV)")
+    b.grid(axis="x", visible=False)
+    # rechts: alle Niveaus
+    rumpf = _leiter(c, niveaus, schrift=False, marke=energien)
+    _achse(c, "alle Niveaus", f"{rumpf} unter −100 eV\nnicht gezeigt" if rumpf else "ein Strich je Orbital", "Energie (eV)")
+    c.grid(axis="x", visible=False)
+    plt.show()
+
+
+def _raum_figure(mol, ops, niveaus):
+    """Links das Molekül im Raum mit seinen Drehachsen (Farbe nach Ordnung) und einer Spiegelebene. Rechts die
+    Energien der Orbitale: ein Strich je Orbital, zusammenfallende nebeneinander, besetzte blau mit zwei Elektronen."""
     ort = (mol.atom_coords() - mol.atom_coords().mean(axis=0)) * molecules.BOHR
     symbole = [mol.atom_symbol(i) for i in range(mol.natm)]
     weite = 1.45 * np.linalg.norm(ort, axis=1).max()
@@ -370,29 +504,9 @@ def molecule_figure(mol, ops, niveaus):
         marken.append(Rectangle((0, 0), 1, 1, facecolor=BLAU, alpha=0.2, label=f"{len(spiegel)} Spiegelebene{'n' if len(spiegel) > 1 else ''}"
                                 + (" (eine gezeichnet)" if len(spiegel) > 1 else "")))
     a.legend(handles=marken, loc="lower left", fontsize=8.5, frameon=False, bbox_to_anchor=(-0.05, -0.04))
-    a.set_title(f"{''.join(c.translate(molecules.TIEF) if c.isdigit() else c for c in _formel(symbole))}: Punktgruppe {mol.topgroup}, "
-                f"{len(ops)} Operationen", fontsize=10.5, color=TINTE, loc="left")
+    a.set_title(f"{_name(mol)}: Punktgruppe {mol.topgroup}, {len(ops)} Operationen", fontsize=10.5, color=TINTE, loc="left")
     b = fig.add_subplot(raster[1])
-    zeigen = niveaus[niveaus["Energie (eV)"] > -100]
-    energien = zeigen["Energie (eV)"].to_numpy(dtype=float)
-    spanne = (energien.max() - energien.min()) or 1.0
-    unten, schrift = -np.inf, []
-    for energie, vielfach, name, elektronen in zip(energien, zeigen["Entartung"], zeigen["Darstellung"], zeigen["Elektronen"]):
-        farbe = BLAU if elektronen else GRAU
-        for k in range(vielfach):
-            mitte = (k - (vielfach - 1) / 2) * 0.62
-            b.plot([mitte - 0.24, mitte + 0.24], [energie, energie], color=farbe, linewidth=2.4, solid_capstyle="butt")
-            if elektronen:
-                b.text(mitte, energie + 0.012 * spanne, "↑↓", ha="center", va="bottom", fontsize=9, color=farbe)
-        unten = max(energie, unten + (0.055 if len(zeigen) < 12 else 0.04) * spanne)
-        schrift.append((unten, energie, f"{name}, {vielfach}-fach" if vielfach > 1 else name))
-    for y, energie, text in schrift:
-        b.plot([1.65, 1.85], [energie, y], color=HELL, linewidth=0.8)
-        b.text(1.9, y, text, va="center", fontsize=9, color=TINTE)
-    b.axhline(0, color=HELL, linewidth=0.8)
-    b.set_xlim(-2.2, 3.4), b.set_xticks([])
-    b.set_ylim(energien.min() - 0.08 * spanne, max(energien.max(), unten) + 0.1 * spanne)
-    rumpf = len(niveaus) - len(zeigen)
+    rumpf = _leiter(b, niveaus)
     _achse(b, "Orbitalenergien (Hartree-Fock): ein Strich je Orbital, blau = besetzt",
            f"{rumpf} Rumpfniveau{'s' if rumpf > 1 else ''} unter −100 eV nicht gezeigt" if rumpf else "", "Energie (eV)")
     b.grid(axis="x", visible=False)
@@ -407,53 +521,62 @@ def _formel(symbole):
     return "".join(s + (str(n) if n > 1 else "") for s, n in zahl.items())
 
 
-def crystal_figure(zelle, gitter):
-    """Links der Würfel von Diamant mit beiden Teilgittern und den Bindungen; grün eine Schraubenachse und die vier
-    Atome, die sie nacheinander aufeinander legt. Rechts der Blick von oben, an jedem Atom seine Höhe."""
-    atome, teil = molecules.cube_atoms(gitter)
-    schraube = molecules.screw_path(zelle, gitter)
-    farben = np.array([BLAU, ORANGE])[teil]
-    fig = plt.figure(figsize=(13, 5.4))
-    raster = fig.add_gridspec(1, 2, width_ratios=[1.1, 1.0])
-    a = fig.add_subplot(raster[0], projection="3d", computed_zorder=False)
-    for start, ende in itertools.combinations(itertools.product((0, gitter), repeat=3), 2):
-        if sum(u != v for u, v in zip(start, ende)) == 1:
-            a.plot(*zip(start, ende), color=HELL, linewidth=1.0, zorder=1)
-    for i, j in itertools.combinations(range(len(atome)), 2):
-        if abs(np.linalg.norm(atome[i] - atome[j]) - gitter * np.sqrt(3) / 4) < 1e-3:
-            a.plot(*zip(atome[i], atome[j]), color=GRAU, linewidth=1.6, zorder=2)
-    a.scatter(*atome.T, s=170, color=farben, depthshade=False, edgecolor="white", linewidth=0.8, zorder=3)
-    if schraube:
-        weg, achse = schraube["Weg"], schraube["Achse"]
-        a.plot([achse[0]] * 2, [achse[1]] * 2, [-0.08 * gitter, 1.08 * gitter], color=GRUEN, linewidth=1.4, linestyle=(0, (5, 3)), zorder=4)
-        a.plot(*weg.T, color=GRUEN, linewidth=2.6, zorder=5)
-        a.scatter(*weg.T, s=250, facecolor="none", edgecolor=GRUEN, linewidth=2.0, depthshade=False, zorder=6)
-    a.set_box_aspect((1, 1, 1)), a.set_axis_off(), a.view_init(elev=14, azim=-62)
-    a.set_xlim(0, gitter), a.set_ylim(0, gitter), a.set_zlim(0, gitter)
-    a.legend(handles=[Line2D([], [], marker="o", linestyle="", color=BLAU, markersize=8, label="Teilgitter 1 (Atom im Ursprung)"),
-                      Line2D([], [], marker="o", linestyle="", color=ORANGE, markersize=8, label="Teilgitter 2 (um ¼ der Raumdiagonale verschoben)"),
-                      Line2D([], [], color=GRUEN, linewidth=2.6, label="Schraubenachse: Vierteldrehung und ¼ Kante nach oben")],
-             loc="lower left", fontsize=8.5, frameon=False, bbox_to_anchor=(-0.08, -0.1))
-    a.set_title(f"Diamant: Würfel mit Kante a = {gitter:.3f} Å".replace(".", ","), fontsize=10.5, color=TINTE, loc="left")
-    b = fig.add_subplot(raster[1])
-    bruch = {0.0: "0", 0.25: "¼", 0.5: "½", 0.75: "¾", 1.0: "1"}
-    orte = {}
-    for punkt, sorte in zip(atome / gitter, teil):
-        orte.setdefault((round(punkt[0], 3), round(punkt[1], 3), int(sorte)), []).append(round(float(punkt[2]), 2))
-    for (x, y, sorte), hoehen in orte.items():
-        b.scatter([x], [y], s=620, color=[BLAU_HELL, ORANGE_HELL][sorte], edgecolor=[BLAU, ORANGE][sorte], linewidth=1.5, zorder=3)
-        b.text(x, y, ", ".join(bruch[h] for h in sorted(hoehen)), ha="center", va="center", fontsize=9.5, color=TINTE, zorder=4)
-    if schraube:
-        weg, achse = schraube["Weg"] / gitter, schraube["Achse"] / gitter
-        b.scatter([achse[0]], [achse[1]], s=110, marker="x", color=GRUEN, linewidth=2.2, zorder=5)
-        for start, ende in zip(weg[:-1], weg[1:]):
-            b.annotate("", ende[:2], start[:2], zorder=2,
-                       arrowprops={"arrowstyle": "-|>", "color": GRUEN, "linewidth": 2.0, "shrinkA": 13, "shrinkB": 13,
-                                   "connectionstyle": f"arc3,rad={0.32 * np.sign(schraube['Winkel'])}"})
-    b.set_xlim(-0.13, 1.13), b.set_ylim(-0.13, 1.13), b.set_aspect("equal")
-    b.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0", "¼", "½", "¾", "1"]), b.set_yticks([0, 0.25, 0.5, 0.75, 1], ["0", "¼", "½", "¾", "1"])
-    _achse(b, "Blick von oben: die Zahl am Atom ist seine Höhe (in Kanten)", "x in Würfelkanten", "y in Würfelkanten")
-    plt.tight_layout()
+MOLEKUELFARBE = [BLAU, ORANGE, GRUEN, "#8e5bd0"]
+MOLEKUEL_HELL = [BLAU_HELL, ORANGE_HELL, GRUEN_HELL, "#ece3f7"]
+
+
+def crystal_figure(zelle, blick="a", grenze=6.5):
+    """Festes Benzol. Links die Zelle längs einer Kante gesehen: vier Moleküle (vier Farben) und ihre Kopien in den
+    Nachbarzellen. Mitte: Molekül 1 von oben mit seinen nächsten Nachbarn; graue Linien verbinden Nachbarn, die die
+    Inversion vertauscht. Rechts: wohin jede Operation der Raumgruppe jedes Molekül legt."""
+    je = molecules.JE_MOLEKUEL
+    gitter = np.asarray(zelle.lattice_vectors()) * molecules.BOHR
+    kanten = np.diag(gitter)
+    atome = (zelle.atom_coords() * molecules.BOHR).reshape(-1, je, 3)
+    symbole = [zelle.atom_symbol(i) for i in range(je)]
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 5.0), width_ratios=[1.15, 1.0, 0.85], layout="constrained")
+    # links: Projektion der Zelle
+    tief = "abc".index(blick)
+    h, w = [i for i in range(3) if i != tief]
+    for k in sorted(range(len(atome)), key=lambda k: atome[k].mean(axis=0)[tief]):
+        for i, j in itertools.product(range(-1, 3), repeat=2):
+            ort = atome[k] + i * gitter[h] + j * gitter[w]
+            mitte = ort.mean(axis=0)
+            if -0.32 * kanten[h] < mitte[h] < 1.32 * kanten[h] and -0.32 * kanten[w] < mitte[w] < 1.32 * kanten[w]:
+                _geruest(a, ort[:, [h, w]], ort, symbole, farbe=MOLEKUELFARBE[k % 4], breite=1.8, punkt=42)
+                a.text(mitte[h], mitte[w], str(k + 1), ha="center", va="center", fontsize=9, color=MOLEKUELFARBE[k % 4],
+                       fontweight="bold", zorder=6)
+    a.add_patch(Rectangle((0, 0), kanten[h], kanten[w], facecolor="none", edgecolor=GRAU, linewidth=1.2, linestyle=(0, (5, 3)), zorder=0))
+    a.set_xlim(-0.52 * kanten[h], 1.52 * kanten[h]), a.set_ylim(-0.52 * kanten[w], 1.52 * kanten[w]), a.set_aspect("equal")
+    _achse(a, f"Festes Benzol, Blick längs der Kante {blick}: {len(atome)} Moleküle je Zelle", f"{'abc'[h]} (Å)", f"{'abc'[w]} (Å)")
+    a.grid(False)
+    # Mitte: Molekül 1 von oben mit Nachbarn
+    eins = atome[0] - atome[0].mean(axis=0)
+    n = np.linalg.svd(eins)[2][-1]
+    n = n * np.sign(n[np.argmax(np.abs(n) > 1e-6)])
+    u, v = _ebene(n)
+    ebene = np.column_stack([u, v])
+    nachbarn = molecules.surroundings(zelle, grenze)
+    for d in nachbarn:
+        if d["Mitte"] @ u > 1e-6 or (abs(d["Mitte"] @ u) < 1e-6 and d["Mitte"] @ v > 0):
+            b.plot(*zip(d["Mitte"] @ ebene, -d["Mitte"] @ ebene), color=HELL, linewidth=1.0, zorder=0)
+    for d in sorted(nachbarn, key=lambda d: d["Mitte"] @ n):
+        _geruest(b, d["Atome"] @ ebene, d["Atome"], symbole, farbe=MOLEKUELFARBE[d["Molekül"] % 4], breite=1.6, punkt=34,
+                 zorder=3 if d["Mitte"] @ n < 0 else 7)
+    _geruest(b, eins @ ebene, eins, symbole, farbe=TINTE, breite=2.4, punkt=60, zorder=5)
+    weite = max(np.abs(d["Atome"] @ ebene).max() for d in nachbarn) + 0.4 if nachbarn else 4.0
+    b.set_xlim(-weite, weite), b.set_ylim(-weite, weite), b.set_aspect("equal")
+    _achse(b, f"Molekül 1 von oben, {len(nachbarn)} Nachbarn bis {grenze:.1f} Å".replace(".", ","),
+           "Å; graue Linie: Paar, das die Inversion vertauscht", "Å")
+    b.grid(False)
+    # rechts: Wirkung der Operationen auf die Moleküle
+    wirkung, namen = molecules.molecule_action(zelle), molecules.operation_names(zelle)
+    rang = {"E": 0, "i": 1}
+    folge = sorted(range(len(namen)), key=lambda i: (rang.get(namen[i], 2 if "C" in namen[i] else 3), namen[i]))
+    tafel = np.array([wirkung[i] for i in folge])
+    _tafel(c, tafel % 4, (tafel + 1).astype(str), [namen[i] for i in folge], [str(k + 1) for k in range(tafel.shape[1])],
+           "Wohin jede Operation jedes Molekül legt", "Molekül", "", farben=MOLEKUEL_HELL, schrift=9)
+    c.set_aspect("auto")
     plt.show()
 
 
@@ -507,6 +630,7 @@ def order_figure(a, n, t, erfolg):
     plt.show()
 
 
+# ----- Schritt 11 -----
 def _mini_bloch(ax, elev=22, azim=-40):
     """Kompakte Bloch-Kugel für das 3×3-QFT-Raster."""
     u, v = np.linspace(0, 2 * np.pi, 40), np.linspace(0, np.pi, 24)
@@ -580,27 +704,6 @@ def qft_bloch_figure(zustaende=("000", "001", "010")):
         pos = ax.get_position()
         fig.text(0.015, (pos.y0 + pos.y1) / 2, f"Start |{bits}⟩\n(x = {int(bits, 2)})", fontsize=9.8, fontweight="bold",
                  color=TINTE, ha="left", va="center", bbox={"facecolor": "#f4f6f9", "edgecolor": HELL, "linewidth": 0.9, "pad": 4.0})
-    plt.show()
-
-
-# ----- Schritt 11 -----
-def code_figure(code):
-    """Links die Erzeuger des Codes (Zeile = Erzeuger, Spalte = Qubit; blau X, orange Z, grün Y). Rechts das Syndrom
-    jedes Fehlers auf einem Qubit: ein gefülltes Feld heißt, dieser Erzeuger schlägt an."""
-    fig, (a, b) = plt.subplots(1, 2, figsize=(13, 3.6), width_ratios=[1, 2.6])
-    nummer = {"I": 0, "X": 1, "Z": 2, "Y": 3}
-    farbe = np.array([[nummer[c] for c in text] for text in code.texte])
-    _tafel(a, farbe, [[c if c != "I" else "·" for c in text] for text in code.texte],
-           [f"g{i + 1}" for i in range(len(code.texte))], range(1, code.n + 1),
-           f"{code.name}: {len(code.texte)} Erzeuger", "Qubit", "", ["#eef1f4", BLAU_HELL, ORANGE_HELL, GRUEN_HELL], schrift=9.5)
-    texte, fehler = code.single_errors()
-    syndrom = code.syndrome(fehler).T
-    kurz = [f"{t.strip('I')}{len(t) - len(t.lstrip('I')) + 1}" for t in texte]
-    art = np.array([nummer[t.strip("I")] for t in texte])
-    _tafel(b, syndrom * art[None, :], [["" for _ in texte] for _ in code.texte], [f"g{i + 1}" for i in range(len(code.texte))],
-           kurz, f"Syndrome der {len(texte)} Fehler auf einem Qubit: {len({tuple(s) for s in syndrom.T})} verschiedene",
-           "Fehler (Art und Qubit)", "", ["#eef1f4", BLAU, ORANGE, GRUEN], schrift=8)
-    plt.tight_layout()
     plt.show()
 
 
