@@ -1,9 +1,9 @@
 """Notebook lie: Rechnen in einer Lie-Algebra aus Matrizen.
 
 Eine Lie-Algebra ist ein Vektorraum von Matrizen, der unter der Klammer [A, B] = AB − BA abgeschlossen ist. Dieses
-Modul bildet Klammern, schreibt das Ergebnis wieder in der Basis (Strukturkonstanten), prüft die Jacobi-Identität,
-bildet die Killing-Form, sucht den kleinsten abgeschlossenen Raum zu gegebenen Erzeugern und vergleicht die
-Baker-Campbell-Hausdorff-Reihe mit dem exakten Logarithmus. Schritte 2, 3, 5, 7 und 12. Keine Daten von außen.
+Modul bildet Klammern, schreibt das Ergebnis wieder in der Basis (Strukturkonstanten) und vergleicht die
+Baker-Campbell-Hausdorff-Reihe und die Zerlegung in Scheiben (Trotter) mit dem exakten Ergebnis. Schritte 3 bis 5.
+Keine Daten von außen.
 """
 import itertools
 
@@ -68,52 +68,6 @@ def bracket_frame(basis, namen):
     f, _ = structure_constants(basis)
     zellen = [[term(f[i, j], namen) for j in range(len(basis))] for i in range(len(basis))]
     return pd.DataFrame(zellen, index=pd.Index(namen, name="[Zeile, Spalte]"), columns=namen)
-
-
-def jacobi(basis):
-    """Größter Eintrag von [A, [B, C]] + [B, [C, A]] + [C, [A, B]] über alle Tripel der Basis (muss 0 sein)."""
-    return max(float(np.abs(comm(a, comm(b, c)) + comm(b, comm(c, a)) + comm(c, comm(a, b))).max())
-               for a, b, c in itertools.product(basis, repeat=3))
-
-
-def killing(basis):
-    """Killing-Form K(A, B) = Spur(ad_A ad_B) in der Basis und die Vorzeichen ihrer Eigenwerte. Nur negative
-    Eigenwerte: Die Gruppe ist kompakt (jede Bewegung kehrt zurück). Gemischte Vorzeichen: Es gibt Richtungen, in
-    denen die Gruppe ins Unendliche läuft."""
-    f, _ = structure_constants(basis)
-    k = np.einsum("acd,bdc->ab", f, f)
-    eigen = np.linalg.eigvalsh((k + k.T) / 2)
-    zeichen = "".join("−" if e < -1e-9 else "+" if e > 1e-9 else "0" for e in eigen)
-    return k, zeichen
-
-
-def closure(erzeuger, tol=1e-9, grenze=400):
-    """Der kleinste Raum, der die Erzeuger enthält und unter der Klammer abgeschlossen ist. Gibt eine Basis.
-
-    Neue Klammern kommen dazu, solange sie von den vorhandenen linear unabhängig sind (Gram-Schmidt auf den
-    reellen Vektoren)."""
-    basis, orth = [], []
-
-    def aufnehmen(m):
-        v = _reell(m)
-        for o in orth:
-            v = v - (o @ v) * o
-        if np.linalg.norm(v) > tol * max(1.0, np.linalg.norm(_reell(m))):
-            orth.append(v / np.linalg.norm(v))
-            basis.append(m)
-            return True
-        return False
-    for g in erzeuger:
-        aufnehmen(g)
-    neu = list(range(len(basis)))
-    while neu and len(basis) < grenze:
-        naechste = []
-        for i in neu:
-            for j in range(len(basis)):
-                if aufnehmen(comm(basis[i], basis[j])):
-                    naechste.append(len(basis) - 1)
-        neu = naechste
-    return basis
 
 
 # ----- Baker-Campbell-Hausdorff -----

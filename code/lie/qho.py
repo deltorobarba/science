@@ -1,89 +1,117 @@
 """Notebook lie: vom harmonischen Oszillator zu den Gattern, und die Leiter der Grade.
 
 Ein Gatter ist ein Exponential U = exp(−iGθ) eines hermiteschen Erzeugers G. Beim Oszillator sind die Erzeuger
-Polynome in Ort Q und Impuls P (in Schritt 7: x und p), und ihr Grad entscheidet, was das Gatter kann: Grad 1 verschiebt, Grad 2 dreht und
-quetscht, ab Grad 3 wird die Wirkung auf (Q, P) nichtlinear. Dieses Modul prüft das an einem kohärenten Zustand,
-zeigt, dass die Vierteldrehung des Oszillators die Fourier-Transformation ist, baut auf einem Gitter aus d Punkten
-Shift und Clock als Exponentiale von Impuls und Ort und rechnet den Oszillator auf dem Gitter. Für die Leiter zählt
-es, wie groß die Lie-Algebra wird, die eine Menge von Erzeugern unter der Klammer erzeugt: Polynome in x und p mit
-der Regel p·x = x·p − i (genau gerechnet), Fermionen als Produkte von Majorana-Operatoren (Matrizen).
+Polynome in Ort Q und Impuls P, und ihr Grad entscheidet, was das Gatter kann: Grad 1 verschiebt, Grad 2 dreht und
+quetscht, ab Grad 3 wird die Wirkung auf (Q, P) nichtlinear. Dieses Modul rechnet die Zeitentwicklung eines
+kohärenten Zustands (Schritt 6), wendet exp(−isP), exp(isQ) und die Vierteldrehung auf ein Wellenpaket an und
+vergleicht die Vierteldrehung mit der Fourier-Transformation (Schritt 7), baut auf einem Gitter aus d Punkten Shift
+und Clock als Exponentiale von Impuls und Ort und rechnet den Oszillator auf dem Gitter (Schritt 8). Für die Leiter
+(Schritt 9) bestimmt es den Grad von Klammern: Polynome in x und p mit der Regel p·x = x·p − i (genau gerechnet).
 Dazu die Stufen der Clifford-Hierarchie für diagonale Gatter und die Größen zur Simulation.
-Schritte 8 und 13. Keine Daten von außen.
+Keine Daten von außen.
 """
-import itertools
 import math
 
 import numpy as np
 import pandas as pd
-from scipy.linalg import expm, sinm
+from scipy.linalg import expm
 
 import clifford
 import oscillator
-import su2
 import weyl
 from brackets import de
 
 
-# ----- Schritt 8: Exponentiale der Erzeuger, geprüft an einem kohärenten Zustand -----
-def _paar(werte):
-    return f"({de(werte[0], '.3f')}; {de(werte[1], '.3f')})"
+# ----- Schritt 6: der Oszillator und seine Zeitentwicklung -----
+def packet(alpha, n, r=0.0):
+    """Wellenpaket D(α)S(r)|0⟩ mit den Mittelwerten (⟨Q⟩, ⟨P⟩) = √2·(Re α, Im α). Für r = 0 der kohärente Zustand;
+    für r > 0 ist es im Ort um e^(−r) schmaler und im Impuls um e^r breiter."""
+    return oscillator.displacement(alpha, n) @ oscillator.squeeze(r, n) @ oscillator.vacuum(n)
 
 
-def gates(n, strecke, stoss, winkel, r, gamma):
-    """Die fünf Gatter des Vergleichs: Name, Grad des Erzeugers, Matrix auf n Niveaus und Vorhersage für (⟨x⟩, ⟨p⟩)."""
-    x, p = oscillator.quadratures(n)
-    c, s = np.cos(winkel), np.sin(winkel)
-    return [
-        (f"exp(−i·{de(strecke, 'g')}·P)", 1, expm(-1j * strecke * p), lambda m, x2: (m[0] + strecke, m[1]), "Q → Q + s: Ort verschoben"),
-        (f"exp(i·{de(stoss, 'g')}·Q)", 1, expm(1j * stoss * x), lambda m, x2: (m[0], m[1] + stoss), "P → P + s: Impuls gestoßen"),
-        (f"exp(−i·{de(np.degrees(winkel), '.0f')}°·H)", 2, oscillator.rotate(winkel, n),
-         lambda m, x2: (c * m[0] + s * m[1], c * m[1] - s * m[0]), "(Q, P) gedreht"),
-        (f"Quetschen, r = {de(r, 'g')}", 2, oscillator.squeeze(r, n), lambda m, x2: (np.exp(-r) * m[0], np.exp(r) * m[1]),
-         "Q gestaucht, P gestreckt"),
-        (f"exp(−i·{de(gamma, 'g')}·Q³)", 3, expm(-1j * gamma * x @ x @ x), lambda m, x2: (m[0], m[1] - 3 * gamma * x2),
-         "P → P − 3γQ²: nicht linear"),
-    ]
+def _komplex(z):
+    return f"{de(z.real + 0.0, '.3f')} {'+' if z.imag >= 0 else '−'} {de(abs(z.imag), '.3f')}i"
 
 
-def action_frame(alpha, n, strecke=1.2, stoss=0.8, winkel=np.pi / 2, r=0.5, gamma=0.05):
-    """Was ein Gatter exp(−iGθ) mit den Mittelwerten (⟨x⟩, ⟨p⟩) eines kohärenten Zustands macht. Bis Grad 2 folgt das
-    Ergebnis aus den Mittelwerten allein (lineare Abbildung), beim Grad 3 braucht man ⟨x²⟩."""
-    zustand = oscillator.displacement(alpha, n) @ oscillator.vacuum(n)
-    x, _ = oscillator.quadratures(n)
-    mittel, _ = oscillator.moments(zustand)
-    x2 = (zustand.conj() @ x @ x @ zustand).real
+def orbit_frame(alpha, n, viertel=(0, 1, 2, 3, 4)):
+    """Der kohärente Zustand nach 0, 1, 2, … Viertelperioden: Die Zeitentwicklung e^(−iHt) dreht die Amplitude,
+    α(t) = e^(−it)·α. Ort und Impuls tauschen nach jeder Viertelperiode die Rollen, die Energie bleibt."""
+    q, p = oscillator.quadratures(n)
+    h = (p @ p + q @ q) / 2
+    zustand = packet(alpha, n)
+    namen = {0: "t = 0", 1: "t = π/2 (Viertelperiode)", 2: "t = π", 3: "t = 3π/2", 4: "t = 2π (eine Periode)"}
     zeilen = {}
-    for name, grad, u, vorhersage, wirkung in gates(n, strecke, stoss, winkel, r, gamma):
-        danach, _ = oscillator.moments(u @ zustand)
-        nur_mittel = vorhersage(mittel, mittel[0] ** 2)                       # Rechnung nur mit ⟨x⟩ und ⟨p⟩
-        zeilen[name] = {"Grad": grad, "Wirkung": wirkung, "(⟨Q⟩; ⟨P⟩) danach": _paar(danach),
-                        "Vorhersage": _paar(vorhersage(mittel, x2)),
-                        "nur aus ⟨Q⟩, ⟨P⟩": "dasselbe" if np.allclose(nur_mittel, vorhersage(mittel, x2)) else _paar(nur_mittel)}
+    for k in viertel:
+        jetzt = oscillator.rotate(k * np.pi / 2, n) @ zustand
+        (mq, mp), _ = oscillator.moments(jetzt)
+        zeilen[namen.get(k, f"t = {k}·π/2")] = {"α(t) = (⟨Q⟩ + i⟨P⟩)/√2": _komplex((mq + 1j * mp) / np.sqrt(2)),
+                                              "⟨Q⟩": de(mq + 0.0, ".3f"), "⟨P⟩": de(mp + 0.0, ".3f"),
+                                              "Energie ⟨H⟩": de((jetzt.conj() @ h @ jetzt).real, ".3f")}
+    return pd.DataFrame(zeilen).T
+
+
+def oscillator_text(alpha, n):
+    """Energien von H = ½(P² + Q²), mittlere Zahl der Quanten im kohärenten Zustand und die Probe α(t) = e^(−it)·α."""
+    q, p = oscillator.quadratures(n)
+    energien = np.linalg.eigvalsh((p @ p + q @ q) / 2)[:4]
+    zustand = packet(alpha, n)
+    quanten = (np.abs(zustand) ** 2 * np.arange(n)).sum()
+    zeit = np.pi / 2
+    gedreht = packet(alpha * np.exp(-1j * zeit), n)
+    treue = abs(np.vdot(gedreht, oscillator.rotate(zeit, n) @ zustand))
+    return (f"H = ½(P² + Q²) mit {n} Niveaus: unterste Energien {', '.join(de(e, '.1f') for e in energien)}, also n + ½. "
+            f"Der kohärente Zustand D(α)|0⟩ hat im Mittel {de(quanten, '.2f')} Quanten (|α|² = {de(abs(alpha) ** 2, '.2f')}). "
+            f"Nach der Viertelperiode ist er der kohärente Zustand zu e^(−iπ/2)·α = −i·α: Überlappung {de(treue, '.6f')}.")
+
+
+# ----- Schritt 7: Gatter als Exponentiale der Erzeuger P, Q und H -----
+def densities(zustand, werte):
+    """Ortsverteilung |ψ(x)|² und Impulsverteilung |ψ̃(p)|² an denselben Stellen. Die Wellenfunktion im Impuls ist
+    die Fourier-Transformierte; sie entsteht aus der Vierteldrehung des Zustands."""
+    viertel = oscillator.rotate(np.pi / 2, len(zustand)) @ zustand
+    return np.abs(oscillator.wavefunction(zustand, werte)) ** 2, np.abs(oscillator.wavefunction(viertel, werte)) ** 2
+
+
+def three_gates(n, strecke, stoss):
+    """Die drei Gatter des Schritts: Name, Erzeuger G, Wirkung U†(Q, P)U und Matrix auf n Niveaus."""
+    q, p = oscillator.quadratures(n)
+    return [(f"exp(−i·{de(strecke, 'g')}·P)", "P (Impuls)", "Q → Q + s: verschiebt den Ort", expm(-1j * strecke * p)),
+            (f"exp(i·{de(stoss, 'g')}·Q)", "Q (Ort)", "P → P + s: stößt den Impuls", expm(1j * stoss * q)),
+            ("exp(−i·π/2·H)", "H = ½(P² + Q²)", "Q → P, P → −Q: Vierteldrehung", np.exp(-1j * np.pi / 4) * oscillator.rotate(np.pi / 2, n))]
+
+
+def gate_frame(alpha, n, strecke=1.2, stoss=0.8, r=0.5):
+    """Mittelwerte und Breiten von Ort und Impuls vor und nach den drei Gattern. P verschiebt nur den Ort, Q nur den
+    Impuls; die Vierteldrehung tauscht Mittelwerte und Breiten."""
+    zustand = packet(alpha, n, r)
+
+    def zeile(z, erzeuger, wirkung):
+        (mq, mp), v = oscillator.moments(z)
+        return {"Erzeuger G": erzeuger, "Wirkung": wirkung, "⟨Q⟩": de(mq + 0.0, ".3f"), "⟨P⟩": de(mp + 0.0, ".3f"),
+                "Breite ΔQ": de(np.sqrt(v[0, 0]), ".3f"), "Breite ΔP": de(np.sqrt(v[1, 1]), ".3f")}
+    zeilen = {"Startzustand": zeile(zustand, "–", "–")}
+    for name, erzeuger, wirkung, u in three_gates(n, strecke, stoss):
+        zeilen[name] = zeile(u @ zustand, erzeuger, wirkung)
     tabelle = pd.DataFrame(zeilen).T
-    tabelle.index.name = f"Start (⟨Q⟩; ⟨P⟩) = {_paar(mittel)}"
+    tabelle.index.name = "Gatter U = exp(−iGθ)"
     return tabelle
 
 
-def fourier_facts(alpha, n, rand=14.0, punkte=5601):
-    """Der Oszillator H = (x² + p²)/2 und seine Vierteldrehung exp(−i(π/2)·a†a): Sie ist die Fourier-Transformation."""
-    zustand = oscillator.displacement(alpha, n) @ oscillator.vacuum(n)
-    x, p = oscillator.quadratures(n)
-    energien = np.linalg.eigvalsh((x @ x + p @ p) / 2)[:4]
+def fourier_text(alpha, n, r=0.5, rand=14.0, punkte=5601):
+    """Die Vierteldrehung exp(−i(π/2)·a†a) ist die Fourier-Transformation: Vergleich mit dem Fourier-Integral."""
+    zustand = packet(alpha, n, r)
     xs, us = np.linspace(-rand, rand, punkte), np.linspace(-5, 5, 41)
     psi = oscillator.wavefunction(zustand, xs)
     fourier = np.array([np.trapz(psi * np.exp(-1j * u * xs), xs) for u in us]) / np.sqrt(2 * np.pi)
     viertel = oscillator.wavefunction(oscillator.rotate(np.pi / 2, n) @ zustand, us)
     halb = oscillator.wavefunction(oscillator.rotate(np.pi, n) @ zustand, us)
     ganz = oscillator.rotate(2 * np.pi, n) @ zustand
-    return pd.Series({
-        "unterste Niveaus von H = (Q² + P²)/2": ", ".join(de(e, ".1f") for e in energien),
-        "Vierteldrehung gegen Fourier-Integral von ψ": de(np.abs(fourier - viertel).max(), ".1e"),
-        "zwei Vierteldrehungen gegen ψ(−x)": de(np.abs(halb - oscillator.wavefunction(zustand, -us)).max(), ".1e"),
-        "vier Vierteldrehungen gegen ψ": de(np.abs(ganz - zustand).max(), ".1e"),
-    }, name=f"{n} Niveaus")
+    return (f"Vierteldrehung exp(−i·π/2·a†a) gegen das Fourier-Integral von ψ: größte Abweichung {de(np.abs(fourier - viertel).max(), '.0e')}. "
+            f"Zwei Vierteldrehungen geben ψ(−x) (Abweichung {de(np.abs(halb - oscillator.wavefunction(zustand, -us)).max(), '.0e')}), "
+            f"vier geben ψ (Abweichung {de(np.abs(ganz - zustand).max(), '.0e')}).")
 
 
-# ----- Schritt 8, zweites Paar: dasselbe auf einem Gitter aus d Punkten -----
+# ----- Schritt 8: Ort, Impuls und Oszillator auf einem Gitter aus d Punkten -----
 def lattice(d):
     """Gitter aus d Punkten im Abstand a = √(2π/d): Ort Q (diagonal), Impuls P = F Q F†, Shift X, Clock Z, die
     Fourier-Matrix F und a. Die Fläche einer Gitterzelle im Phasenraum ist a² = 2π/d."""
@@ -98,27 +126,6 @@ def lattice(d):
 def weyl_point(q, p, d):
     """Verschiebung um den Gitterpunkt (q, p): D = τ^(qp) X^q Z^p mit der halben Phase τ = e^(iπ/d), τ² = ζ."""
     return np.exp(1j * np.pi * q * p / d) * weyl.operator(q, p, d)
-
-
-def lattice_facts(d):
-    """Shift und Clock sind die Exponentiale von Impuls und Ort; die Fourier-Matrix führt das eine in das andere über."""
-    q, p, x, z, f, a = lattice(d)
-    k = np.arange(-(d // 2), d - d // 2)
-    huepfen = (2 - 2 * np.cos(a * a * k)) / a ** 2                       # Eigenwerte von (2 − X − X†)/a²
-    eins = int(np.argmin(np.abs(k - 1)))
-    hadamard = np.abs(weyl.fourier(2) - clifford.H).max()
-    return pd.Series({
-        "Gitterabstand a = √(2π/d)": de(a, ".4f"),
-        "X − exp(−i·a·P), größter Eintrag": de(np.abs(x - expm(-1j * a * p)).max(), ".1e"),
-        "Z − exp(i·a·Q), größter Eintrag": de(np.abs(z - expm(1j * a * q)).max(), ".1e"),
-        "ZX − ζ·XZ mit ζ = e^(ia²), größter Eintrag": de(np.abs(z @ x - np.exp(1j * a * a) * x @ z).max(), ".1e"),
-        "F† Z F − X, größter Eintrag": de(np.abs(f.conj().T @ z @ f - x).max(), ".1e"),
-        "Spur von [Q, P] (i·d wäre nötig)": de(abs(np.trace(q @ p - p @ q)) + 0.0, ".1e"),
-        "i(X − X†)/(2a) − sin(aP)/a, größter Eintrag": de(np.abs(1j * (x - x.conj().T) / (2 * a) - sinm(a * p) / a).max(), ".1e"),
-        "(2 − X − X†)/a² beim kleinsten Impuls a": f"{de(huepfen[eins], '.4f')} (p² = {de(a * a, '.4f')})",
-        "Fourier-Matrix für d = 2 gegen Hadamard": de(hadamard, ".1e"),
-        "τ·XZ für d = 2 gegen Pauli Y": de(np.abs(weyl_point(1, 1, 2) - clifford.PAULI["Y"]).max(), ".1e"),
-    }, name=f"d = {d}")
 
 
 def harper(d):
@@ -136,32 +143,49 @@ def harper_levels(d, niveaus):
     return werte[:niveaus], phasen, np.abs(f @ h - h @ f).max()
 
 
-def _phase(c):
-    for wert, name in ((1, "1"), (1j, "i"), (-1, "−1"), (-1j, "−i")):
-        if abs(c - wert) < 1e-6:
-            return name
-    return "gemischt"
+# ----- Schritt 8: Shift und Clock als Exponentiale von Impuls und Ort -----
+def lattice_text(d):
+    """Shift und Clock auf d Gitterpunkten gegen die Exponentiale von Impuls und Ort, dazu Weyl-Relation und Fourier."""
+    q, p, x, z, f, a = lattice(d)
+    exponential = max(np.abs(x - expm(-1j * a * p)).max(), np.abs(z - expm(1j * a * q)).max())
+    regel = max(np.abs(z @ x - np.exp(1j * a * a) * x @ z).max(), np.abs(f.conj().T @ z @ f - x).max())
+    return (f"Gitter aus d = {d} Punkten im Abstand a = √(2π/d) = {de(a, '.4f')}: X − e^(−iaP) und Z − e^(iaQ) haben höchstens "
+            f"den Eintrag {de(exponential, '.0e')}. ZX = ζXZ mit ζ = e^(ia²) = e^(2πi/{d}) und X = F†ZF gelten bis {de(regel, '.0e')}.")
 
 
-def harper_frame(groessen, niveaus=5):
-    """Die Niveaus des Gitter-Oszillators nähern sich n + 1/2, und jeder Eigenvektor ist ein Eigenvektor der
-    Fourier-Matrix: Sie vertauscht den kinetischen mit dem potentiellen Teil und lässt die Summe fest."""
-    spalten = {"Oszillator: n + ½": [de(k + 0.5, ".1f") for k in range(niveaus)]}
-    for d in groessen:
-        werte, phasen, _ = harper_levels(d, niveaus)
-        spalten[f"d = {d}"] = [de(w, ".3f") for w in werte]
-    spalten[f"Eigenwert von F (d = {groessen[-1]})"] = [_phase(c) for c in phasen]
-    tabelle = pd.DataFrame(spalten, index=[f"n = {k}" for k in range(niveaus)])
-    return tabelle
+def kinetic_text(d, niveaus=3):
+    """Die Energieterme auf dem Gitter: Hüpfen (2 − X − X†)/a² gegen P², und die Niveaus des Gitter-Oszillators."""
+    a = lattice(d)[5]
+    huepfen = (2 - 2 * np.cos(a * a)) / a ** 2                           # Eigenwert beim kleinsten Impuls p = a
+    werte, _, vertauscht = harper_levels(d, niveaus)
+    return (f"d = {d}: (2 − X − X†)/a² hat beim kleinsten Impuls p = a den Eigenwert {de(huepfen, '.4f')}, P² hat dort {de(a * a, '.4f')}. "
+            f"Der Oszillator auf dem Gitter, ½[(2 − X − X†) + (2 − Z − Z†)]/a², hat die untersten Niveaus "
+            f"{'; '.join(de(w, '.3f') for w in werte)} (im Kontinuum {'; '.join(de(k + 0.5, '.1f') for k in range(niveaus))}) "
+            f"und vertauscht mit der Fourier-Matrix F (größter Eintrag von FH − HF: {de(vertauscht, '.0e')}).")
 
 
-def harper_text(d):
-    _, _, vertauscht = harper_levels(d, 1)
-    return (f"F H F† − H auf dem Gitter mit d = {d}: größter Eintrag {de(vertauscht, '.1e')}. Die Fourier-Matrix tauscht "
-            "X + X† (kinetisch) gegen Z + Z† (potentiell); die Summe bleibt.")
+def qubit_text():
+    """d = 2: Shift und Clock sind die Paulis X und Z, die Fourier-Matrix ist das Hadamard-Gatter, τXZ ist Y."""
+    x, z, _ = weyl.clock_shift(2)
+    paulis = max(np.abs(x - clifford.PAULI["X"]).max(), np.abs(z - clifford.PAULI["Z"]).max())
+    hadamard = np.abs(weyl.fourier(2) - clifford.H).max()
+    y = np.abs(weyl_point(1, 1, 2) - clifford.PAULI["Y"]).max()
+    return (f"d = 2 (Qubit): Shift und Clock sind die Paulis X und Z (Abweichung {de(paulis, '.0e')}), die Fourier-Matrix ist das "
+            f"Hadamard-Gatter ({de(hadamard, '.0e')}), und die Verschiebung um den Gitterpunkt (1, 1) ist τXZ = iXZ = Y ({de(y, '.0e')}).")
 
 
-# ----- Schritt 13: Welche Lie-Algebra erzeugt eine Menge von Erzeugern? -----
+# ----- Schritt 9: Welche Lie-Algebra erzeugt eine Menge von Erzeugern? -----
+def nonlinear_text(alpha, n, gamma=0.05):
+    """Ein Erzeuger vom Grad 3 wirkt nicht mehr linear auf (Q, P): exp(−iγQ³) gibt P → P − 3γQ²."""
+    zustand = packet(alpha, n)
+    q, _ = oscillator.quadratures(n)
+    (mq, mp), _ = oscillator.moments(zustand)
+    q2 = (zustand.conj() @ q @ q @ zustand).real
+    (_, danach), _ = oscillator.moments(expm(-1j * gamma * q @ q @ q) @ zustand)
+    return (f"Grad 3 am kohärenten Zustand: exp(−i·{de(gamma, 'g')}·Q³) wirkt als P → P − 3γQ². ⟨P⟩ wird {de(danach, '.3f')} "
+            f"(⟨P⟩ − 3γ⟨Q²⟩ = {de(mp - 3 * gamma * q2, '.3f')}); aus den Mittelwerten allein, ⟨P⟩ − 3γ⟨Q⟩², käme "
+            f"{de(mp - 3 * gamma * mq ** 2, '.3f')}.")
+
 def poly(*monome):
     """Polynom in x und p in der Schreibweise „x links von p“: poly((2, 0), (0, 2)) ist x² + p²; ein drittes Element
     je Monom ist der Koeffizient."""
@@ -190,98 +214,6 @@ def degree(f):
     return max((a + b for a, b in f), default=0)
 
 
-def _unabhaengig(vektoren, tol=1e-9):
-    """Größte linear unabhängige Auswahl (über den komplexen Zahlen) aus einer Liste gleich langer Vektoren."""
-    auswahl, orth = [], []
-    for nummer, v in enumerate(vektoren):
-        rest = np.array(v, dtype=complex)
-        norm = np.linalg.norm(rest)
-        if norm == 0:
-            continue
-        rest = rest / norm
-        for o in orth:
-            rest = rest - np.vdot(o, rest) * o
-        if np.linalg.norm(rest) > tol:
-            orth.append(rest / np.linalg.norm(rest))
-            auswahl.append(nummer)
-    return auswahl
-
-
-def closure_rounds(erzeuger, klammer, vektor, runden):
-    """Dimension des Raums nach 0, 1, 2, … Runden: In jeder Runde kommen alle Klammern von je zwei Elementen dazu.
-    vektor macht aus einem Element und der Liste aller Elemente Koordinaten für den Test auf lineare Unabhängigkeit."""
-    elemente = list(erzeuger)
-    elemente = [elemente[i] for i in _unabhaengig([vektor(e, elemente) for e in elemente])]
-    dimensionen = [len(elemente)]
-    for _ in range(runden):
-        kandidaten = elemente + [klammer(a, b) for a, b in itertools.combinations(elemente, 2)]
-        elemente = [kandidaten[i] for i in _unabhaengig([vektor(e, kandidaten) for e in kandidaten])]
-        dimensionen.append(len(elemente))
-    return dimensionen
-
-
-def _poly_vektor(f, alle):
-    monome = sorted({m for g in alle for m in g})
-    return [f.get(m, 0) for m in monome]
-
-
-def boson_rounds(erzeuger, runden=3):
-    return closure_rounds(erzeuger, commutator, _poly_vektor, runden)
-
-
-def majoranas(moden):
-    """2·moden Majorana-Operatoren als Pauli-Strings (Jordan-Wigner): γ_a γ_b + γ_b γ_a = 2δ_ab."""
-    x, y, z = su2.SIGMA
-    eins = np.eye(2, dtype=complex)
-
-    def kette(faktoren):
-        m = np.eye(1, dtype=complex)
-        for f in faktoren:
-            m = np.kron(m, f)
-        return m
-    liste = []
-    for k in range(moden):
-        for letzter in (x, y):
-            liste.append(kette([z] * k + [letzter] + [eins] * (moden - k - 1)))
-    return liste
-
-
-def fermion_rounds(moden, mit_grad_4, runden=3):
-    """Alle Produkte zweier Majoranas (Grad 2), wahlweise dazu ein Produkt von vieren (Grad 4)."""
-    g = majoranas(moden)
-    erzeuger = [g[a] @ g[b] for a, b in itertools.combinations(range(2 * moden), 2)]
-    if mit_grad_4:
-        erzeuger.append(1j * g[0] @ g[1] @ g[2] @ g[3])
-    return closure_rounds(erzeuger, lambda a, b: a @ b - b @ a, lambda m, alle: m.ravel(), runden)
-
-
-def _fermion_ergebnis(moden, runden):
-    """Vergleich mit allen geraden Produkten von Majoranas außer der Identität und der Parität γ₁γ₂…γ₂ₙ."""
-    if moden == 2:                                                      # γ₁γ₂γ₃γ₄ ist dann selbst die Parität
-        return "die Parität vertauscht mit allem: nur 1 dazu"
-    gerade = 2 ** (2 * moden - 1) - 2
-    erreicht = fermion_rounds(moden, True, runden)[-1]
-    if erreicht == gerade:
-        return f"{erreicht} von {gerade}: alles Gerade außer 1 und Parität"
-    return f"{erreicht} von {gerade} geraden Produkten, wächst noch"
-
-
-def closure_frame(runden=3, moden=3):
-    """Die Leiter als Rechnung: Erzeuger bis Grad 2 erzeugen eine kleine Lie-Algebra, die sich nach einer Runde nicht
-    mehr ändert. Mit einem Erzeuger vom Grad 3 (Bosonen) oder 4 (Fermionen) wächst sie weiter."""
-    x, p, xx, pp, xxx = poly((1, 0)), poly((0, 1)), poly((2, 0)), poly((0, 2)), poly((3, 0))
-    faelle = [
-        ("Oszillator: Q, P (Grad 1)", boson_rounds([x, p], runden), "schließt: Heisenberg-Algebra aus Q, P, 1"),
-        ("Oszillator: Q², P² (Grad 2)", boson_rounds([xx, pp], runden), "schließt: sp(2, ℝ)"),
-        ("Oszillator: Q, P, Q², P² (Grad ≤ 2)", boson_rounds([x, p, xx, pp], runden), "schließt: sp(2, ℝ) mit Heisenberg"),
-        ("Oszillator: Q², P², Q³ (Grad 3 dazu)", boson_rounds([xx, pp, xxx], runden), "schließt nicht: wächst ohne Ende"),
-        (f"Fermionen, {moden} Moden: alle γγ (Grad 2)", fermion_rounds(moden, False, runden), f"schließt: so({2 * moden})"),
-        ("Fermionen: dazu γ₁γ₂γ₃γ₄ (Grad 4)", fermion_rounds(moden, True, runden), _fermion_ergebnis(moden, runden)),
-    ]
-    return pd.DataFrame({name: {"Dimension nach 0, 1, 2, … Runden von Klammern": ", ".join(str(d) for d in dims), "Ergebnis": ergebnis}
-                         for name, dims, ergebnis in faelle}).T
-
-
 def bracket_text():
     """Zwei Klammern zum Nachlesen: Grad 2 mit Grad 2 bleibt Grad 2, Grad 3 mit Grad 2 bleibt Grad 3, Grad 3 mit Grad 3 gibt Grad 4."""
     xx, pp, xxx, ppp = poly((2, 0)), poly((0, 2)), poly((3, 0)), poly((0, 3))
@@ -290,7 +222,7 @@ def bracket_text():
             "Nur bis Grad 2 bleibt man unter sich.")
 
 
-# ----- Schritt 13, zweites Paar: Stufen der Clifford-Hierarchie und Kosten -----
+# ----- Schritt 9, zweites Paar: Stufen der Clifford-Hierarchie und Kosten -----
 def _ist_weyl(m, d):
     """Ist m bis auf eine Phase ein Weyl-Operator X^a Z^b?"""
     return any(abs(abs(np.trace(weyl.operator(a, b, d).conj().T @ m)) - d) < 1e-8 for a in range(d) for b in range(d))
@@ -338,23 +270,13 @@ def hierarchy_text(d=3):
             f"{level(np.diag(zeta ** (k ** 3)), d)}, keine kubische Phase. T X T† − (X + Y)/√2 = {de(zweig, '.1e')}: Aus einem Pauli werden zwei.")
 
 
-def cost_frame(qubits=(1, 2, 3, 10, 50)):
-    """Größen zur Simulation: Zahl der symplektischen Bitmatrizen (Clifford-Gatter bis auf Paulis und Phase), ihre
-    Abschätzung 2^(2n² + n), Bits des Tableaus und Amplituden des Zustandsvektors."""
-    zeilen = {}
-    for n in qubits:
-        ordnung = clifford.sp_order(n)
-        zeilen[f"n = {n}"] = {"|Sp(2n, 2)|": f"{ordnung:,}".replace(",", " ") if ordnung < 10 ** 12 else f"2^{de(math.log2(ordnung), '.1f')}",
-                              "Abschätzung 2^(2n² + n)": f"2^{2 * n * n + n}",
-                              "Bits des Tableaus 2n(2n + 1)": f"{2 * n * (2 * n + 1):,}".replace(",", " "),
-                              "Amplituden 2ⁿ": f"{2 ** n:,}".replace(",", " ") if n <= 30 else f"2^{n}"}
-    return pd.DataFrame(zeilen).T
-
-
-def magic_frame(t_gatter=(10, 20, 50, 100), exponent=0.396):
-    """Kosten jenseits der Clifford-Gatter: Ein Zustand aus t Gattern T lässt sich als Summe von höchstens etwa
-    2^(0,396·t) Stabilizer-Zuständen schreiben (Qassim, Pashayan, Gosset 2021); die Zahl der Qubits geht nur polynomial ein."""
-    return pd.DataFrame({f"t = {t}": {"Stabilizer-Zustände, etwa 2^(0,396·t)": f"{2 ** (exponent * t):,.0f}".replace(",", " ") if exponent * t < 40
-                                      else f"2^{de(exponent * t, '.1f')}",
-                                      "zum Vergleich 2^t": f"{2 ** t:,}".replace(",", " ") if t <= 30 else f"2^{t}"}
-                         for t in t_gatter}).T
+def simulation_text(qubits=(1, 2, 3), gross=50, t=100, exponent=0.396):
+    """Größen zur Simulation als Text: Zahl der Clifford-Gatter bis auf Paulis und Phase, Bits des Tableaus gegen
+    Amplituden des Zustandsvektors, und die Zahl der Stabilizer-Zustände für t Gatter T (etwa 2^(0,396·t); Qassim,
+    Pashayan, Gosset 2021)."""
+    ordnungen = "; ".join(f"{clifford.sp_order(n):,}".replace(",", " ") for n in qubits)
+    mantisse, zehner = f"{2 ** (exponent * t):.0e}".split("e")
+    bits = f"{2 * gross * (2 * gross + 1):,}".replace(",", " ")
+    return (f"Clifford-Gatter bis auf Paulis und Phase, |Sp(2n, 2)|, für n = {', '.join(str(n) for n in qubits)}: {ordnungen} "
+            f"(etwa 2^(2n² + n)). Für {gross} Qubits hat das Tableau {bits} Bits, der Zustandsvektor 2^{gross} Amplituden. "
+            f"{t} Gatter T kosten etwa 2^{de(exponent * t, '.1f')} ≈ {mantisse}·10^{int(zehner)} Stabilizer-Zustände statt 2^{t}.")

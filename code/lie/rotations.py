@@ -2,8 +2,9 @@
 
 Eine Drehung ist eine 3×3-Matrix R mit RᵀR = 1 und det R = 1. Jede entsteht aus einem Erzeuger, einer
 antisymmetrischen Matrix K, als R = exp(θK). Dieses Modul baut Drehungen auf drei Wegen (Rodrigues-Formel, Reihe,
-viele kleine Schritte), holt den Erzeuger aus der Drehung zurück (Logarithmus), prüft die Klammern der Erzeuger und
-setzt zwei Drehungen über Quaternionen zusammen (Gegenprobe zur BCH-Reihe). Schritte 1 bis 3. Keine Daten von außen.
+viele kleine Schritte), holt den Erzeuger aus der Drehung zurück (Logarithmus), fährt die Schleife aus vier
+kleinen Drehungen und setzt zwei Drehungen über Quaternionen zusammen (Gegenprobe zur BCH-Reihe). Schritte 2 bis 4.
+Keine Daten von außen.
 """
 import numpy as np
 import pandas as pd
@@ -70,7 +71,7 @@ def angle(r):
     return float(np.degrees(np.arccos(np.clip((np.trace(r) - 1) / 2, -1, 1))))
 
 
-# ----- Schritt 1: Drehung aus dem Erzeuger -----
+# ----- Schritt 2: Drehung aus dem Erzeuger -----
 def facts(achse, grad):
     """Eine Drehung auf drei Wegen gebaut und an ihren Eigenschaften geprüft."""
     k, theta = generator(achse), np.radians(grad)
@@ -90,19 +91,6 @@ def facts(achse, grad):
     }, name=f"{de(grad, 'g')}° um ({', '.join(de(a, 'g') for a in achse)})")
 
 
-def steps_frame(achse, grad, schritte):
-    """(1 + θK/N)^N für wachsendes N: Abstand zur Drehung und Determinante. Ein einzelner Schritt ist keine
-    Drehung (er streckt), erst der Grenzwert ist eine."""
-    x, r = np.radians(grad) * generator(achse), rotation(achse, grad)
-    zeilen = {}
-    for n in schritte:
-        p = small_steps(x, n)
-        fehler = np.abs(p - r).max()
-        zeilen[f"{n:,}".replace(",", " ")] = {"größte Abweichung von R": de(fehler, ".2e"), "Abweichung × N": de(fehler * n, ".3f"),
-                                             "Determinante": de(det(p), ".6f")}
-    return pd.DataFrame(zeilen).T.rename_axis("Schritte N")
-
-
 def order_text(grad):
     """Zwei Drehungen um x und y in beiden Reihenfolgen: Um welchen Winkel unterscheiden sich die Ergebnisse?"""
     rx, ry = rotation((1, 0, 0), grad), rotation((0, 1, 0), grad)
@@ -114,30 +102,7 @@ def order_text(grad):
             f"({', '.join(de(a + 0.0, '.2f') for a in np.round(achse, 2))}).")
 
 
-# ----- Schritt 2: die Lie-Algebra -----
-def curve(t):
-    """Eine Kurve von Drehungen durch die Identität: R(t) = R_x(t) · R_y(2t) · R_z(−t), t in Radiant."""
-    return expm(t * LX) @ expm(2 * t * LY) @ expm(-t * LZ)
-
-
-def algebra_facts(seed=1, h=1e-5):
-    """Was die Erzeuger zur Lie-Algebra macht: Tangente an die Gruppe, Kreuzprodukt, Jacobi, Abgeschlossenheit."""
-    rng = np.random.default_rng(seed)
-    a, b = rng.normal(size=3), rng.normal(size=3)
-    r = rotation(rng.normal(size=3), 70.0)
-    tangente = (curve(h) - curve(-h)) / (2 * h)
-    c = vee(tangente)
-    return pd.Series({
-        "Ableitung der Kurve R(t) bei t = 0": brackets.term(np.round(c, 6), NAMEN),
-        "ihr symmetrischer Teil, größter Eintrag": de(np.abs(tangente + tangente.T).max(), ".1e"),
-        "[â, b̂] − (a × b)^, größter Eintrag": de(np.abs(brackets.comm(hat(a), hat(b)) - hat(np.cross(a, b))).max(), ".1e"),
-        "R â Rᵀ − (Ra)^, größter Eintrag": de(np.abs(r @ hat(a) @ r.T - hat(r @ a)).max(), ".1e"),
-        "Jacobi-Identität, größter Rest": de(brackets.jacobi(L), ".1e"),
-        "aus L_x und L_y allein erzeugt": f"{len(brackets.closure([LX, LY]))} Dimensionen",
-        "Killing-Form, Vorzeichen der Eigenwerte": brackets.killing(L)[1],
-    }, name="so(3)")
-
-
+# ----- Schritt 3: die Lie-Algebra -----
 def loop(x, y, eps):
     """Vier kleine Bewegungen im Kreis: e^{εX} e^{εY} e^{−εX} e^{−εY}. Würden X und Y vertauschen, käme die
     Identität heraus."""
@@ -151,17 +116,7 @@ def loop_values(x, y, epsilons):
     return np.array(winkel), np.array(rest)
 
 
-def loop_frame(x, y, epsilons):
-    """Tabelle zur Schleife; die letzte Zeile ist die Steigung im doppelt logarithmischen Bild."""
-    winkel, rest = loop_values(x, y, epsilons)
-    tabelle = pd.DataFrame({"Winkel der Schleife": [de(w, ".3e") for w in winkel], "ε²": [de(e * e, ".3e") for e in epsilons],
-                            "Abstand zu exp(ε²[X, Y])": [de(r, ".1e") for r in rest]},
-                           index=[f"ε = {de(e, 'g')}" for e in epsilons])
-    tabelle.loc["Steigung"] = [de(brackets.slope(epsilons, winkel)), "2", de(brackets.slope(epsilons, rest))]
-    return tabelle
-
-
-# ----- Schritt 3: zwei Drehungen zusammensetzen -----
+# ----- Schritt 4: zwei Drehungen zusammensetzen -----
 def quaternion(vektor):
     """Drehvektor ↦ Quaternion (cos θ/2, sin θ/2 · Achse)."""
     theta = np.linalg.norm(vektor)
