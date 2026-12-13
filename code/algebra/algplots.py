@@ -14,7 +14,6 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
-import galois
 import groups
 import modular
 import molecules
@@ -667,7 +666,7 @@ def galois_correspondence_figure():
     a.plot(r_rad * np.cos(t), r_rad * np.sin(t), color=HELL, linewidth=1.1, linestyle="--", zorder=1)
     a.axhline(0, color=HELL, linewidth=0.9, zorder=1), a.axvline(0, color=HELL, linewidth=0.9, zorder=1)
     a.plot([-1.65, 1.65], [0, 0], color=ORANGE, linewidth=1.3, linestyle=(0, (5, 3)), alpha=0.85, zorder=2)
-    a.text(-1.60, 0.09, "Spiegelung s (kompl. Konjugation)", color=ORANGE, fontsize=8.0, ha="left", va="bottom")
+    a.text(-0.82, 0.07, "Spiegelung s (kompl. Konjugation)", color=ORANGE, fontsize=8.0, ha="left", va="bottom")
     winkel = [0.0, 2 * np.pi / 3, 4 * np.pi / 3]
     pts = np.array([[r_rad * np.cos(w), r_rad * np.sin(w)] for w in winkel])
     tri = np.vstack([pts, pts[0]])
@@ -695,14 +694,14 @@ def galois_correspondence_figure():
     for p, q, col, lw in [(ug_s3, ug_a3, BLAU, 2.0), (ug_a3, ug_e, BLAU, 2.0), (fk_q, fk_qw, GRUEN, 2.2), (fk_qw, fk_l, GRUEN, 2.2)] + [
         (ende, mitte, HELL, 1.2) for ende, gruppe in ((ug_s3, ug_sp), (ug_e, ug_sp), (fk_q, fk_kub), (fk_l, fk_kub)) for mitte in gruppe]:
         b.plot([p[0], q[0]], [p[1], q[1]], color=col, linewidth=lw, zorder=1)
-    for x1, x2, y, col in [(ug_s3[0] + 0.65, fk_q[0] - 0.65, 4.2, BLAU), (ug_a3[0] + 0.84, fk_qw[0] - 0.68, 2.85, BLAU),
-                           (ug_sp[2][0] + 0.48, fk_kub[0][0] - 0.48, 1.65, ORANGE), (ug_e[0] + 0.65, fk_l[0] - 0.78, 0.35, BLAU)]:
+    for x1, x2, y, col in [(ug_s3[0] + 0.83, fk_q[0] - 0.65, 4.2, BLAU), (ug_a3[0] + 0.84, fk_qw[0] - 0.68, 2.85, BLAU),
+                           (ug_sp[2][0] + 0.48, fk_kub[0][0] - 0.48, 1.65, ORANGE), (ug_e[0] + 0.83, fk_l[0] - 0.78, 0.35, BLAU)]:
         b.annotate("", (x2, y), (x1, y), arrowprops={"arrowstyle": "<->", "color": col, "linewidth": 1.3, "linestyle": (0, (3, 2))}, zorder=2)
-    _galois_box(b, *ug_s3, 1.20, 0.56, "S₃", "|H| = 6 (normal)", BLAU, BLAU_HELL)
+    _galois_box(b, *ug_s3, 1.56, 0.56, "S₃", "|H| = 6 (normal)", BLAU, BLAU_HELL)
     _galois_box(b, *ug_a3, 1.56, 0.56, "A₃ = {e, r, r²}", "|H| = 3 (normal)", BLAU, BLAU_HELL)
     for pos, name in zip(ug_sp, ["{e, s}", "{e, sr}", "{e, sr²}"]):
         _galois_box(b, *pos, 0.88, 0.54, name, "|H| = 2", ORANGE, ORANGE_HELL)
-    _galois_box(b, *ug_e, 1.20, 0.56, "{e}", "|H| = 1 (normal)", BLAU, BLAU_HELL)
+    _galois_box(b, *ug_e, 1.56, 0.56, "{e}", "|H| = 1 (normal)", BLAU, BLAU_HELL)
     _galois_box(b, *fk_q, 1.20, 0.56, "ℚ", "Grad 1", BLAU, BLAU_HELL)
     _galois_box(b, *fk_qw, 1.28, 0.56, "ℚ(ω)", "Grad 2 (Galois)", BLAU, BLAU_HELL)
     for pos, name in zip(fk_kub, ["ℚ(∛2)", "ℚ(ω∛2)", "ℚ(ω²∛2)"]):
@@ -725,84 +724,5 @@ def galois_correspondence_figure():
     b.legend(handles=griffe, loc="lower center", ncol=1, fontsize=8.0, frameon=False, bbox_to_anchor=(0.5, -0.17))
     b.set_xlim(-0.25, 10.35), b.set_ylim(-0.15, 5.24), b.axis("off")
     b.set_title("Hauptsatz der Galois-Theorie: Untergruppen ↔ Zwischenkörper", fontsize=10.5, color=TINTE, loc="left")
-    plt.tight_layout()
-    plt.show()
-
-
-def galois_solvability_figure(coeffs=(2, -4, 0, 0, 0, 1)):
-    """Links: Kommutatorreihen von S₂, S₃, S₄ und F₂₀ (kommen bei {e} an) gegen S₅ (Mauer bei A₅ = 60). Mitte: Beweis
-    der Einfachheit von A₅ — alle 16 Teilsummen aus {1} + {12, 12, 15, 20} verfehlen jeden echten Teiler von 60.
-    Rechts: die fünf Nullstellen des konkreten Grad-5-Polynoms in ℂ."""
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 4.7), width_ratios=[1.15, 1.05, 0.95])
-
-    serien = [("S₂ (Grad 2): Z₂", [2, 1], BLAU, ":"),
-              ("S₃ (Grad 3): Z₂, Z₃", [6, 3, 1], BLAU, "-."),
-              ("S₄ (Grad 4): Z₂, Z₃, Z₂²", [24, 12, 4, 1], BLAU, "-"),
-              ("F₂₀ (x⁵−2): Z₄, Z₅", [20, 5, 1], GRUEN, "-"),
-              ("S₅ (Grad 5): fest bei A₅!", [120, 60, 60, 60], ORANGE, "--")]
-    for name, ordn, farbe, ls in serien:
-        xs = np.arange(len(ordn))
-        a.semilogy(xs, ordn, color=farbe, marker="o", markersize=6.2, linewidth=2.1, linestyle=ls, label=name)
-        for x, y in zip(xs, ordn):
-            if y == 1 or (name.startswith("S₅") and x > 1):
-                continue
-            dy = 1.32 if name.startswith(("S₅", "S₄")) else (0.64 if name.startswith("F₂₀") and x == 0 else (1.35 if name.startswith("F₂₀") else 0.65))
-            a.text(x, y * dy, str(y), fontsize=8.0, color=farbe, ha="center", va="center", fontweight="bold")
-    a.axhline(1, color=TINTE, linewidth=1.0, linestyle=":")
-    a.text(3.12, 1.18, "{e}: aufgelöst", fontsize=8.0, color=TINTE, ha="right", va="bottom")
-    a.annotate("Mauer A₅\n([A₅, A₅] = A₅)", (1.6, 60), (1.75, 20),
-               arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 1.3},
-               fontsize=8.2, fontweight="bold", color=ORANGE, ha="center")
-    a.set_xticks([0, 1, 2, 3], ["G", "G'", "G''", "G'''"])
-    a.set_ylim(0.62, 650), a.set_xlim(-0.25, 3.25)
-    _achse(a, "Kommutatorreihe: Nur bis Grad 4 bei {e}", "Stufe der Kommutatorreihe", "Ordnung |G⁽ᵏ⁾|")
-    a.legend(fontsize=7.4, frameon=False, loc="upper right")
-
-    d = galois.a5_simplicity_data()
-    for t in [x for x in d["divisors"] if 1 < x < d["order"]]:
-        b.axvline(t, color=BLAU_HELL, linewidth=2.6, zorder=1)
-        if t >= 10:
-            b.text(t, 0.96, str(t), fontsize=7.6, color=BLAU, ha="center", va="top")
-    b.text(4.0, 0.96, "2..6", fontsize=7.6, color=BLAU, ha="center", va="top")
-    b.axvline(1, color=BLAU, linewidth=1.2, linestyle=":", zorder=1)
-    b.axvline(60, color=BLAU, linewidth=1.2, linestyle=":", zorder=1)
-    echte = [s for s in d["sums"] if 1 < s < d["order"]]
-    b.scatter(echte, [0.46] * len(echte), color=ORANGE, s=58, zorder=4, label="echte Klassensumme 1 + …")
-    b.scatter([1, 60], [0.46, 0.46], color=BLAU, s=72, zorder=5, label="trivial: {e} (1) und A₅ (60)")
-    for s in echte:
-        b.text(s, 0.34, str(s), fontsize=7.5, color=ORANGE, ha="center", va="top", fontweight="bold")
-    b.text(1, 0.58, "1", fontsize=8.0, color=BLAU, ha="center", va="bottom", fontweight="bold")
-    b.text(60, 0.58, "60", fontsize=8.0, color=BLAU, ha="center", va="bottom", fontweight="bold")
-    b.text(30, 0.14, "Klassengrößen von A₅: 1, 12, 12, 15, 20\nKein oranger Punkt trifft einen blauen Teiler (0 Treffer)!",
-           fontsize=8.0, color=TINTE, ha="center", va="center",
-           bbox={"facecolor": "white", "edgecolor": ORANGE, "linewidth": 0.9, "pad": 3.0})
-    b.set_xlim(-3, 64), b.set_ylim(0.0, 1.04), b.set_yticks([])
-    _achse(b, "A₅ hat keinen echten Normalteiler", "Größe (blaue Balken = echte Teiler von 60)", "")
-    b.grid(axis="x", visible=False), b.grid(axis="y", visible=False)
-    b.legend(fontsize=7.6, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 0.85))
-
-    info = galois.quintic_analysis(coeffs)
-    c.axhline(0, color=HELL, linewidth=1.0, zorder=1), c.axvline(0, color=HELL, linewidth=1.0, zorder=1)
-    if info["real"]:
-        nr = len(info["real"])
-        c.scatter(info["real"], [0] * nr, color=BLAU, s=64, zorder=4, label=f"{nr} reelle Nullstelle" + ("" if nr == 1 else "n"))
-    if info["complex"]:
-        c.scatter([z.real for z in info["complex"]], [z.imag for z in info["complex"]], color=ORANGE, s=64, zorder=5,
-                  label=f"{len(info['complex'])} komplexe (konjugiert)")
-        for k in range(0, len(info["complex"]), 2):
-            z1, z2 = info["complex"][k], info["complex"][k + 1]
-            c.annotate("", (z2.real, z2.imag + 0.12), (z1.real, z1.imag - 0.12),
-                       arrowprops={"arrowstyle": "<->", "color": ORANGE, "linewidth": 1.6, "linestyle": "--"}, zorder=3)
-    if len(info["real"]) == 3 and len(info["complex"]) == 2:
-        c.text(info["complex"][0].real + 0.12, 0.08, "Konjugation =\nTransposition", color=ORANGE, fontsize=7.9,
-               fontweight="bold", ha="left", va="bottom")
-    lim = max(1.6, np.abs(info["roots"]).max() * 1.32)
-    c.set_xlim(-lim, lim), c.set_ylim(-lim, lim), c.set_aspect("equal")
-    mod_s = ", ".join(f"mod {p}: {'+'.join(map(str, t))}" for p, t in info["mod_types"].items() if t is not None)
-    _achse(c, f"Nullstellen von {info['name']}", "Realteil", "Imaginärteil")
-    c.legend(fontsize=7.6, frameon=False, loc="lower left")
-    c.text(0.03, 0.96, f"{mod_s}\n→ Gal = S₅ (120)" if info["generated_order"] == 120 else mod_s,
-           transform=c.transAxes, fontsize=7.6, color=TINTE, ha="left", va="top",
-           bbox={"facecolor": "white", "edgecolor": HELL, "linewidth": 0.8, "pad": 2.5})
     plt.tight_layout()
     plt.show()
