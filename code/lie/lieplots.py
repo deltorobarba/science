@@ -228,7 +228,7 @@ def scheme_figure():
          ("su(2)", r"$-i\theta\, n \cdot \sigma/2$,   antihermitesch"),
          ("SU(2)", r"Gatter  $U = e^{-i\theta\, n \cdot \sigma/2}$"),
          ("Clifford-Gatter eines Qubits", r"$\theta = 90°$:  24 Gatter bis auf Phase")),
-        ("Exponentiation, Clock and Shift", "Oszillator, Grad 1",
+        ("Oscillator: Clock and Shift", "Oszillator, Grad 1",
          ("Heisenberg-Algebra", r"$-i(qP - pQ)$,   $[Q, P] = i$"),
          ("Heisenberg-Gruppe", r"Verschiebung  $D = e^{-i(qP - pQ)}$"),
          ("Pauli-Gruppe: Shift und Clock", r"$X = e^{-iaP}$,  $Z = e^{iaQ}$,  $a = \sqrt{2\pi/d}$")),
@@ -570,7 +570,7 @@ def oscillator_figure(alpha, n):
     plt.show()
 
 
-# ----- Schritt 7: Gatter als Exponentiale von P, Q und H -----
+# ----- Schritt 6: Gatter als Exponentiale von P, Q und H -----
 def _dichte(ax, werte, davor, danach, farbe, hell, text, pfeil=None):
     """Eine Verteilung vor (grau gestrichelt) und nach (farbig) einem Gatter, mit einer Zeile Text und wahlweise
     einem Pfeil zwischen den Mittelwerten."""
@@ -630,7 +630,7 @@ def gate_figure(alpha, n, strecke=1.2, stoss=0.8, r=0.5):
     plt.show()
 
 
-# ----- Schritt 8: Clock und Shift -----
+# ----- Schritt 6: Clock und Shift -----
 def clock_figure(d, groessen):
     """Links die Uhr: Die Eigenwerte von Z sind d Punkte auf dem Einheitskreis, X schiebt jeden Zustand zum
     nächsten. Mitte der Exponent k in P·Q = ζ^k·Q·P für alle Paare der d² Operatoren X^a Z^b. Rechts die irreduziblen
@@ -673,7 +673,7 @@ def clock_figure(d, groessen):
     plt.show()
 
 
-# ----- Schritt 9: die Leiter der Grade -----
+# ----- Schritt 7: die Leiter der Grade -----
 def _feld(ax, x, y, titel, zeilen, farbe, rand, breite=3.6, hoehe=1.05):
     ax.add_patch(FancyBboxPatch((x - breite / 2, y - hoehe / 2), breite, hoehe, boxstyle="round,pad=0.02,rounding_size=0.08",
                                 facecolor=farbe, edgecolor=rand, linewidth=1.2, zorder=3))

@@ -3,11 +3,10 @@
 Ein Gatter ist ein Exponential U = exp(−iGθ) eines hermiteschen Erzeugers G. Beim Oszillator sind die Erzeuger
 Polynome in Ort Q und Impuls P, und ihr Grad entscheidet, was das Gatter kann: Grad 1 verschiebt, Grad 2 dreht und
 quetscht, ab Grad 3 wird die Wirkung auf (Q, P) nichtlinear. Dieses Modul rechnet die Zeitentwicklung eines
-kohärenten Zustands (Schritt 6), wendet exp(−isP), exp(isQ) und die Vierteldrehung auf ein Wellenpaket an und
-vergleicht die Vierteldrehung mit der Fourier-Transformation (Schritt 7), baut auf einem Gitter aus d Punkten Shift
-und Clock als Exponentiale von Impuls und Ort und rechnet den Oszillator auf dem Gitter (Schritt 8). Für die Leiter
-(Schritt 9) bestimmt es den Grad von Klammern: Polynome in x und p mit der Regel p·x = x·p − i (genau gerechnet).
-Dazu die Stufen der Clifford-Hierarchie für diagonale Gatter und die Größen zur Simulation.
+kohärenten Zustands, wendet exp(−isP), exp(isQ) und die Vierteldrehung auf ein Wellenpaket an und
+vergleicht die Vierteldrehung mit der Fourier-Transformation, baut auf einem Gitter aus d Punkten Shift
+und Clock als Exponentiale von Impuls und Ort und rechnet den Oszillator auf dem Gitter (alles Schritt 6). Für die
+Leiter (Schritt 7) bestimmt es den Grad von Klammern: Polynome in x und p mit der Regel p·x = x·p − i (genau gerechnet).
 Keine Daten von außen.
 """
 import math
@@ -64,7 +63,7 @@ def oscillator_text(alpha, n):
             f"Nach der Viertelperiode ist er der kohärente Zustand zu e^(−iπ/2)·α = −i·α: Überlappung {de(treue, '.6f')}.")
 
 
-# ----- Schritt 7: Gatter als Exponentiale der Erzeuger P, Q und H -----
+# ----- Schritt 6: Gatter als Exponentiale der Erzeuger P, Q und H -----
 def densities(zustand, werte):
     """Ortsverteilung |ψ(x)|² und Impulsverteilung |ψ̃(p)|² an denselben Stellen. Die Wellenfunktion im Impuls ist
     die Fourier-Transformierte; sie entsteht aus der Vierteldrehung des Zustands."""
@@ -111,7 +110,7 @@ def fourier_text(alpha, n, r=0.5, rand=14.0, punkte=5601):
             f"vier geben ψ (Abweichung {de(np.abs(ganz - zustand).max(), '.0e')}).")
 
 
-# ----- Schritt 8: Ort, Impuls und Oszillator auf einem Gitter aus d Punkten -----
+# ----- Schritt 6: Ort, Impuls und Oszillator auf einem Gitter aus d Punkten -----
 def lattice(d):
     """Gitter aus d Punkten im Abstand a = √(2π/d): Ort Q (diagonal), Impuls P = F Q F†, Shift X, Clock Z, die
     Fourier-Matrix F und a. Die Fläche einer Gitterzelle im Phasenraum ist a² = 2π/d."""
@@ -143,7 +142,7 @@ def harper_levels(d, niveaus):
     return werte[:niveaus], phasen, np.abs(f @ h - h @ f).max()
 
 
-# ----- Schritt 8: Shift und Clock als Exponentiale von Impuls und Ort -----
+# ----- Schritt 6: Shift und Clock als Exponentiale von Impuls und Ort -----
 def lattice_text(d):
     """Shift und Clock auf d Gitterpunkten gegen die Exponentiale von Impuls und Ort, dazu Weyl-Relation und Fourier."""
     q, p, x, z, f, a = lattice(d)
@@ -174,7 +173,7 @@ def qubit_text():
             f"Hadamard-Gatter ({de(hadamard, '.0e')}), und die Verschiebung um den Gitterpunkt (1, 1) ist τXZ = iXZ = Y ({de(y, '.0e')}).")
 
 
-# ----- Schritt 9: Welche Lie-Algebra erzeugt eine Menge von Erzeugern? -----
+# ----- Schritt 7: Grad der Klammern und Wirkung ab Grad 3 -----
 def nonlinear_text(alpha, n, gamma=0.05):
     """Ein Erzeuger vom Grad 3 wirkt nicht mehr linear auf (Q, P): exp(−iγQ³) gibt P → P − 3γQ²."""
     zustand = packet(alpha, n)
@@ -219,64 +218,4 @@ def bracket_text():
     xx, pp, xxx, ppp = poly((2, 0)), poly((0, 2)), poly((3, 0)), poly((0, 3))
     return (f"Grad der Klammern: [Q², P²] hat Grad {degree(commutator(xx, pp))}, [Q³, P²] hat Grad {degree(commutator(xxx, pp))}, "
             f"[Q³, P³] hat Grad {degree(commutator(xxx, ppp))}. Eine Klammer von Grad a mit Grad b hat höchstens Grad a + b − 2: "
-            "Nur bis Grad 2 bleibt man unter sich.")
-
-
-# ----- Schritt 9, zweites Paar: Stufen der Clifford-Hierarchie und Kosten -----
-def _ist_weyl(m, d):
-    """Ist m bis auf eine Phase ein Weyl-Operator X^a Z^b?"""
-    return any(abs(abs(np.trace(weyl.operator(a, b, d).conj().T @ m)) - d) < 1e-8 for a in range(d) for b in range(d))
-
-
-def level(u, d, hoechste=4):
-    """Stufe eines Gatters auf einem Qudit in der Clifford-Hierarchie: Stufe 1 sind die Weyl-Operatoren (Paulis),
-    Stufe k die Gatter, die jeden Weyl-Operator auf ein Gatter der Stufe k − 1 abbilden. None: über der höchsten Stufe."""
-    if _ist_weyl(u, d):
-        return 1
-    if hoechste == 1:
-        return None
-    stufen = [level(u @ weyl.operator(a, b, d) @ u.conj().T, d, hoechste - 1) for a, b in ((1, 0), (0, 1), (1, 1))]
-    if hoechste > 3:                                                    # ab Stufe 3 keine Gruppe mehr: alle Operatoren prüfen
-        stufen += [level(u @ weyl.operator(a, b, d) @ u.conj().T, d, hoechste - 1) for a in range(d) for b in range(d)]
-    return None if any(s is None for s in stufen) else max(stufen) + 1
-
-
-def hierarchy_frame(d=5, grade=(1, 2, 3, 4)):
-    """Diagonale Gatter mit einer Phase, die ein Polynom im Platz k ist: Der Grad des Polynoms ist die Stufe der
-    Hierarchie. Auf dem Qudit ζ^(k^g) (d prim und größer als g), auf dem Qubit die Reihe Z, S, T, √T."""
-    k = np.arange(d)
-    zeta = np.exp(2j * np.pi / d)
-    namen = {1: "Z", 2: "S", 3: "T", 4: "√T"}
-    hoch = {1: "k", 2: "k²", 3: "k³", 4: "k⁴"}
-    zeilen = {}
-    for g in grade:
-        qudit = level(np.diag(zeta ** (k ** g)), d)
-        qubit = level(np.diag([1, np.exp(1j * np.pi / 2 ** (g - 1))]), 2)
-        zeilen[f"Grad {g}"] = {f"Qudit, d = {d}": f"|k⟩ → ζ^({hoch[g]})|k⟩: Stufe {qudit}",
-                               "Qubit": f"{namen[g]} = diag(1, e^(iπ{'/' + str(2 ** (g - 1)) if g > 1 else ''})): Stufe {qubit}"}
-    tabelle = pd.DataFrame(zeilen).T
-    tabelle.index.name = "Phase als Polynom im Platz k"
-    return tabelle
-
-
-def hierarchy_text(d=3):
-    """Warum die kubische Phase ein primes d ≥ 5 braucht: Für d = 3 ist k³ ≡ k, die Phase ζ^(k³) ist nur Z."""
-    k = np.arange(d)
-    zeta = np.exp(2j * np.pi / d)
-    _, z, _ = weyl.clock_shift(d)
-    x, y = clifford.PAULI["X"], clifford.PAULI["Y"]
-    zweig = np.abs(clifford.T @ x @ clifford.T.conj().T - (x + y) / np.sqrt(2)).max()
-    return (f"Für d = {d} ist ζ^(k³) − Z = {de(np.abs(np.diag(zeta ** (k ** 3)) - z).max() + 0.0, '.1e')} (k³ ≡ k modulo 3): Stufe "
-            f"{level(np.diag(zeta ** (k ** 3)), d)}, keine kubische Phase. T X T† − (X + Y)/√2 = {de(zweig, '.1e')}: Aus einem Pauli werden zwei.")
-
-
-def simulation_text(qubits=(1, 2, 3), gross=50, t=100, exponent=0.396):
-    """Größen zur Simulation als Text: Zahl der Clifford-Gatter bis auf Paulis und Phase, Bits des Tableaus gegen
-    Amplituden des Zustandsvektors, und die Zahl der Stabilizer-Zustände für t Gatter T (etwa 2^(0,396·t); Qassim,
-    Pashayan, Gosset 2021)."""
-    ordnungen = "; ".join(f"{clifford.sp_order(n):,}".replace(",", " ") for n in qubits)
-    mantisse, zehner = f"{2 ** (exponent * t):.0e}".split("e")
-    bits = f"{2 * gross * (2 * gross + 1):,}".replace(",", " ")
-    return (f"Clifford-Gatter bis auf Paulis und Phase, |Sp(2n, 2)|, für n = {', '.join(str(n) for n in qubits)}: {ordnungen} "
-            f"(etwa 2^(2n² + n)). Für {gross} Qubits hat das Tableau {bits} Bits, der Zustandsvektor 2^{gross} Amplituden. "
-            f"{t} Gatter T kosten etwa 2^{de(exponent * t, '.1f')} ≈ {mantisse}·10^{int(zehner)} Stabilizer-Zustände statt 2^{t}.")
+            "Nur Erzeuger bis Grad 2 sind unter der Klammer abgeschlossen.")

@@ -4,7 +4,7 @@ Auf d Zuständen schiebt X um einen Platz weiter und Z hängt die Phase ζ^j an,
 erfüllen ZX = ζXZ: die Regel der Verschiebungen im Phasenraum, hier ohne Näherung. Für d = 2 sind es die
 Pauli-Matrizen X und Z. Dieses Modul baut die Matrizen, die von ihnen erzeugte Gruppe mit d³ Elementen als Tafel und
 zählt deren irreduzible Darstellungen. Die Gruppentafel und die Charaktertafel rechnen die Module
-groups und characters des Notebooks algebra. Schritte 8 und 9. Keine Daten von außen.
+groups und characters des Notebooks algebra. Schritt 6. Keine Daten von außen.
 """
 import math
 
