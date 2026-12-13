@@ -1,13 +1,12 @@
 """Notebook lie: Abbildungen (Kreis U(1) mit Tangente und Exponentialabbildung, Tafel Lie-Algebra, Lie-Gruppe und
 diskrete Gruppe je Teil des Notebooks, Drehung aus kleinen Schritten und Exponentialreihe, Schleife und Klammer, BCH
-und Trotter, SU(2) über SO(3), Oszillator mit Zeitentwicklung als Drehung, Clock und Shift, Leiter der Grade).
+und Trotter, SU(2) über SO(3), Oszillator mit Zeitentwicklung als Drehung, Leiter der Grade).
 
 Farben: Blau = erste Sorte (X, exakt, auf der Gruppe), Orange = zweite Sorte (Y oder Z, Näherung, Lie-Algebra),
 Grün = Hervorhebung (Klammer, Lücke, Exponentialabbildung), Violett = diskrete Gruppe, Grau = Hilfslinien.
 """
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from scipy.linalg import expm
@@ -16,7 +15,6 @@ import brackets
 import oscillator
 import rotations
 import su2
-import weyl
 from brackets import de
 
 BLAU, ORANGE, GRUEN, TINTE, GRAU = "#257de0", "#f47230", "#00b894", "#1a2028", "#56616f"
@@ -40,24 +38,6 @@ def _achse(ax, titel, x, y):
 
 def _titel(fig, text):
     fig.suptitle(text, fontsize=11, color=TINTE, x=0.01, ha="left")
-
-
-def _raster(ax, nummern, texte, zeilen, spalten, titel, farben, schrift=8.5, x="", y=""):
-    """Tafel als Raster: Farbe je Zelle aus nummern, Text je Zelle aus texte."""
-    n, m = np.shape(nummern)
-    ax.imshow(nummern, cmap=ListedColormap(farben), vmin=-0.5, vmax=len(farben) - 0.5, aspect="equal")
-    for i in range(n):
-        for j in range(m):
-            ax.text(j, i, texte[i][j], ha="center", va="center", fontsize=schrift, color=TINTE)
-    ax.set_xticks(range(m), spalten, fontsize=schrift), ax.set_yticks(range(n), zeilen, fontsize=schrift)
-    ax.xaxis.tick_top(), ax.xaxis.set_label_position("top")
-    ax.set_xticks(np.arange(m + 1) - 0.5, minor=True), ax.set_yticks(np.arange(n + 1) - 0.5, minor=True)
-    ax.grid(which="minor", color="white", linewidth=1.2)
-    ax.tick_params(which="both", length=0)
-    for seite in ax.spines.values():
-        seite.set_visible(False)
-    ax.set_xlabel(x), ax.set_ylabel(y)
-    ax.set_title(titel, fontsize=10.5, color=TINTE, loc="left", pad=10)
 
 
 def _ebene(n):
@@ -565,49 +545,6 @@ def oscillator_figure(alpha, n):
              fontsize=9, frameon=False, loc="center left", bbox_to_anchor=(1.03, 0.5))
     _achse(b, "Zeitentwicklung: Die Amplitude dreht sich, $\\alpha(t) = e^{-it}\\,\\alpha$", "Ort ⟨Q⟩", "Impuls ⟨P⟩")
     plt.tight_layout()
-    plt.show()
-
-
-# ----- Schritt 6: Clock und Shift -----
-def clock_figure(d, groessen):
-    """Links die Uhr: Die Eigenwerte von Z sind d Punkte auf dem Einheitskreis, X schiebt jeden Zustand zum
-    nächsten. Mitte der Exponent k in P·Q = ζ^k·Q·P für alle Paare der d² Operatoren X^a Z^b. Rechts die irreduziblen
-    Darstellungen der Gruppe aus X, Z und ζ für mehrere d: Anzahl mal Dimension."""
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 4.8), width_ratios=[0.8, 1.15, 1.05])
-    kreis = np.linspace(0, 2 * np.pi, 300)
-    a.plot(np.cos(kreis), np.sin(kreis), color=HELL, linewidth=1.2)
-    winkel = 2 * np.pi * np.arange(d) / d
-    for j, phi in enumerate(winkel):
-        bogen = phi + np.linspace(0.16, 0.84, 40) * 2 * np.pi / d
-        a.plot(0.78 * np.cos(bogen), 0.78 * np.sin(bogen), color=ORANGE, linewidth=1.8)
-        a.annotate("", (0.78 * np.cos(bogen[-1]), 0.78 * np.sin(bogen[-1])), (0.78 * np.cos(bogen[-3]), 0.78 * np.sin(bogen[-3])),
-                   arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 1.8})
-        seite = "left" if np.cos(phi) > 0.3 else "right" if np.cos(phi) < -0.3 else "center"
-        a.text(1.16 * np.cos(phi), 1.2 * np.sin(phi), f"|{j}⟩: ζ" + str(j).translate(HOCH), fontsize=9, color=TINTE, ha=seite, va="center")
-    a.scatter(np.cos(winkel), np.sin(winkel), color=BLAU, s=70, zorder=4)
-    a.set_xlim(-1.75, 1.75), a.set_ylim(-1.5, 1.5)
-    a.set_aspect("equal"), a.set_axis_off()
-    a.set_title(f"d = {d}: Z liest ab (blau), X stellt weiter (orange)", fontsize=10.5, color=TINTE, loc="left")
-    tafel, paare = weyl.phase_table(d)
-    namen = [f"{p}{q}" for p, q in paare]
-    farben = [LEER, BLAU_HELL, ORANGE_HELL, GRUEN_HELL, "#ece3f7", "#fdf1c7", "#f9d9e5", "#d5eef5"][:max(d, 2)]
-    _raster(b, tafel, tafel.astype(str), namen, namen, "Exponent k in P·Q = ζ^k·Q·P (0: sie vertauschen)", farben,
-            schrift=7.5 if d <= 3 else 6, x="Q = X^a Z^b, geschrieben ab", y="P")
-    dims = sorted({k for g in groessen for k in weyl.irreps_theory(g)})
-    for i, g in enumerate(groessen):
-        for k, anzahl in weyl.irreps_theory(g).items():
-            farbe = GRAU if k == 1 else BLAU if k == g else ORANGE
-            c.scatter([i], [dims.index(k)], s=520, color={GRAU: LEER, BLAU: BLAU_HELL, ORANGE: ORANGE_HELL}[farbe], edgecolor=farbe,
-                      linewidth=1.5, zorder=3)
-            c.text(i, dims.index(k), str(anzahl), fontsize=9, color=TINTE, ha="center", va="center", zorder=4)
-    c.set_xticks(range(len(groessen)), [str(g) for g in groessen]), c.set_yticks(range(len(dims)), [str(k) for k in dims])
-    c.set_xlim(-0.6, len(groessen) - 0.4), c.set_ylim(-0.6, len(dims) - 0.4)
-    c.legend(handles=[Line2D([], [], marker="o", linestyle="", markerfacecolor=LEER, markeredgecolor=GRAU, markersize=9, label="Dimension 1: ζ wirkt nicht"),
-                      Line2D([], [], marker="o", linestyle="", markerfacecolor=BLAU_HELL, markeredgecolor=BLAU, markersize=9, label="volle Dimension d"),
-                      Line2D([], [], marker="o", linestyle="", markerfacecolor=ORANGE_HELL, markeredgecolor=ORANGE, markersize=9, label="dazwischen (d nicht prim)")],
-             fontsize=8, frameon=False, loc="upper left")
-    _achse(c, "Irreduzible Darstellungen: Zahl im Kreis = Anzahl", "d (Zahl der Zustände)", "Dimension der Darstellung")
-    plt.tight_layout(rect=(0, 0, 1, 0.95))
     plt.show()
 
 

@@ -3,9 +3,8 @@
 Ein Gatter ist ein Exponential U = exp(−iGθ) eines hermiteschen Erzeugers G. Beim Oszillator sind die Erzeuger
 Polynome in Ort Q und Impuls P, und ihr Grad entscheidet, was das Gatter kann: Grad 1 verschiebt, Grad 2 dreht und
 quetscht, ab Grad 3 wird die Wirkung auf (Q, P) nichtlinear. Dieses Modul rechnet die Zeitentwicklung eines
-kohärenten Zustands und baut auf einem Gitter aus d Punkten Shift und Clock als Exponentiale von Impuls und Ort
-(Schritt 6). Für die Leiter (Schritt 7) bestimmt es den Grad von Klammern: Polynome in x und p mit der Regel
-p·x = x·p − i (genau gerechnet). Keine Daten von außen.
+kohärenten Zustands (Schritt 6). Für die Leiter (Schritt 7) bestimmt es den Grad von Klammern: Polynome in x und p mit
+der Regel p·x = x·p − i (genau gerechnet). Keine Daten von außen.
 """
 import math
 
@@ -14,7 +13,6 @@ import pandas as pd
 from scipy.linalg import expm
 
 import oscillator
-import weyl
 from brackets import de
 
 
@@ -58,28 +56,6 @@ def oscillator_text(alpha, n):
     return (f"H = ½(P² + Q²) mit {n} Niveaus: unterste Energien {', '.join(de(e, '.1f') for e in energien)}, also n + ½. "
             f"Der kohärente Zustand D(α)|0⟩ hat im Mittel {de(quanten, '.2f')} Quanten (|α|² = {de(abs(alpha) ** 2, '.2f')}). "
             f"Nach der Viertelperiode ist er der kohärente Zustand zu e^(−iπ/2)·α = −i·α: Überlappung {de(treue, '.6f')}.")
-
-
-# ----- Schritt 6: Ort und Impuls auf einem Gitter aus d Punkten -----
-def lattice(d):
-    """Gitter aus d Punkten im Abstand a = √(2π/d): Ort Q (diagonal), Impuls P = F Q F†, Shift X, Clock Z, die
-    Fourier-Matrix F und a. Die Fläche einer Gitterzelle im Phasenraum ist a² = 2π/d."""
-    x, z, _ = weyl.clock_shift(d)
-    f = weyl.fourier(d)
-    a = np.sqrt(2 * np.pi / d)
-    j = np.arange(d)
-    q = a * np.diag(((j + d // 2) % d) - d // 2).astype(complex)       # Plätze um 0 herum gezählt
-    return q, f @ q @ f.conj().T, x, z, f, a
-
-
-# ----- Schritt 6: Shift und Clock als Exponentiale von Impuls und Ort -----
-def lattice_text(d):
-    """Shift und Clock auf d Gitterpunkten gegen die Exponentiale von Impuls und Ort, dazu Weyl-Relation und Fourier."""
-    q, p, x, z, f, a = lattice(d)
-    exponential = max(np.abs(x - expm(-1j * a * p)).max(), np.abs(z - expm(1j * a * q)).max())
-    regel = max(np.abs(z @ x - np.exp(1j * a * a) * x @ z).max(), np.abs(f.conj().T @ z @ f - x).max())
-    return (f"Gitter aus d = {d} Punkten im Abstand a = √(2π/d) = {de(a, '.4f')}: X − e^(−iaP) und Z − e^(iaQ) haben höchstens "
-            f"den Eintrag {de(exponential, '.0e')}. ZX = ζXZ mit ζ = e^(ia²) = e^(2πi/{d}) und X = F†ZF gelten bis {de(regel, '.0e')}.")
 
 
 # ----- Schritt 7: Grad der Klammern und Wirkung ab Grad 3 -----
