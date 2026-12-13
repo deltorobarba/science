@@ -1,6 +1,6 @@
 """Notebook algebra: Abbildungen (Landkarte der Strukturen, Symmetrien des Quadrats, Untergruppen, Potenzen,
-Nebenklassen, Färbungen, Eigenwerte vor und nach dem Mitteln, Molekül mit Achsen und Orbitalen, Kristall von
-Benzol, Multiplikationstafeln, Periode und Fourier-Spektrum, 3-Qubit-QFT auf Bloch-Kugeln, Galois-Theorie).
+Nebenklassen, Färbungen, Eigenwerte vor und nach dem Mitteln, Molekül mit Achsen und Orbitalen,
+Multiplikationstafeln, Periode und Fourier-Spektrum, 3-Qubit-QFT auf Bloch-Kugeln, Galois-Theorie).
 
 Farben: Blau = erste Sorte (Drehungen, Normalteiler, zyklisch, besetzt), Orange = zweite Sorte (Spiegelungen, kein
 Normalteiler, nicht zyklisch, Nullteiler), Grün = Hervorhebung (Produkt 1, π-Niveaus), Grau = Hilfslinien.
@@ -519,65 +519,6 @@ def _formel(symbole):
     for s in symbole:
         zahl[s] = zahl.get(s, 0) + 1
     return "".join(s + (str(n) if n > 1 else "") for s, n in zahl.items())
-
-
-MOLEKUELFARBE = [BLAU, ORANGE, GRUEN, "#8e5bd0"]
-MOLEKUEL_HELL = [BLAU_HELL, ORANGE_HELL, GRUEN_HELL, "#ece3f7"]
-
-
-def crystal_figure(zelle, blick="a", grenze=6.5):
-    """Festes Benzol. Links die Zelle längs einer Kante gesehen: vier Moleküle (vier Farben) und ihre Kopien in den
-    Nachbarzellen. Mitte: Molekül 1 von oben mit seinen nächsten Nachbarn; graue Linien verbinden Nachbarn, die die
-    Inversion vertauscht. Rechts: wohin jede Operation der Raumgruppe jedes Molekül legt."""
-    je = molecules.JE_MOLEKUEL
-    gitter = np.asarray(zelle.lattice_vectors()) * molecules.BOHR
-    kanten = np.diag(gitter)
-    atome = (zelle.atom_coords() * molecules.BOHR).reshape(-1, je, 3)
-    symbole = [zelle.atom_symbol(i) for i in range(je)]
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 5.0), width_ratios=[1.15, 1.0, 0.85], layout="constrained")
-    # links: Projektion der Zelle
-    tief = "abc".index(blick)
-    h, w = [i for i in range(3) if i != tief]
-    for k in sorted(range(len(atome)), key=lambda k: atome[k].mean(axis=0)[tief]):
-        for i, j in itertools.product(range(-1, 3), repeat=2):
-            ort = atome[k] + i * gitter[h] + j * gitter[w]
-            mitte = ort.mean(axis=0)
-            if -0.32 * kanten[h] < mitte[h] < 1.32 * kanten[h] and -0.32 * kanten[w] < mitte[w] < 1.32 * kanten[w]:
-                _geruest(a, ort[:, [h, w]], ort, symbole, farbe=MOLEKUELFARBE[k % 4], breite=1.8, punkt=42)
-                a.text(mitte[h], mitte[w], str(k + 1), ha="center", va="center", fontsize=9, color=MOLEKUELFARBE[k % 4],
-                       fontweight="bold", zorder=6)
-    a.add_patch(Rectangle((0, 0), kanten[h], kanten[w], facecolor="none", edgecolor=GRAU, linewidth=1.2, linestyle=(0, (5, 3)), zorder=0))
-    a.set_xlim(-0.52 * kanten[h], 1.52 * kanten[h]), a.set_ylim(-0.52 * kanten[w], 1.52 * kanten[w]), a.set_aspect("equal")
-    _achse(a, f"Festes Benzol, Blick längs der Kante {blick}: {len(atome)} Moleküle je Zelle", f"{'abc'[h]} (Å)", f"{'abc'[w]} (Å)")
-    a.grid(False)
-    # Mitte: Molekül 1 von oben mit Nachbarn
-    eins = atome[0] - atome[0].mean(axis=0)
-    n = np.linalg.svd(eins)[2][-1]
-    n = n * np.sign(n[np.argmax(np.abs(n) > 1e-6)])
-    u, v = _ebene(n)
-    ebene = np.column_stack([u, v])
-    nachbarn = molecules.surroundings(zelle, grenze)
-    for d in nachbarn:
-        if d["Mitte"] @ u > 1e-6 or (abs(d["Mitte"] @ u) < 1e-6 and d["Mitte"] @ v > 0):
-            b.plot(*zip(d["Mitte"] @ ebene, -d["Mitte"] @ ebene), color=HELL, linewidth=1.0, zorder=0)
-    for d in sorted(nachbarn, key=lambda d: d["Mitte"] @ n):
-        _geruest(b, d["Atome"] @ ebene, d["Atome"], symbole, farbe=MOLEKUELFARBE[d["Molekül"] % 4], breite=1.6, punkt=34,
-                 zorder=3 if d["Mitte"] @ n < 0 else 7)
-    _geruest(b, eins @ ebene, eins, symbole, farbe=TINTE, breite=2.4, punkt=60, zorder=5)
-    weite = max(np.abs(d["Atome"] @ ebene).max() for d in nachbarn) + 0.4 if nachbarn else 4.0
-    b.set_xlim(-weite, weite), b.set_ylim(-weite, weite), b.set_aspect("equal")
-    _achse(b, f"Molekül 1 von oben, {len(nachbarn)} Nachbarn bis {grenze:.1f} Å".replace(".", ","),
-           "Å; graue Linie: Paar, das die Inversion vertauscht", "Å")
-    b.grid(False)
-    # rechts: Wirkung der Operationen auf die Moleküle
-    wirkung, namen = molecules.molecule_action(zelle), molecules.operation_names(zelle)
-    rang = {"E": 0, "i": 1}
-    folge = sorted(range(len(namen)), key=lambda i: (rang.get(namen[i], 2 if "C" in namen[i] else 3), namen[i]))
-    tafel = np.array([wirkung[i] for i in folge])
-    _tafel(c, tafel % 4, (tafel + 1).astype(str), [namen[i] for i in folge], [str(k + 1) for k in range(tafel.shape[1])],
-           "Wohin jede Operation jedes Molekül legt", "Molekül", "", farben=MOLEKUEL_HELL, schrift=9)
-    c.set_aspect("auto")
-    plt.show()
 
 
 # ----- Schritt 9 -----

@@ -30,18 +30,6 @@ def zero_divisors(n):
     return [a for a in range(1, n) if (t[a, 1:] == 0).any()]
 
 
-def ring_frame(zahlen):
-    """Für jedes n: wie viele Reste ein Inverses haben, wie viele Nullteiler sind, und ob Z_n ein Körper ist."""
-    zeilen = {}
-    for n in zahlen:
-        t = mul_table(n)
-        einheiten = int((t == 1).any(axis=1).sum())
-        zeilen[n] = {"Reste ≠ 0": n - 1, "mit Inversem": einheiten, "Nullteiler": len(zero_divisors(n)),
-                     "Körper": "ja" if einheiten == n - 1 else "nein",
-                     "n ist": "Primzahl" if all(n % t for t in range(2, n)) else " · ".join(map(str, _faktoren(n)))}
-    return pd.DataFrame(zeilen).T.rename_axis("n")
-
-
 def _faktoren(n):
     teile, t = [], 2
     while n > 1:
@@ -97,14 +85,6 @@ def irreducible(p, grad):
     return [f for f in monic(p, grad) if is_irreducible(f, p)]
 
 
-def count_formula(p, n):
-    """Zahl der unzerlegbaren Polynome vom Grad n über GF(p) nach der Formel (1/n) Σ μ(d) p^(n/d) über die Teiler d."""
-    def moebius(d):
-        teile = _faktoren(d)
-        return 0 if len(set(teile)) < len(teile) else (-1) ** len(teile)
-    return sum(moebius(d) * p ** (n // d) for d in range(1, n + 1) if n % d == 0) // n
-
-
 def poly_text(f, variable="x"):
     """Polynom als Text, der höchste Grad zuerst: x³ + x + 1."""
     teile = []
@@ -114,16 +94,6 @@ def poly_text(f, variable="x"):
             kern = "" if grad == 0 else variable + ("" if grad == 1 else str(grad).translate(HOCH))
             teile.append((str(c) if c != 1 or grad == 0 else "") + kern)
     return " + ".join(teile) or "0"
-
-
-def irreducible_frame(p, bis):
-    """Je Grad: Zahl der Polynome, davon unzerlegbar (gezählt), die Formel, und das erste Beispiel."""
-    zeilen = {}
-    for n in range(1, bis + 1):
-        liste = irreducible(p, n)
-        zeilen[n] = {"Polynome": p ** n, "unzerlegbar (gezählt)": len(liste), "Formel": count_formula(p, n),
-                     "Beispiel": poly_text(liste[0])}
-    return pd.DataFrame(zeilen).T.rename_axis("Grad")
 
 
 # ----- Der Körper GF(p^k) -----
@@ -241,3 +211,27 @@ def aes_text():
     return (f"GF(256) von AES: {a['Elemente ≠ 0 mit Inversem']} Elemente ≠ 0 haben ein Inverses. Das Inverse von 0x53 ist "
             f"{aes.inverse(0x53):#04x}; 0x57 · 0x83 = {int(aes.mul[0x57, 0x83]):#04x}. Ordnung von 0x02: {aes.element_order(2)}, "
             f"von 0x03: {aes.element_order(3)}; {len(aes.primitive_elements())} Elemente erzeugen alle 255.")
+
+
+# ----- Für welche n gibt es einen Körper? -----
+def field_frame(zahlen):
+    """Für jedes n: die Nullteiler modulo n, ob die Reste modulo n ein Körper sind, und der Körper mit n Elementen.
+    Für n = p^k mit k > 1 wird er aus Polynomen über GF(p) gebaut, modulo dem unzerlegbaren Polynom mit den kleinsten
+    Koeffizienten; gezählt wird, ob darin jedes Element ungleich 0 ein Inverses hat."""
+    zeilen = {}
+    for n in zahlen:
+        teiler = _faktoren(n)
+        p, k = teiler[0], len(teiler)
+        null = len(zero_divisors(n))
+        koerper, polynom = "keiner", "–"
+        if k == 1:
+            koerper = f"Reste modulo {n}"
+        elif len(set(teiler)) == 1:
+            modulus = min(irreducible(p, k), key=lambda f: sum(c * p ** i for i, c in enumerate(f)))
+            f = Field(p, modulus)
+            assert (f.mul[1:, 1:] == 1).any(axis=1).all()
+            koerper, polynom = f"GF({n})", poly_text(modulus)
+        zeilen[n] = {"n ist": "Primzahl" if k == 1 else " · ".join(map(str, teiler)), "Nullteiler modulo n": null,
+                     "Reste modulo n sind ein Körper": "nein" if null else "ja", "Körper mit n Elementen": koerper,
+                     "gebaut modulo": polynom}
+    return pd.DataFrame(zeilen).T.rename_axis("n")
