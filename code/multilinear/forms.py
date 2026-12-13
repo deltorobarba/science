@@ -3,7 +3,7 @@ jedem Vektor und antisymmetrisch: ein Element der äußeren Algebra über den Ko
 
 Eine Form ist hier ein Wörterbuch {Indizes der Basisform: Koeffizient}, die Koeffizienten sind Ausdrücke in sympy.
 Das Modul wertet Formen auf Vektoren aus, bildet die äußere Ableitung d, zieht Formen mit einer Abbildung zurück
-(Pullback) und prüft den Satz von Stokes auf einer Ellipse mit Zahlen. Schritt 7. Keine Daten von außen.
+(Pullback) und prüft den Satz von Stokes auf einer Ellipse mit Zahlen. Schritt 4. Keine Daten von außen.
 """
 import itertools
 import math
@@ -12,7 +12,6 @@ import numpy as np
 import pandas as pd
 import sympy as sp
 
-import exterior
 from quotients import de
 
 X, Y, Z, T = sp.symbols("x y z t", real=True)
@@ -45,16 +44,6 @@ def _sammeln(glieder):
             form[sortiert] = form.get(sortiert, 0) + zeichen * c
     form = {i: sp.simplify(c) for i, c in form.items()}
     return {i: c for i, c in form.items() if c != 0}
-
-
-def wedge(a, b):
-    """Keilprodukt zweier Formen."""
-    return _sammeln((i + j, c * e) for (i, c), (j, e) in itertools.product(a.items(), b.items()))
-
-
-def minus(a, b):
-    """Differenz zweier Formen."""
-    return _sammeln(list(a.items()) + [(i, -c) for i, c in b.items()])
 
 
 def d(form, koordinaten):
@@ -108,106 +97,21 @@ def text(form, koordinaten):
     return "".join(stuecke)
 
 
-# ----- Schritt 7 -----
+# ----- Schritt 4 -----
 def degree_frame():
     """Formen im Raum nach Grad: wie viele Vektoren eine k-Form nimmt, worüber man sie integriert, welcher Multivektor
-    aus Schritt 5 ihr Gegenstück ist, wie viele Basisformen es gibt und was die äußere Ableitung d dort ist."""
+    aus Schritt 8 ihr Gegenstück ist, wie viele Basisformen es gibt und was die äußere Ableitung d dort ist."""
     zeilen = {
         "0-Form": ("Funktion f", "keinen Vektor", "Punkt", "Zahl", "1", "Gradient"),
         "1-Form": ("a dx + b dy + c dz", "1 Vektor", "Kurve", "Vektor", "dx, dy, dz", "Rotation"),
         "2-Form": ("a dx∧dy + b dx∧dz + c dy∧dz", "2 Vektoren", "Fläche", "Bivektor", "dx∧dy, dx∧dz, dy∧dz", "Divergenz"),
         "3-Form": ("f dx∧dy∧dz", "3 Vektoren", "Volumen", "Trivektor", "dx∧dy∧dz", "0 (Grad 4 gibt es nicht)"),
     }
-    spalten = ["allgemeine Gestalt", "nimmt", "Integral über", "Gegenstück (Schritt 5)", "Basisformen", "d wirkt als"]
+    spalten = ["allgemeine Gestalt", "nimmt", "Integral über", "Gegenstück (Schritt 8)", "Basisformen", "d wirkt als"]
     tabelle = pd.DataFrame(zeilen, index=spalten).T
     tabelle.insert(5, "Anzahl C(3, k)", [math.comb(3, k) for k in range(4)])
     tabelle.index.name = "Grad"
     return tabelle
-
-
-def pairing_facts(u, v, w):
-    """Formen auf Vektoren auswerten: Eine Basisform liest eine Komponente des Multivektors ab, eine allgemeine Form
-    ist die Summe über alle Komponenten (Paarung von Form und Multivektor)."""
-    zahl = lambda c: de(float(c), "g")
-    dxdy, dxdz, dydz, volumen = {(0, 1): 1}, {(0, 2): 1}, {(1, 2): 1}, {(0, 1, 2): 1}
-    beta = {(0, 1): 3, (0, 2): -1, (1, 2): 2}
-    bivektor = exterior.components(exterior.wedge(u, v), 2)
-    summe = sum(beta[i] * c for i, c in zip(sorted(beta), bivektor))
-    return pd.Series({
-        "dx(u), dy(u), dz(u)": ", ".join(zahl(value({(k,): 1}, [u])) for k in range(3)) + ": die Komponenten von u",
-        "(dx∧dy)(u, v) = u₁v₂ − u₂v₁": zahl(value(dxdy, [u, v])),
-        "(dx∧dy)(v, u)": zahl(value(dxdy, [v, u])),
-        "dx∧dy, dx∧dz, dy∧dz auf (u, v)": ", ".join(zahl(value(f, [u, v])) for f in (dxdy, dxdz, dydz)),
-        "Komponenten des Bivektors u ∧ v (Schritt 5)": ", ".join(zahl(c) for c in bivektor),
-        "β = 3 dx∧dy − dx∧dz + 2 dy∧dz: β(u, v)": zahl(value(beta, [u, v])),
-        "Summe β_I · (u ∧ v)_I": zahl(summe),
-        "(dx∧dy∧dz)(u, v, w) und det(u, v, w)": f"{zahl(value(volumen, [u, v, w]))} und {zahl(np.linalg.det(np.array([u, v, w], float).T))}",
-    }, name=f"u = {tuple(u)}, v = {tuple(v)}, w = {tuple(w)}")
-
-
-def maxwell_closed():
-    """dF für die Feldstärke F = E_x dx∧dt + … + B_x dy∧dz + B_y dz∧dx + B_z dx∧dy in der Raumzeit: Stimmen die
-    Koeffizienten mit div B und rot E + ∂ₜB überein?"""
-    e = [sp.Function(f"E{k}")(*RAUMZEIT) for k in "xyz"]
-    b = [sp.Function(f"B{k}")(*RAUMZEIT) for k in "xyz"]
-    feld = _sammeln([((1, 0), e[0]), ((2, 0), e[1]), ((3, 0), e[2]), ((2, 3), b[0]), ((3, 1), b[1]), ((1, 2), b[2])])
-    rot = [sp.diff(e[2], Y) - sp.diff(e[1], Z), sp.diff(e[0], Z) - sp.diff(e[2], X), sp.diff(e[1], X) - sp.diff(e[0], Y)]
-    faraday = [rot[k] + sp.diff(b[k], T) for k in range(3)]
-    div = sp.diff(b[0], X) + sp.diff(b[1], Y) + sp.diff(b[2], Z)
-    erwartet = _sammeln([((2, 3, 0), faraday[0]), ((3, 1, 0), faraday[1]), ((1, 2, 0), faraday[2]), ((1, 2, 3), div)])
-    return not minus(d(feld, RAUMZEIT), erwartet)
-
-
-def derivative_facts():
-    """Äußere Ableitung an Beispielen und allgemein: d einer Funktion ist der Gradient, d einer 1-Form die Rotation,
-    d einer 2-Form die Divergenz, und zweimal d gibt 0."""
-    f = X ** 2 * Y + Z
-    df = d({(): f}, RAUM)
-    p, q, r = (sp.Function(name)(*RAUM) for name in "PQR")
-    eins = {(0,): p, (1,): q, (2,): r}
-    rot = _sammeln([((1, 2), sp.diff(r, Y) - sp.diff(q, Z)), ((2, 0), sp.diff(p, Z) - sp.diff(r, X)), ((0, 1), sp.diff(q, X) - sp.diff(p, Y))])
-    fluss = _sammeln([((1, 2), p), ((2, 0), q), ((0, 1), r)])
-    div = {(0, 1, 2): sp.diff(p, X) + sp.diff(q, Y) + sp.diff(r, Z)}
-    ja = lambda ok: "stimmt" if ok else "stimmt nicht"
-    return pd.Series({
-        "f": _ausdruck(f),
-        "df": text(df, RAUM),
-        "d(df)": text(d(df, RAUM), RAUM),
-        "α = −y dx + x dy": "dα = " + text(d(WIRBEL, EBENE), EBENE),
-        "d(P dx + Q dy + R dz) gegen rot(P, Q, R)": ja(not minus(d(eins, RAUM), rot)),
-        "d(P dy∧dz + Q dz∧dx + R dx∧dy) gegen div(P, Q, R)": ja(not minus(d(fluss, RAUM), div)),
-        "d(d(P dx + Q dy + R dz)), also div rot": text(d(d(eins, RAUM), RAUM), RAUM),
-        "Feldstärke F in der Raumzeit: dF = 0": "div B = 0 und rot E + ∂ₜB = 0: " + ja(maxwell_closed()),
-    }, name="äußere Ableitung d")
-
-
-POLAR = {X: R * sp.cos(PHI), Y: R * sp.sin(PHI)}
-KUGEL = {X: R * sp.sin(THETA) * sp.cos(PHI), Y: R * sp.sin(THETA) * sp.sin(PHI), Z: R * sp.cos(THETA)}
-
-
-def pullback_facts(a, u, v):
-    """Pullback: Eine Abbildung schiebt Vektoren nach vorn und zieht Formen zurück, der Wert bleibt gleich. Für eine
-    Matrix A ist das die transponierte Matrix der Unterdeterminanten aus Schritt 6, für einen Wechsel der Koordinaten
-    entsteht die Determinante der Jacobi-Matrix."""
-    a = np.asarray(a, float)
-    u, v = np.asarray(u, float), np.asarray(v, float)
-    neu = sp.symbols("y1:4", real=True)
-    linear = {alt: sum(sp.nsimplify(a[i, j]) * neu[j] for j in range(3)) for i, alt in enumerate(RAUM)}
-    dxdy = {(0, 1): 1}
-    gezogen = pullback(dxdy, linear, neu)
-    komponenten = np.array([float(gezogen.get(i, 0)) for i in itertools.combinations(range(3), 2)])
-    erwartet = exterior.compound(a, 2).T @ np.array([1.0, 0.0, 0.0])
-    polar_wirbel = pullback(WIRBEL, POLAR, (R, PHI))
-    vertauscht = minus(d(polar_wirbel, (R, PHI)), pullback(d(WIRBEL, EBENE), POLAR, (R, PHI)))
-    return pd.Series({
-        "ω = dx∧dy, A aus Schritt 6: ω(Au, Av)": de(float(value(dxdy, [a @ u, a @ v])), "g"),
-        "zurückgezogene Form: (A*ω)(u, v)": de(float(value(gezogen, [u, v])), "g"),
-        "Komponenten von A*ω gegen Λ²(A)ᵀ·ω": de(np.abs(komponenten - erwartet).max(), ".1e"),
-        "dx∧dy in Polarkoordinaten": text(pullback(dxdy, POLAR, (R, PHI)), (R, PHI)),
-        "dx∧dy∧dz in Kugelkoordinaten": text(pullback({(0, 1, 2): 1}, KUGEL, (R, THETA, PHI)), (R, THETA, PHI)),
-        "α = −y dx + x dy in Polarkoordinaten": text(polar_wirbel, (R, PHI)),
-        "d(Pullback von α) − Pullback von dα": text(vertauscht, (R, PHI)),
-    }, name="Pullback")
 
 
 def _rand(form, a, b, punkte):

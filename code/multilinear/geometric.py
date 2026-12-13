@@ -3,7 +3,7 @@
 Gerechnet wird in der Clifford-Algebra aus quotients.py mit einer Basis aus zueinander senkrechten Vektoren (Relationen
 e_i e_i = ±1, e_j e_i = −e_i e_j). Das Modul trennt ein Produkt nach Graden, teilt durch Vektoren, vergleicht kleine
 Clifford-Algebren mit komplexen Zahlen, Quaternionen und Pauli-Matrizen, spiegelt und dreht mit dem Sandwich-Produkt
-und zerlegt eine orthogonale Matrix in Spiegelungen. Schritte 8 und 9. Keine Daten von außen.
+und zerlegt eine orthogonale Matrix in Spiegelungen. Schritte 10 und 11. Keine Daten von außen.
 """
 import itertools
 import math
@@ -15,10 +15,6 @@ import quotients
 from quotients import de
 
 PAULI = [np.array([[0, 1], [1, 0]], dtype=complex), np.array([[0, -1j], [1j, 0]]), np.array([[1, 0], [0, -1]], dtype=complex)]
-
-
-def _zeile(x, fmt="g"):
-    return "(" + ", ".join(de(c, fmt) for c in x) + ")"
 
 
 def _rund(element, stellen=10):
@@ -39,14 +35,6 @@ def reverse(x):
     return x.alg.element({w: c * (-1) ** (len(w) * (len(w) - 1) // 2) for w, c in x.teile.items()})
 
 
-def wedge(a, b):
-    """Keilprodukt in der Clifford-Algebra: vom Produkt der Teile mit Grad r und s der Teil mit Grad r + s."""
-    summe = a.alg.element({})
-    for r, s in itertools.product(a.grade(), b.grade()):
-        summe = summe + (a.grad(r) * b.grad(s)).grad(r + s)
-    return summe
-
-
 def inverse(x):
     """Inverses eines Vektors oder eines Produkts von Vektoren: x̃ / (x x̃), wenn x x̃ eine Zahl ist."""
     norm = x * reverse(x)
@@ -59,15 +47,6 @@ def vector_components(x):
     return np.array([x.teile.get((i,), 0) for i in range(x.alg.n)], dtype=float)
 
 
-def exp_bivector(b, glieder=40):
-    """Exponentialreihe eines Bivektors in der Algebra."""
-    summe, potenz = b.alg.eins(), b.alg.eins()
-    for k in range(1, glieder):
-        potenz = potenz * b / k
-        summe = summe + potenz
-    return summe
-
-
 def sandwich_matrix(versor):
     """Matrix der Abbildung x → ± V x V⁻¹ auf Vektoren (Minus bei einer ungeraden Zahl von Spiegelungen)."""
     alg = versor.alg
@@ -76,46 +55,7 @@ def sandwich_matrix(versor):
     return np.array([vector_components(zeichen * versor * alg.e(i) * invers) for i in range(alg.n)]).T
 
 
-# ----- Schritt 8 -----
-def product_facts(u, v):
-    """Das geometrische Produkt zweier Vektoren: symmetrischer Teil Skalarprodukt, antisymmetrischer Teil Keilprodukt."""
-    alg = quotients.clifford([1] * len(u), namen=["a", "b", "c"][:len(u)] if len(u) <= 3 else None)
-    a, b = alg.vektor(u), alg.vektor(v)
-    ab, ba = a * b, b * a
-    winkel = math.degrees(math.acos(np.dot(u, v) / (np.linalg.norm(u) * np.linalg.norm(v))))
-    flaeche = math.sqrt(sum(c * c for w, c in ab.teile.items() if len(w) == 2))
-    return pd.Series({
-        "uv": str(ab),
-        "vu": str(ba),
-        "(uv + vu)/2 = u·v": str(_rund((ab + ba) / 2)),
-        "(uv − vu)/2 = u∧v": str(_rund((ab - ba) / 2)),
-        "(uv)(vu) = |u|²|v|²": str(ab * ba),
-        "(u·v)² + |u∧v|²": de(ab.skalar() ** 2 + flaeche ** 2, "g"),
-        "Winkel aus den beiden Teilen von uv": de(math.degrees(math.atan2(flaeche, ab.skalar())), ".2f") + "°",
-        "Winkel zwischen u und v": de(winkel, ".2f") + "°",
-        "u⁻¹ = u/|u|²": str(_rund(inverse(a))),
-        "u⁻¹ u": str(_rund(inverse(a) * a)),
-    }, name=f"u = {tuple(u)}, v = {tuple(v)}")
-
-
-def division_facts(seed=3):
-    """Durch einen Vektor teilen: Aus a und dem Produkt ax kommt x zurück; aus a·x oder a∧x allein nicht."""
-    alg = quotients.clifford([1, 1], namen=["e₁", "e₂"])
-    produkt = 3 * alg.eins() + 2 * alg.e(0, 1)
-    x = inverse(alg.e(0)) * produkt
-    rng = np.random.default_rng(seed)
-    g3 = algebra([1, 1, 1])
-    a, y = rng.normal(size=(2, 3))
-    zurueck = inverse(g3.vektor(a)) * (g3.vektor(a) * g3.vektor(y))
-    return pd.Series({
-        "Beispiel: a = e₁, ax = 3 + 2·e₁e₂": "x = a⁻¹(ax) = " + str(x),
-        "Probe: a·x": str(alg.e(0) * x),
-        "zufällige a, x im Raum: |a⁻¹(ax) − x|": de((zurueck - g3.vektor(y)).betrag(), ".1e"),
-        "Lösungen x von a·x = 3 allein (n = 3)": "eine Ebene (2 freie Zahlen)",
-        "Lösungen x von a∧x = B allein (n = 3)": "eine Gerade (1 freie Zahl)",
-    }, name="Division")
-
-
+# ----- Schritt 10 -----
 def _quadrate(alg):
     """Quadrate aller Basiselemente: Zahl der +1 und der −1."""
     plus = minus = 0
@@ -163,7 +103,7 @@ def signature_frame():
         ("Cl(0, 2)", c02, "Quaternionen", f"i = e₁, j = e₂, k = e₁e₂ mit ij = k, ijk = −1: {'ja' if quat else 'nein'}"),
         ("Cl(2, 0)", c20, "reelle 2×2-Matrizen", f"(e₁e₂)² = −1: {'ja' if eben else 'nein'}"),
         ("Cl(3, 0)", c30, "Pauli-Matrizen", f"{gleich} von {alle} Produkten wie σ, Rang {rang}"),
-        ("Cl(1, 3)", c13, "Raumzeit-Algebra (Dirac-Matrizen)", "siehe Schritt 10"),
+        ("Cl(1, 3)", c13, "Raumzeit-Algebra (Dirac-Matrizen)", "siehe Schritt 12"),
     ]
     tabelle = pd.DataFrame([{"Algebra": name, "Dimension": 2 ** alg.n, "Quadrate +1": _quadrate(alg)[0], "Quadrate −1": _quadrate(alg)[1],
                              "bekannt als": bekannt, "Probe": probe} for name, alg, bekannt, probe in zeilen]).set_index("Algebra")
@@ -185,7 +125,7 @@ def table(signatur=(1, 1, 1)):
     return [alg.wort(w) for w in woerter], zeichen, texte
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 11 -----
 def rodrigues(achse, winkel):
     """Drehmatrix im Raum um eine Achse (Winkel in Radiant), zum Vergleich."""
     n = np.asarray(achse, float) / np.linalg.norm(achse)
@@ -193,67 +133,11 @@ def rodrigues(achse, winkel):
     return np.eye(3) + math.sin(winkel) * k + (1 - math.cos(winkel)) * k @ k
 
 
-def reflection_facts(n, x):
-    """Spiegelung an der Ebene senkrecht zu n: x → −n x n, gegen die Householder-Matrix 1 − 2 n nᵀ."""
-    n, x = np.asarray(n, float), np.asarray(x, float)
-    n = n / np.linalg.norm(n)
-    alg = algebra([1] * len(n))
-    bild = vector_components(-alg.vektor(n) * alg.vektor(x) * alg.vektor(n))
-    householder = (np.eye(len(n)) - 2 * np.outer(n, n)) @ x
-    return pd.Series({
-        "x": _zeile(x),
-        "−n x n": _zeile(bild, ".3f"),
-        "(1 − 2 n nᵀ) x (Householder)": _zeile(householder, ".3f"),
-        "Anteil entlang n vorher, nachher": f"{de(x @ n, '.3f')}, {de(bild @ n, '.3f')}",
-        "Länge vorher, nachher": f"{de(np.linalg.norm(x), '.3f')}, {de(np.linalg.norm(bild), '.3f')}",
-    }, name="Spiegelung")
-
-
 def rotor(n1, n2):
     """Rotor aus zwei Spiegelungen, erst an n1, dann an n2: R = n2 n1. Dreht um das Doppelte des Winkels dazwischen."""
     n1, n2 = np.asarray(n1, float) / np.linalg.norm(n1), np.asarray(n2, float) / np.linalg.norm(n2)
     alg = algebra([1] * len(n1))
     return alg.vektor(n2) * alg.vektor(n1)
-
-
-def rotation_frame(dimensionen, grad=25, seed=5):
-    """Dieselbe Formel R x R̃ in jeder Dimension: zwei Spiegel im Winkel grad, Probe der Drehung um das Doppelte."""
-    rng = np.random.default_rng(seed)
-    zeilen = {}
-    for n in dimensionen:
-        q, _ = np.linalg.qr(rng.normal(size=(n, n)))
-        n1, quer = q[:, 0], q[:, 1]
-        n2 = math.cos(math.radians(grad)) * n1 + math.sin(math.radians(grad)) * quer
-        r = rotor(n1, n2)
-        m = sandwich_matrix(r)
-        gedreht = math.degrees(math.acos(np.clip(n1 @ m @ n1, -1, 1)))
-        fest = max((np.abs(m @ q[:, k] - q[:, k]).max() for k in range(2, n)), default=0.0)
-        zeilen[n] = {"Zahlen im Rotor": len(r.teile), "Zahlen in der Matrix": n * n, "Drehwinkel in der Ebene": de(gedreht, ".2f") + "°",
-                     "RᵀR − 1": de(np.abs(m.T @ m - np.eye(n)).max(), ".0e"), "senkrecht zur Ebene bewegt": de(fest, ".0e"),
-                     "det": de(np.linalg.det(m), ".3f")}
-    tabelle = pd.DataFrame(zeilen).T
-    tabelle.index.name = "Dimension"
-    return tabelle
-
-
-def rotor_facts(n1, n2, n3):
-    """Im Raum: Rotor gegen Rodrigues-Matrix, Rotor als Exponential eines Bivektors, Hintereinanderausführung, R und −R."""
-    r = rotor(n1, n2)
-    alg = r.alg
-    a, b = np.asarray(n1, float) / np.linalg.norm(n1), np.asarray(n2, float) / np.linalg.norm(n2)
-    halber = math.acos(np.clip(a @ b, -1, 1))
-    achse = np.cross(a, b)
-    ebene = wedge(alg.vektor(a), alg.vektor(b)) / math.sin(halber)           # Einheitsbivektor der Drehebene, von n1 nach n2
-    s = rotor(n2, n3)
-    return pd.Series({
-        "Winkel zwischen den Spiegeln, Drehwinkel": f"{de(math.degrees(halber), '.2f')}°, {de(2 * math.degrees(halber), '.2f')}°",
-        "R = n₂n₁": str(_rund(r, 4)),
-        "R x R̃ gegen die Rodrigues-Matrix": de(np.abs(sandwich_matrix(r) - rodrigues(achse, 2 * halber)).max(), ".1e"),
-        "R gegen exp(−θ B/2), B Einheitsfläche der Ebene": de((r - exp_bivector(ebene * (-halber))).betrag(), ".1e"),
-        "R R̃": str(_rund(r * reverse(r))),
-        "Matrix von S·R gegen Produkt der Matrizen": de(np.abs(sandwich_matrix(s * r) - sandwich_matrix(s) @ sandwich_matrix(r)).max(), ".1e"),
-        "Matrix von −R gegen Matrix von R": de(np.abs(sandwich_matrix(-r) - sandwich_matrix(r)).max(), ".1e"),
-    }, name="Rotor im Raum")
 
 
 def reflections(m, tol=1e-12):
@@ -289,18 +173,3 @@ def reflection_frame(dimensionen, seed=7):
                                          "Grade im Produkt der Normalen": ", ".join(str(g) for g in _rund(versor, 9).grade()),
                                          "Versor gegen Matrix": de(np.abs(sandwich_matrix(versor) - q).max(), ".0e")}
     return pd.DataFrame(zeilen).T
-
-
-def bivector_brackets():
-    """Bivektoren bilden unter dem Kommutator eine Lie-Algebra: im Raum die der Drehungen."""
-    alg = quotients.clifford([1, 1, 1])
-    t = {"T_x": alg.e(2, 1) / 2, "T_y": alg.e(0, 2) / 2, "T_z": alg.e(1, 0) / 2}
-
-    def name(element):
-        for n, b in t.items():
-            if element == b:
-                return n
-            if element == -b:
-                return "−" + n
-        return "0" if not element.teile else str(element)
-    return pd.DataFrame({n2: {n1: name(a * b - b * a) for n1, a in t.items()} for n2, b in t.items()}).rename_axis("[Zeile, Spalte]")

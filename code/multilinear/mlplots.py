@@ -1,7 +1,6 @@
-"""Notebook multilinear: Abbildungen (Beispiel der Einführung, die vier Algebren als Quadrant, Tensorprodukt und Rang, Vektor und Kovektor,
-Zerlegung nach Symmetrie, Tensoralgebra mit ihren Quotienten, Basiselemente je Grad, symmetrisch und kommutativ, Form und Grad 2, Keilprodukt als
-Fläche, lineare Abbildungen, Differentialformen, geometrisches Produkt, Spiegel und Rotor, Raumzeit, Fermionen und Bosonen, Wirkung des Grades 2
-auf die Vektoren, Quotienten mit einhüllender Algebra).
+"""Notebook multilinear: Abbildungen (ein Produkt in fünf Algebren, Tensorprodukt und Rang, Vektor und Kovektor,
+Zerlegung nach Symmetrie, Tensoralgebra mit ihren Quotienten, Form und Grad 2, Keilprodukt als
+Fläche, lineare Abbildungen, Differentialformen, geometrisches Produkt, Spiegel und Rotor, Raumzeit).
 
 Farben: Blau = erste Sorte (u, Vektor, Vorzeichen +, antikommutative Algebren), Orange = zweite Sorte (v, Kovektor,
 Vorzeichen −, kommutative Algebren), Grün = Hervorhebung (Ergebnis, die Form), Grau = Hilfslinien.
@@ -11,11 +10,10 @@ import math
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import ListedColormap
-from matplotlib.patches import Arc, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
+from matplotlib.patches import Arc, FancyArrowPatch, FancyBboxPatch, Polygon
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 import exterior
-import fock
 import forms
 import geometric
 import quotients
@@ -85,7 +83,7 @@ def _vorzeichen(werte):
     return np.where(np.abs(werte) < 1e-12, 0, np.where(werte > 0, 1, 2))
 
 
-# ----- Einführung -----
+# ----- Schritt 5 -----
 def _glied(c, name):
     """Ein Glied wie 2a, b oder −b (die 1 fällt weg)."""
     return name if c == 1 else f"−{name}" if c == -1 else f"{_zahl(c)}{name}"
@@ -123,7 +121,7 @@ def _beitraege(alg, u, v):
 
 
 def example_figure(u, v):
-    """Das Beispiel der Einführung als Bild: die vier Produkte aus u (Zeilen) und v (Spalten) in jeder der fünf
+    """Ein Produkt als Bild: die vier Produkte aus u (Zeilen) und v (Spalten) in jeder der fünf
     Algebren. Die Farbe zeigt die Wirkung der Relation auf das Produkt der Basisvektoren; darunter die Summe der Koeffizienten."""
     algebren = quotients.family()
     fig, achsen = plt.subplots(1, len(algebren), figsize=(13.5, 4.2))
@@ -145,6 +143,7 @@ def example_figure(u, v):
     plt.show()
 
 
+# ----- Kästen mit Text, für die Schritte 6 und 7 -----
 def _gemischt(ax, x, y, stuecke, schrift=10.0, ha="center"):
     """Eine Textzeile aus Stücken (Text, fett, Farbe), als Ganzes an x ausgerichtet ('center' oder 'left').
     Die Achse braucht vorher feste Grenzen und eine feste Lage (danach kein tight_layout)."""
@@ -172,59 +171,6 @@ def _feld(ax, ecke, breite, hoehe, hell, rand, linie=1.3):
     """Abgerundeter Kasten mit linker unterer Ecke, Breite und Höhe."""
     ax.add_patch(FancyBboxPatch(ecke, breite, hoehe, boxstyle="round,pad=0.02,rounding_size=0.12", facecolor=hell, edgecolor=rand,
                                 linewidth=linie, zorder=2))
-
-
-def quadrant_figure(u, v):
-    """Die vier Quotienten der Tensoralgebra als Quadrant. Zeilen: Vorzeichen beim Vertauschen zweier Faktoren (blau
-    antikommutativ, orange kommutativ). Spalten: ohne Form und mit Form; grün ist der Term, den die Form zur Relation
-    hinzufügt. Unten in jedem Feld das Produkt u·v des Einführungsbeispiels."""
-    algebren = dict(zip(["Λ", "S", "Cl", "W"], quotients.family()[1:]))
-    produkt = {kurz: str(alg.vektor(u) * alg.vektor(v)) for kurz, alg in algebren.items()}
-    zeilen = [
-        dict(y=3.5, rand=BLAU, hell=BLAU_HELL, dunkel=BLAU_DUNKEL, art="antikommutativ", tausch="eᵢeⱼ = −eⱼeᵢ + Bᵢⱼ", form="symmetrisch",
-             wofuer="Flächen, Fermionen", pfeil="+ Q",
-             zellen=[("Äußere Algebra", "Λ(V)", "v ⊗ v = ", "0", "Differentialformen", ", Flächen, Determinanten", "u ∧ v = −v ∧ u", "Λ"),
-                     ("Clifford-Algebra", "Cl(V, Q)", "v ⊗ v = ", "Q(v)", "Fermionen", ", Spiegelungen, Rotoren",
-                      "γᵢγⱼ + γⱼγᵢ = 2δᵢⱼ    (Q: Metrik)", "Cl")]),
-        dict(y=0.5, rand=ORANGE, hell=ORANGE_HELL, dunkel=ORANGE_DUNKEL, art="kommutativ", tausch="eᵢeⱼ = +eⱼeᵢ + Bᵢⱼ", form="antisymmetrisch",
-             wofuer="Polynome, Bosonen", pfeil="+ ω",
-             zellen=[("Symmetrische Algebra", "S(V)", "u ⊗ v − v ⊗ u = ", "0", "Polynome", ", klassische Observablen", "u·v = v·u", "S"),
-                     ("Weyl-Algebra", "W(V, ω)", "u ⊗ v − v ⊗ u = ", "ω(u, v)", "Bosonen", ", Ort und Impuls",
-                      r"$[\hat{q}, \hat{p}] = i\hbar$    (ω: symplektische Form)", "W")]),
-    ]
-    fig, ax = plt.subplots(figsize=(13.5, 6.5))
-    fig.subplots_adjust(left=0.005, right=0.995, top=0.93, bottom=0.01)
-    ax.set_xlim(0, 14), ax.set_ylim(0, 7.4)
-    _leer(ax)
-    spalten, breite, hoehe = [2.95, 9.0], 4.9, 2.75                     # linker Rand der zwei Spalten
-    koepfe = [("ohne Form", ",  B = 0   (", "klassisch", "Jedes Produkt hat genau einen Grad.", TINTE),
-              ("mit Form", ",  B ≠ 0   (", "quantisiert", "Ein Produkt enthält auch niedrigere Grade.", GRUEN_DUNKEL)]
-    for x0, (fett, rest, art, satz, farbe) in zip(spalten, koepfe):
-        _gemischt(ax, x0 + breite / 2, 7.05, [(fett, True, farbe), (rest, False, TINTE), (art, True, farbe), (")", False, TINTE)], schrift=12.5)
-        ax.text(x0 + breite / 2, 6.62, satz, ha="center", va="center", fontsize=10, color=GRAU)
-    for z in zeilen:
-        y0, oben = z["y"], z["y"] + hoehe
-        ax.text(0.15, oben - 0.5, z["art"], fontsize=13.5, fontweight="bold", color=z["dunkel"], va="center")
-        ax.text(0.15, oben - 1.02, z["tausch"], fontsize=11, color=TINTE, va="center")
-        _gemischt(ax, 0.15, oben - 1.52, [("Form B ", False, TINTE), (z["form"], True, z["dunkel"])], schrift=11.5, ha="left")
-        ax.text(0.15, oben - 2.02, z["wofuer"], fontsize=10, color=GRAU, va="center")
-        for x0, (name, symbol, links, rechts, haupt, neben, formel, kurz) in zip(spalten, z["zellen"]):
-            mit_form, mitte = rechts != "0", x0 + breite / 2
-            _feld(ax, (x0, y0), breite, hoehe, z["hell"], z["rand"], 2.4 if mit_form else 1.3)
-            _gemischt(ax, mitte, oben - 0.45, [(name, True, z["dunkel"]), ("   " + symbol, True, TINTE)], schrift=13.5)
-            _gemischt(ax, mitte, oben - 1.0, [("Relation:  " + links, False, TINTE), (rechts, True, GRUEN_DUNKEL if mit_form else TINTE)], schrift=11.5)
-            _gemischt(ax, mitte, oben - 1.52, [(haupt, True, z["dunkel"]), (neben, False, TINTE)], schrift=11.5)
-            ax.text(mitte, oben - 1.98, formel, ha="center", va="center", fontsize=10, color=TINTE, zorder=5)
-            ax.text(mitte, y0 + 0.3, f"im Beispiel:  u·v = {produkt[kurz]}", ha="center", va="center", fontsize=10, color=GRAU, zorder=5)
-        links, rechts, mitte_y = spalten[0] + breite + 0.1, spalten[1] - 0.1, y0 + hoehe / 2
-        _pfeil(ax, (links, mitte_y + 0.22), (rechts, mitte_y + 0.22), GRUEN_DUNKEL, 2.0)
-        _pfeil(ax, (rechts, mitte_y - 0.22), (links, mitte_y - 0.22), GRAU, 1.2, linestyle="--")
-        ax.text((links + rechts) / 2, mitte_y + 0.5, z["pfeil"], ha="center", va="center", fontsize=11, color=GRUEN_DUNKEL, fontweight="bold")
-        ax.text((links + rechts) / 2, mitte_y - 0.5, "gr", ha="center", va="center", fontsize=10, color=GRAU)
-    ax.text(0.15, 0.17, "grün: der Term, den die Form zur Relation hinzufügt.     Pfeil nach rechts: Form einschalten (Quantisierung).     "
-            "gestrichelt (gr): von jedem Produkt nur der Teil vom höchsten Grad", fontsize=9.3, color=GRAU, va="center")
-    _titel(fig, "Vier Quotienten der Tensoralgebra, Relation eᵢeⱼ = s·eⱼeᵢ + Bᵢⱼ: Vorzeichen s beim Vertauschen (Zeilen) und Form B (Spalten)")
-    plt.show()
 
 
 # ----- Schritt 1 -----
@@ -357,149 +303,88 @@ def symmetry_figure(u, v, groessen):
     plt.show()
 
 
-# ----- Schritt 4 -----
-def quotient_figure(u, v):
-    """Oben die Tensoralgebra T(V), darunter ihre vier Quotienten, jeder mit dem Ideal, nach dem geteilt wird (Stufen 0
-    bis 2 der Liste in Schritt 4). Waagrechte Pfeile: Form einschalten (durchgezogen, Stufe 2) und zurück über den
-    Teil vom höchsten Grad (gestrichelt, Stufe 3). In jedem Kasten das Produkt u·v des Einführungsbeispiels."""
+# ----- Schritt 6: die Tensoralgebra und ihre Quotienten -----
+def family_tree_figure(u, v):
+    """Oben die Tensoralgebra, darunter ihre vier Quotienten als Quadrant. Spalten: Vorzeichen beim Vertauschen zweier
+    Faktoren (blau antikommutativ, orange kommutativ). Zeilen: ohne Form und mit Form; grün ist der Term, den die Form
+    zur Relation hinzufügt. In jedem Feld Relation, Anwendung, Zustände oder Operatoren und das Produkt u·v des
+    Beispiels. Unten rechts die einhüllende Algebra, deren Sonderfälle die zwei kommutativen Felder sind."""
     familie = quotients.family()
     produkt = {kurz: str(alg.vektor(u) * alg.vektor(v)) for kurz, alg in zip(["T", "Λ", "S", "Cl", "W"], familie)}
-    kaesten = [
-        (1.85, "Λ", "Äußere Algebra Λ(V)", "= T(V) / ⟨v ⊗ v⟩", "Stufe 1: Ideal homogen (nur Grad 2)", "graduiert, Dimension 2ⁿ",
-         BLAU, BLAU_HELL, BLAU_DUNKEL),
-        (5.3, "Cl", "Clifford-Algebra Cl(V, Q)", "= T(V) / ⟨v ⊗ v − Q(v)⟩", "Stufe 2: Ideal inhomogen (Grad 2 und 0)", "filtriert, Dimension 2ⁿ",
-         BLAU, BLAU_HELL, BLAU_DUNKEL),
-        (8.75, "S", "Symmetrische Algebra S(V)", "= T(V) / ⟨u ⊗ v − v ⊗ u⟩", "Stufe 1: Ideal homogen (nur Grad 2)", "graduiert, Dimension unendlich",
-         ORANGE, ORANGE_HELL, ORANGE_DUNKEL),
-        (12.2, "W", "Weyl-Algebra W(V, ω)", "= T(V) / ⟨u ⊗ v − v ⊗ u − ω(u, v)⟩", "Stufe 2: Ideal inhomogen (Grad 2 und 0)",
-         "filtriert, Dimension unendlich", ORANGE, ORANGE_HELL, ORANGE_DUNKEL),
+    fakten = quotients.enveloping_facts()
+    spin_1, spin_halb = (fakten[f"C in der Darstellung {name}"].split(" ·")[0] for name in ("Spin 1 (Drehmatrizen)", "Spin 1/2"))
+    spalten = [
+        dict(x=2.75, rand=BLAU, hell=BLAU_HELL, dunkel=BLAU_DUNKEL, art="antikommutativ", tausch="eᵢeⱼ = −eⱼeᵢ + Bᵢⱼ", form="symmetrisch",
+             ein="+ Q", aus="Q = 0",
+             zellen=[("Äußere Algebra", "Λ(V)", "v ⊗ v = ", "0", "Differentialformen", ", Flächen, Determinanten", "Zustände von Fermionen",
+                      "u ∧ v = −v ∧ u", "Dimension 2ⁿ", "Λ"),
+                     ("Clifford-Algebra", "Cl(V, Q)", "v ⊗ v = ", "Q(v)", "Spiegelungen, Rotoren", "", "Operatoren von Fermionen",
+                      "γᵢγⱼ + γⱼγᵢ = 2δᵢⱼ    (Q: Metrik)", "Dimension 2ⁿ", "Cl")]),
+        dict(x=8.35, rand=ORANGE, hell=ORANGE_HELL, dunkel=ORANGE_DUNKEL, art="kommutativ", tausch="eᵢeⱼ = +eⱼeᵢ + Bᵢⱼ", form="antisymmetrisch",
+             ein="+ ω", aus="ω = 0",
+             zellen=[("Symmetrische Algebra", "S(V)", "u ⊗ v − v ⊗ u = ", "0", "Polynome", ", klassische Observablen", "Zustände von Bosonen",
+                      "u·v = v·u", "Dimension unendlich;  gleich U(g) mit Klammer 0", "S"),
+                     ("Weyl-Algebra", "W(V, ω)", "u ⊗ v − v ⊗ u = ", "ω(u, v)", "Ort und Impuls", ", x und d/dx", "Operatoren von Bosonen",
+                      r"$[\hat{q}, \hat{p}] = i\hbar$    (ω: symplektische Form)", "Dimension unendlich;  gleich U(Heisenberg-Algebra) mit z = 1", "W")]),
     ]
-    fig, ax = plt.subplots(figsize=(13.5, 6.3))
-    fig.subplots_adjust(left=0.005, right=0.995, top=0.93, bottom=0.01)
-    ax.set_xlim(0, 14), ax.set_ylim(0, 7.0)
+    zeilen = [(5.35, "ohne Form", "B = 0", "klassisch", "Jedes Produkt hat\ngenau einen Grad.", TINTE),
+              (1.95, "mit Form", "B ≠ 0", "quantisiert", "Ein Produkt enthält\nauch niedrigere Grade.", GRUEN_DUNKEL)]
+    breite, hoehe, rand = 5.0, 2.7, 0.18
+    fig, ax = plt.subplots(figsize=(13.5, 10.4))
+    fig.subplots_adjust(left=0.005, right=0.995, top=0.955, bottom=0.005)
+    ax.set_xlim(0, 14), ax.set_ylim(0, 10.8)
     _leer(ax)
-    _feld(ax, (0.3, 5.5), 13.4, 1.25, LEER, GRAU)
-    ax.text(7.0, 6.42, "Tensoralgebra  T(V) = ℝ ⊕ V ⊕ (V ⊗ V) ⊕ (V ⊗ V ⊗ V) ⊕ …", ha="center", va="center", fontsize=13, fontweight="bold",
+    _feld(ax, (0.2, 9.5), 13.33, 1.15, LEER, GRAU)
+    ax.text(6.87, 10.32, "Tensoralgebra  T(V) = ℝ ⊕ V ⊕ (V ⊗ V) ⊕ (V ⊗ V ⊗ V) ⊕ …", ha="center", va="center", fontsize=13.5, fontweight="bold",
             color=TINTE, zorder=5)
-    ax.text(7.0, 5.95, f"Stufe 0: alle Produkte von Vektoren, keine Relation, nᵏ Basiselemente vom Grad k.    Im Beispiel:  u ⊗ v = {produkt['T']}",
-            ha="center", va="center", fontsize=10, color=TINTE, zorder=5)
-    breite, unten, hoehe = 3.25, 1.8, 2.35
-    for x, kurz, name, quotient, stufe, grad, rand, hell, dunkel in kaesten:
-        _feld(ax, (x - breite / 2, unten), breite, hoehe, hell, rand, 2.4 if kurz in ("Cl", "W") else 1.3)
-        _pfeil(ax, (x, 5.44), (x, unten + hoehe + 0.08), GRAU, 1.5, z=2)
-        oben = unten + hoehe
-        ax.text(x, oben - 0.33, name, ha="center", va="center", fontsize=11, fontweight="bold", color=dunkel, zorder=5)
-        ax.text(x, oben - 0.78, quotient, ha="center", va="center", fontsize=10, color=TINTE, zorder=5)
-        ax.text(x, oben - 1.2, stufe, ha="center", va="center", fontsize=8.8, color=TINTE, zorder=5)
-        ax.text(x, oben - 1.52, grad, ha="center", va="center", fontsize=8.8, color=TINTE, zorder=5)
-        ax.text(x, unten + 0.3, f"u·v = {produkt[kurz]}", ha="center", va="center", fontsize=10, fontweight="bold", color=TINTE, zorder=5)
-    ax.text(2.05, 4.82, "Quotient: die Elemente\ndes Ideals gleich 0 setzen", ha="left", va="center", fontsize=9, color=GRAU)
-    for (links, rechts), form, grenze, satz in [((1.85, 5.3), "Q (symmetrisch)", "Q → 0", "Chevalley"),
-                                                ((8.75, 12.2), "ω (antisymmetrisch)", "ħ → 0", "Poincaré, Birkhoff, Witt")]:
-        mitte = (links + rechts) / 2
-        _pfeil(ax, (links, 1.48), (rechts, 1.48), GRUEN_DUNKEL, 2.0)
-        ax.text(mitte, 1.2, f"Stufe 2: Form {form} einschalten = Quantisierung", ha="center", va="center", fontsize=9.5, color=GRUEN_DUNKEL,
-                fontweight="bold")
-        _pfeil(ax, (rechts, 0.72), (links, 0.72), GRAU, 1.3, linestyle="--")
-        ax.text(mitte, 0.44, f"Stufe 3: zurück mit gr (nur der höchste Grad; {grenze}; {satz})", ha="center", va="center", fontsize=9.5, color=GRAU)
-    _titel(fig, "Die Tensoralgebra und ihre vier Quotienten: blau antikommutativ, orange kommutativ; dicker Rand: mit Form")
+    ax.text(6.87, 9.85, f"alle Produkte von Vektoren, keine Relation, nᵏ Basiselemente vom Grad k      im Beispiel:  u ⊗ v = {produkt['T']}",
+            ha="center", va="center", fontsize=10.5, color=TINTE, zorder=5)
+    ax.text(0.2, 9.14, "Quotient: die Relation\nder Spalte einführen", fontsize=9.5, color=GRAU, va="center")
+    for y0, fett, form, art, satz, farbe in zeilen:
+        oben = y0 + hoehe
+        ax.text(0.2, oben - 0.55, fett, fontsize=13.5, fontweight="bold", color=farbe, va="center")
+        _gemischt(ax, 0.2, oben - 1.05, [(form + "  (", False, TINTE), (art, True, farbe), (")", False, TINTE)], schrift=11.5, ha="left")
+        ax.text(0.2, oben - 1.65, satz, fontsize=10, color=GRAU, va="center")
+    for s in spalten:
+        x0, mitte = s["x"], s["x"] + breite / 2
+        ax.add_patch(FancyBboxPatch((x0 - rand, zeilen[1][0] - rand), breite + 2 * rand, 8.98 - zeilen[1][0] + rand,
+                                    boxstyle="round,pad=0.02,rounding_size=0.15", facecolor="none", edgecolor=s["rand"], linewidth=1.0,
+                                    linestyle=(0, (4, 3)), zorder=1))
+        _pfeil(ax, (mitte, 9.46), (mitte, 9.02), GRAU, 1.8, z=2)
+        ax.text(mitte, 8.72, s["art"], ha="center", va="center", fontsize=14, fontweight="bold", color=s["dunkel"])
+        _gemischt(ax, mitte, 8.3, [(s["tausch"] + "      Form B ", False, TINTE), (s["form"], True, s["dunkel"])], schrift=11.5)
+        for (y0, *_), (name, symbol, links, rechts, haupt, neben, rolle, formel, groesse, kurz) in zip(zeilen, s["zellen"]):
+            mit_form, oben = rechts != "0", y0 + hoehe
+            _feld(ax, (x0, y0), breite, hoehe, s["hell"], s["rand"], 2.4 if mit_form else 1.3)
+            _gemischt(ax, mitte, oben - 0.33, [(name, True, s["dunkel"]), ("   " + symbol, True, TINTE)], schrift=13.5)
+            _gemischt(ax, mitte, oben - 0.76, [("Relation:  " + links, False, TINTE), (rechts, True, GRUEN_DUNKEL if mit_form else TINTE)], schrift=11.5)
+            ax.text(mitte, oben - 1.16, rolle, ha="center", va="center", fontsize=11.5, fontweight="bold", color=s["dunkel"], zorder=5)
+            ax.text(mitte, oben - 1.53, haupt + neben, ha="center", va="center", fontsize=11, color=TINTE, zorder=5)
+            ax.text(mitte, oben - 1.88, formel, ha="center", va="center", fontsize=10, color=TINTE, zorder=5)
+            ax.text(mitte, oben - 2.2, groesse, ha="center", va="center", fontsize=9.5, color=TINTE, zorder=5)
+            ax.text(mitte, oben - 2.5, f"im Beispiel:  u·v = {produkt[kurz]}", ha="center", va="center", fontsize=10, color=GRAU, zorder=5)
+        von, bis = zeilen[0][0] - 0.06, zeilen[1][0] + hoehe + 0.06
+        _pfeil(ax, (mitte - 0.3, von), (mitte - 0.3, bis), GRUEN_DUNKEL, 2.2)
+        _pfeil(ax, (mitte + 0.3, bis), (mitte + 0.3, von), GRAU, 1.3, linestyle="--")
+        ax.text(mitte - 0.5, (von + bis) / 2, f"{s['ein']}  Form einschalten", ha="right", va="center", fontsize=10.5, color=GRUEN_DUNKEL, fontweight="bold")
+        ax.text(mitte + 0.5, (von + bis) / 2, f"{s['aus']}  (gr)", ha="left", va="center", fontsize=10, color=GRAU)
+    x0, mitte = spalten[1]["x"], spalten[1]["x"] + breite / 2
+    _feld(ax, (x0, 0.12), breite, 1.25, GRUEN_HELL, GRUEN)
+    _pfeil(ax, (mitte, 1.41), (mitte, zeilen[1][0] - 0.05), GRUEN, 1.4, z=4, linestyle="--")
+    _gemischt(ax, mitte, 1.13, [("Einhüllende Algebra", True, GRUEN_DUNKEL), ("   U(g)", True, TINTE), ("      u ⊗ v − v ⊗ u = ", False, TINTE),
+                                ("[u, v]", True, GRUEN_DUNKEL)], schrift=11)
+    ax.text(mitte, 0.75, "Casimir-Elemente, Darstellungen der Lie-Algebra g", ha="center", va="center", fontsize=10, color=TINTE, zorder=5)
+    ax.text(mitte, 0.38, f"so(3):  C = x² + y² + z² ist {spin_1} für Spin 1 und {spin_halb} für Spin 1/2", ha="center", va="center", fontsize=10,
+            color=GRAU, zorder=5)
+    for y, text in ((1.13, "grün: der Term, den die Form zur Relation hinzufügt; dicker Rand: mit Form"),
+                    (0.75, "gestrichelt (gr): von jedem Produkt nur der Teil vom höchsten Grad"),
+                    (0.38, "U(g): rechts steht ein Vektor statt einer Zahl; enthält S(V) und W(V, ω) als Sonderfälle")):
+        ax.text(0.2, y, text, fontsize=9.5, color=GRAU, va="center")
+    _titel(fig, "Die Tensoralgebra und ihre vier Quotienten: Vorzeichen beim Vertauschen (Spalten) und Form B (Zeilen)")
     plt.show()
 
 
-def _kette(ax, zahlen, runter, weiter, y, hell, rand):
-    """Kette von Kästen (Zahl der Basiselemente je Grad) mit Pfeilen zum nächsten Grad (Farbe der Zeile) und, wenn die
-    Algebra eine Form hat, zurück (grün)."""
-    for k, zahl in enumerate(zahlen):
-        ax.add_patch(FancyBboxPatch((k - 0.3, y - 0.3), 0.6, 0.6, boxstyle="round,pad=0.02,rounding_size=0.08", facecolor=hell,
-                                    edgecolor=rand, linewidth=1.2, zorder=3))
-        ax.text(k, y, str(zahl), ha="center", va="center", fontsize=12, color=TINTE, zorder=4)
-        ax.text(k, y + 0.52, f"Grad {k}", ha="center", va="center", fontsize=8.5, color=GRAU)
-        if k < len(zahlen) - 1 or weiter:
-            _pfeil(ax, (k + 0.36, y + 0.12), (k + 0.64, y + 0.12), rand, 1.6, connectionstyle="arc3,rad=-0.35")
-            if runter:
-                _pfeil(ax, (k + 0.64, y - 0.12), (k + 0.36, y - 0.12), GRUEN_DUNKEL, 1.6, connectionstyle="arc3,rad=-0.35")
-    if weiter:
-        ax.text(len(zahlen), y, "…", ha="center", va="center", fontsize=16, color=GRAU)
-
-
-def family_figure(u, v, n=4, grade=5):
-    """Graduierung und Filtrierung: je Algebra die Zahl der Basiselemente je Grad und die Grade im Produkt mit einem
-    Vektor. Pfeil nach rechts: ein Grad höher. Grüner Pfeil nach links: ein Grad tiefer, nur mit Form."""
-    fig, achsen = plt.subplots(2, 2, figsize=(13.5, 5.6))
-    omega = np.kron(np.eye(n // 2, dtype=int), [[0, 1], [-1, 0]])
-    algebren = [[quotients.exterior(n), quotients.clifford([1] * n)], [quotients.symmetric(n), quotients.weyl(omega)]]
-    klein = dict(zip(["Λ", "S", "Cl", "W"], quotients.family()[1:]))
-    beispiele = [["Λ", "Cl"], ["S", "W"]]
-    relationen = [["a·a = 0,  b·a = −a·b", "a·a = 1,  b·a = −a·b"], ["b·a = a·b", "b·a = a·b − 1"]]
-    farben = [(BLAU_HELL, BLAU, BLAU_DUNKEL), (ORANGE_HELL, ORANGE, ORANGE_DUNKEL)]
-    for i in range(2):
-        for j in range(2):
-            ax, alg = achsen[i][j], algebren[i][j]
-            endlich = alg.s == -1
-            zahlen = [quotients.dimension(alg, k) for k in range(n + 1 if endlich else grade)]
-            _kette(ax, zahlen, j == 1, not endlich, 0.25, farben[i][0], farben[i][1])
-            klein_alg = klein[beispiele[i][j]]
-            produkt = klein_alg.vektor(u) * klein_alg.vektor(v)
-            ax.text(-0.35, -0.62, f"Relation: {relationen[i][j]}", fontsize=10, color=TINTE, ha="left")
-            ax.text(-0.35, -1.0, f"u·v = {produkt}", fontsize=10, color=GRUEN_DUNKEL if j == 1 else TINTE, ha="left", fontweight="bold")
-            ax.text(5.9, -0.62, f"Dimension {2 ** n}" if endlich else "Dimension unendlich", fontsize=9.5, color=GRAU, ha="right")
-            ax.set_xlim(-0.6, 6.0), ax.set_ylim(-1.25, 1.05)
-            _leer(ax, alg.name + ("" if j == 0 else "  (mit Form)"))
-    fig.text(0.03, 0.895, "ohne Form: Jedes Produkt hat genau einen Grad (Graduierung)", fontsize=10, color=TINTE, ha="left", fontweight="bold")
-    fig.text(0.52, 0.895, "mit Form: Ein Produkt enthält auch niedrigere Grade (Filtrierung)", fontsize=10, color=GRUEN_DUNKEL, ha="left",
-             fontweight="bold")
-    fig.text(0.008, 0.66, "antikommutativ", rotation=90, fontsize=10, color=BLAU_DUNKEL, va="center", fontweight="bold")
-    fig.text(0.008, 0.25, "kommutativ", rotation=90, fontsize=10, color=ORANGE_DUNKEL, va="center", fontweight="bold")
-    fig.text(0.03, 0.012, "Pfeil nach rechts: Vektor mal Grad k hat einen Teil vom Grad k + 1.      grüner Pfeil nach links: mit Form auch einen Teil "
-             "vom Grad k − 1.      Kasten: Zahl der Basiselemente", fontsize=9, color=GRAU, ha="left")
-    _titel(fig, f"Graduierung und Filtrierung für n = {n} Basisvektoren: Basiselemente je Grad. Darunter u·v für u = {tuple(u)}, v = {tuple(v)} in der Basis a, b")
-    fig.tight_layout(rect=(0.02, 0.04, 1, 0.88))
-    plt.show()
-
-
-def parts_figure(u, v):
-    """Symmetrisch und kommutativ: links u ⊗ v als Summe aus symmetrischem und antisymmetrischem Teil (Schritt 3),
-    rechts die Wirkung der Relation jeder Algebra auf die beiden Teile (grau: wird 0, grün: wird eine Zahl, blau: bleibt)."""
-    fig = plt.figure(figsize=(13.5, 3.9))
-    gs = fig.add_gridspec(1, 5, width_ratios=[1, 1, 1, 0.1, 5.4])
-    t = tensors.outer(u, v).astype(float)
-    s, a = tensors.split(t)
-    for k, (m, name, farbe) in enumerate([(t, "u ⊗ v", 0), (s, "= symmetrisch", 1), (a, "+ antisymmetrisch", 2)]):
-        ax = fig.add_subplot(gs[k])
-        nummern = np.zeros_like(m) if farbe == 0 else np.where(np.abs(m) < 1e-12, 0, farbe)
-        _raster(ax, nummern, [[_zahl(c) for c in zeile] for zeile in m], ["a", "b"], ["a", "b"], name,
-                [LEER, BLAU_HELL, ORANGE_HELL], schrift=10.5)
-    ax = fig.add_subplot(gs[4])
-    algebren = quotients.family()
-    reihen = [(algebren[1], "antikommutativ"), (algebren[3], "antikommutativ, mit Form"),
-              (algebren[2], "kommutativ"), (algebren[4], "kommutativ, mit Form")]
-    farbe_von = {"wird 0": 1, "wird eine Zahl": 2, "bleibt": 3}
-    nummern = np.zeros((len(reihen), 3), dtype=int)                    # Spalte 0: Name der Algebra (weiß)
-    for i, (alg, art) in enumerate(reihen):
-        ax.text(0.42, i - 0.14, alg.name, ha="right", va="center", fontsize=10, color=TINTE)
-        ax.text(0.42, i + 0.2, art, ha="right", va="center", fontsize=9, color=GRAU)
-        for j, teil in enumerate(quotients.parts(alg, u, v), start=1):
-            was = quotients.fate(teil)
-            nummern[i, j] = farbe_von[was]
-            text = was if was == "wird 0" else f"wird die Zahl {teil}" if was == "wird eine Zahl" else f"bleibt:  {teil}"
-            ax.text(j, i, text, ha="center", va="center", fontsize=9.5, color=TINTE, fontweight="bold" if was == "bleibt" else "normal")
-    ax.imshow(nummern, cmap=ListedColormap(["white", LEER, GRUEN_HELL, BLAU_HELL]), vmin=-0.5, vmax=3.5, aspect="auto")
-    ax.set_xticks(range(3), ["", "symmetrischer Teil von u ⊗ v", "antisymmetrischer Teil von u ⊗ v"], fontsize=10)
-    ax.set_yticks([])
-    ax.xaxis.tick_top()
-    ax.set_xticks(np.arange(4) - 0.5, minor=True), ax.set_yticks(np.arange(len(reihen) + 1) - 0.5, minor=True)
-    ax.grid(which="minor", color="white", linewidth=1.5)
-    ax.tick_params(which="both", length=0)
-    for seite in ax.spines.values():
-        seite.set_visible(False)
-    ax.plot([-0.5, 2.5], [1.5, 1.5], color=GRAU, linewidth=1.2)
-    fig.text(0.01, 0.02, "grau: Die Relation setzt den Teil auf 0.   grün: Sie ersetzt ihn durch eine Zahl (die Form).   blau: Der Teil bleibt. "
-             "  Antikommutativ: Der antisymmetrische Teil bleibt.   Kommutativ: Der symmetrische bleibt.", fontsize=9, color=GRAU, ha="left")
-    _titel(fig, "Symmetrisch und kommutativ: Jede Relation betrifft einen der beiden Teile von u ⊗ v, der andere bleibt")
-    fig.tight_layout(rect=(0, 0.07, 1, 0.92))
-    plt.show()
-
-
+# ----- Schritt 7 -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.
@@ -550,7 +435,7 @@ def overview_figure(moden=2):
     plt.show()
 
 
-# ----- Schritt 5 -----
+# ----- Schritt 8 -----
 def _flaeche(ax, ecken, farbe, alpha=0.55, rand=None):
     ax.add_collection3d(Poly3DCollection([ecken], facecolor=farbe, edgecolor=rand or farbe, alpha=alpha, linewidth=1.2))
 
@@ -622,7 +507,7 @@ def wedge_figure(u, v, w):
     plt.show()
 
 
-# ----- Schritt 6 -----
+# ----- Schritt 9 -----
 def maps_figure(u, v):
     """Links eine Fläche mit ihrer Normalen, in der Mitte nach einer Scherung: A bildet die Fläche richtig ab, die
     Normale nicht. Rechts, welches Produkt mit welcher Abbildung verträglich ist."""
@@ -667,7 +552,7 @@ def maps_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 7 -----
+# ----- Schritt 4 -----
 def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0, 0.3))):
     """Links eine 1-Form: die Höhenlinien von f und derselbe Vektor w an zwei Punkten; df(w) ist die Ableitung von f
     in Richtung w und hängt vom Punkt ab. In der Mitte eine 2-Form: dx∧dy gibt die orientierte Fläche des
@@ -742,7 +627,7 @@ def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0
     plt.show()
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 10 -----
 def product_figure(u, v):
     """Links die beiden Teile des Produkts an den Vektoren: Projektion (Skalarprodukt) und Fläche (Keilprodukt). In der
     Mitte das Produkt uv als Punkt mit den Koordinaten (Zahl, Fläche). Rechts die Multiplikationstafel von Cl(3)."""
@@ -788,7 +673,7 @@ def product_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 11 -----
 def rotor_figure(n1, n2, x, x3=(1.0, 0.2, 0.5)):
     """Links zwei Spiegel in der Ebene: Zwei Spiegelungen nacheinander drehen um den doppelten Winkel. In der Mitte
     dieselbe Drehung im Raum. Rechts die beiden Zahlen des Rotors über dem Drehwinkel."""
@@ -861,7 +746,7 @@ def rotor_figure(n1, n2, x, x3=(1.0, 0.2, 0.5)):
     plt.show()
 
 
-# ----- Schritt 10 -----
+# ----- Schritt 12 -----
 def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
     von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
@@ -906,91 +791,7 @@ def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     plt.show()
 
 
-# ----- Schritt 11 -----
-def _besetzung(ax, zeilen, farbe, titel, n):
-    for r, zeile in enumerate(zeilen):
-        y = -r
-        for mode, anzahl in enumerate(zeile):
-            ax.add_patch(Rectangle((mode - 0.42, y - 0.36), 0.84, 0.72, facecolor=LEER, edgecolor="white", linewidth=1.5))
-            for t in range(anzahl):
-                ax.plot(mode + (t - (anzahl - 1) / 2) * 0.3, y, "o", color=farbe, markersize=8)
-    ax.set_xlim(-0.6, n - 0.4), ax.set_ylim(-len(zeilen) + 0.4, 0.9)
-    ax.set_xticks(range(n), [f"Mode {i + 1}" for i in range(n)], fontsize=8.5), ax.set_yticks([])
-    ax.xaxis.tick_top(), ax.tick_params(length=0)
-    for seite in ax.spines.values():
-        seite.set_visible(False)
-    ax.set_title(titel, fontsize=10.5, color=TINTE, loc="left", pad=8)
-
-
-def fock_figure(n, k, teilchen=range(7)):
-    """Links alle Zustände von k Fermionen in n Moden (höchstens eines je Mode), in der Mitte dieselbe Aufgabe für
-    Bosonen. Rechts die Zahl der Zustände über der Teilchenzahl."""
-    fermionen, bosonen = fock.occupations(n, k)
-    fig = plt.figure(figsize=(13.5, 4.8))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.25])
-    hoch = str(k).translate(quotients.HOCH)
-    _besetzung(fig.add_subplot(gs[0]), fermionen, BLAU, f"{k} Fermionen in {n} Moden: {len(fermionen)} Basiselemente von Λ{hoch}", n)
-    _besetzung(fig.add_subplot(gs[1]), bosonen, ORANGE, f"{k} Bosonen in {n} Moden: {len(bosonen)} Basiselemente von S{hoch}", n)
-    ax = fig.add_subplot(gs[2])
-    ks = np.array(list(teilchen))
-    f_zahl = [quotients.binomial(n, int(t)) for t in ks]
-    b_zahl = [math.comb(n + int(t) - 1, int(t)) for t in ks]
-    ax.bar(ks - 0.2, f_zahl, width=0.38, color=BLAU, label="Fermionen: C(n, k)")
-    ax.bar(ks + 0.2, b_zahl, width=0.38, color=ORANGE, label="Bosonen: C(n + k − 1, k)")
-    for t, (f, b) in enumerate(zip(f_zahl, b_zahl)):
-        ax.text(ks[t] - 0.2, f + 1.2, str(f), ha="center", fontsize=8.5, color=BLAU)
-        ax.text(ks[t] + 0.2, b + 1.2, str(b), ha="center", fontsize=8.5, color="#c2410c")
-    _achse(ax, f"Zustände in {n} Moden: Fermionen höchstens k = {n}", "Teilchenzahl k", "Zahl der Zustände")
-    ax.set_xticks(ks), ax.legend(fontsize=8.5, loc="upper left", frameon=False)
-    _titel(fig, "Fermionen und Bosonen: Die äußere Algebra verbietet doppelte Besetzung (v ∧ v = 0), die symmetrische erlaubt sie")
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
-    plt.show()
-
-
-def _fluss(m, t):
-    """e^(t·M) als Reihe (für die kleinen Matrizen des Bildes genau genug)."""
-    summe, glied = np.eye(len(m)), np.eye(len(m))
-    for k in range(1, 30):
-        glied = glied @ (t * m) / k
-        summe = summe + glied
-    return summe
-
-
-def degree_two_figure(t=0.5):
-    """Wirkung des Grades 2 auf die Vektoren, in der Ebene: v wird auf e^(t·M)·v abgebildet, M aus [Grad 2, Vektor].
-    Links der eine Erzeuger der Clifford-Algebra (Drehung), daneben die drei der Weyl-Algebra (Scheren, Stauchen)."""
-    cl, w = quotients.clifford([1, 1]), quotients.weyl([[0, 1], [-1, 0]], ["∂", "x"])
-    namen = {(cl.name, (0, 1)): "½·e₁e₂: Drehung", (w.name, (0, 0)): "∂²: Scherung",
-             (w.name, (0, 1)): "½(∂x + x∂): Stauchen und Strecken", (w.name, (1, 1)): "x²: Scherung"}
-    felder = [(alg, paar, element) for alg in (cl, w) for paar, element in quotients.quadratics(alg).items()]
-    fig, achsen = plt.subplots(1, 4, figsize=(13.5, 4.3))
-    winkel = np.linspace(0, 2 * np.pi, 200)
-    kreis = np.array([np.cos(winkel), np.sin(winkel)])
-    quadrat = np.array([[0, 1, 1, 0, 0], [0, 0, 1, 1, 0]], dtype=float)
-    for ax, (alg, paar, element) in zip(achsen, felder):
-        farbe, hell = (BLAU, BLAU_HELL) if alg.s == -1 else (ORANGE, ORANGE_HELL)
-        m = quotients.action(alg, element)
-        a = _fluss(m, t)
-        ax.plot(*kreis, color=GRAU, linewidth=1.0, linestyle="--")
-        ax.plot(*quadrat, color=GRAU, linewidth=1.0, linestyle="--")
-        for start in kreis[:, ::25].T:                                   # Bahnen einzelner Punkte
-            bahn = np.array([_fluss(m, s) @ start for s in np.linspace(0, t, 20)])
-            ax.plot(bahn[:, 0], bahn[:, 1], color=farbe, linewidth=0.9, alpha=0.6)
-            _pfeil(ax, bahn[-2], bahn[-1], farbe, breite=0.9)
-        ax.plot(*(a @ kreis), color=farbe, linewidth=1.8)
-        ax.add_patch(Polygon((a @ quadrat).T, facecolor=hell, edgecolor=farbe, linewidth=1.8, alpha=0.85))
-        laenge = "bleiben" if np.allclose(a.T @ a, np.eye(2)) else "ändern sich"
-        erste, zweite = alg.namen
-        _achse(ax, namen[(alg.name, paar)], f"Anteil {erste}", f"Anteil {zweite}")
-        ax.text(0.5, -0.27, f"Längen {laenge}\nFläche: det = {de(np.linalg.det(a))}", transform=ax.transAxes, ha="center",
-                va="top", fontsize=9.5, color=TINTE)
-        ax.set_xlim(-2.2, 2.2), ax.set_ylim(-2.2, 2.2), ax.set_aspect("equal")
-    _titel(fig, "Wirkung des Grades 2 auf die Vektoren. Clifford-Algebra (blau): ein Erzeuger, erhält Längen. Weyl-Algebra (orange): drei Erzeuger, erhalten Flächen")
-    fig.tight_layout(rect=(0, 0.1, 1, 0.94))
-    plt.show()
-
-
-# ----- Schritt 12 -----
+# ----- kleiner Kasten mit Titel und Zeilen -----
 def _kasten(ax, mitte, titel, zeilen, farbe, rand, breite=2.5, hoehe=1.25):
     x, y = mitte
     ax.add_patch(FancyBboxPatch((x - breite / 2, y - hoehe / 2), breite, hoehe, boxstyle="round,pad=0.02,rounding_size=0.1",
@@ -998,36 +799,3 @@ def _kasten(ax, mitte, titel, zeilen, farbe, rand, breite=2.5, hoehe=1.25):
     ax.text(x, y + hoehe / 2 - 0.25, titel, ha="center", va="center", fontsize=10.5, color=TINTE, fontweight="bold", zorder=4)
     for k, zeile in enumerate(zeilen):
         ax.text(x, y + hoehe / 2 - 0.58 - 0.27 * k, zeile, ha="center", va="center", fontsize=8.8, color=TINTE, zorder=4)
-
-
-def tree_figure():
-    """Die Tensoralgebra mit fünf Quotienten: die vier aus Schritt 4 und die einhüllende Algebra U(g). Gestrichelte
-    Pfeile zeigen, welche Algebra als Sonderfall in welcher enthalten ist."""
-    fig, ax = plt.subplots(figsize=(13.5, 5.4))
-    oben = (6.6, 4.6)
-    _kasten(ax, oben, "Tensoralgebra T(V)", ["alle Produkte, keine Relation", "nᵏ Basiselemente vom Grad k"], LEER, GRAU, breite=3.2)
-    kinder = [
-        ((1.3, 1.6), "Äußere Algebra Λ(V)", ["v·v = 0", "Flächen, Determinanten", "Zustände von Fermionen"], BLAU_HELL, BLAU),
-        ((3.95, 1.6), "Clifford-Algebra Cl(V, Q)", ["v·v = Q(v)", "Spiegelungen, Rotoren", "Operatoren von Fermionen"], BLAU_HELL, BLAU),
-        ((6.6, 1.6), "Symmetrische Algebra S(V)", ["u·v − v·u = 0", "Polynome", "Zustände von Bosonen"], ORANGE_HELL, ORANGE),
-        ((9.25, 1.6), "Weyl-Algebra W(V, ω)", ["u·v − v·u = ω(u, v)", "x und d/dx", "Operatoren von Bosonen"], ORANGE_HELL, ORANGE),
-        ((11.9, 1.6), "Einhüllende U(g)", ["u·v − v·u = [u, v]", "Casimir-Elemente", "Darstellungen von g"], GRUEN_HELL, GRUEN),
-    ]
-    for mitte, titel, zeilen, farbe, rand in kinder:
-        _kasten(ax, mitte, titel, zeilen, farbe, rand, hoehe=1.5)
-        _pfeil(ax, (oben[0] + (mitte[0] - oben[0]) * 0.18, oben[1] - 0.66), (mitte[0], mitte[1] + 0.8), GRAU, 1.3, z=2)
-    for start, ende, text, farbe, biegung in [((3.95, 0.82), (1.3, 0.82), "Q = 0", BLAU, -0.35), ((9.25, 0.82), (6.6, 0.82), "ω = 0", ORANGE, -0.35),
-                                             ((11.9, 0.82), (9.25, 0.82), "Heisenberg-Algebra, z = 1", GRUEN, -0.35)]:
-        ax.add_patch(FancyArrowPatch(start, ende, arrowstyle="-|>", mutation_scale=13, linewidth=1.4, color=farbe, linestyle="--",
-                                     connectionstyle=f"arc3,rad={biegung}", zorder=2))
-        ax.text((start[0] + ende[0]) / 2, 0.08, text, ha="center", fontsize=9, color=farbe)
-    ax.add_patch(FancyArrowPatch((11.9, 2.38), (6.6, 2.38), arrowstyle="-|>", mutation_scale=13, linewidth=1.4, color=GRUEN, linestyle="--",
-                                 connectionstyle="arc3,rad=0.22", zorder=2))
-    ax.text(9.25, 3.2, "Klammer 0", ha="center", fontsize=9, color=GRUEN)
-    ax.text(0.0, 5.05, "blau: antikommutativ, b·a = −a·b + Zahl", fontsize=9.5, color=BLAU_DUNKEL)
-    ax.text(0.0, 4.68, "orange und grün: b·a = a·b + Zahl bzw. a·b + Vektor", fontsize=9.5, color=ORANGE_DUNKEL)
-    ax.set_xlim(-0.1, 13.3), ax.set_ylim(-0.2, 5.4)
-    _leer(ax)
-    _titel(fig, "Fünf Quotienten der Tensoralgebra, je eine Relation zwischen u·v und v·u; gestrichelt: Sonderfall einer anderen Algebra")
-    fig.tight_layout(rect=(0, 0, 1, 0.95))
-    plt.show()
