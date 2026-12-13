@@ -2,7 +2,8 @@
 
 Gerechnet wird in der Algebra aus quotients.py mit der Relation v·v = 0. Das Modul liest Flächen und Volumen aus dem
 Keilprodukt ab, prüft, ob ein Bivektor eine einzelne Fläche ist, überträgt eine lineare Abbildung auf Flächen (Matrix
-der Minoren) und prüft, welche Produkte mit welchen Abbildungen verträglich sind. Schritte 8 und 9. Keine Daten von außen.
+der Minoren), prüft, welche Produkte mit welchen Abbildungen verträglich sind, und vergleicht Determinante und Permanente.
+Schritte 6 und 9. Keine Daten von außen.
 """
 import itertools
 import math
@@ -66,7 +67,48 @@ def _ganz(c):
     return int(round(c)) if abs(c - round(c)) < 1e-12 else c
 
 
-# ----- Schritt 8 -----
+def permutation_terms(m):
+    """Die n! Produkte einer n×n-Matrix: je Permutation die Spalte zu jeder Zeile, das Vorzeichen und das Produkt der Einträge."""
+    m = np.asarray(m, float)
+    n = len(m)
+    terme = []
+    for p in itertools.permutations(range(n)):
+        vorzeichen = (-1) ** sum(p[i] > p[j] for i in range(n) for j in range(i + 1, n))
+        terme.append((p, vorzeichen, float(np.prod([m[i, p[i]] for i in range(n)]))))
+    return sorted(terme, key=lambda t: -t[1])
+
+
+def permanent(m):
+    """Permanente: die Summe aller n! Produkte ohne Vorzeichen."""
+    return sum(wert for _, _, wert in permutation_terms(m))
+
+
+def top_coefficients(*vektoren):
+    """Koeffizient von e₁e₂…eₙ im Produkt der n Vektoren, in der äußeren und in der symmetrischen Algebra."""
+    n, ergebnis = len(vektoren), []
+    for alg in (quotients.exterior(n), quotients.symmetric(n)):
+        produkt = alg.eins()
+        for v in vektoren:
+            produkt = produkt * alg.vektor([_ganz(float(c)) for c in v])
+        ergebnis.append(produkt.teile.get(tuple(range(n)), 0))
+    return ergebnis
+
+
+def determinant_text(*vektoren):
+    aussen, symmetrisch = top_coefficients(*vektoren)
+    return (f"Koeffizient von e₁e₂e₃ in u·v·w: äußere Algebra {de(aussen, 'g')} (Determinante {de(np.linalg.det(np.array(vektoren, float)), 'g')}), "
+            f"symmetrische Algebra {de(symmetrisch, 'g')} (Permanente {de(permanent(vektoren), 'g')}).")
+
+
+def beam_splitter():
+    """Zwei Teilchen treffen auf einen Strahlteiler 50:50, je eines an jedem Eingang. Wahrscheinlichkeit, dass an jedem
+    Ausgang eines ankommt: |det U|² für Fermionen, |perm U|² für Bosonen, sonst die Summe der beiden Wege."""
+    u = np.array([[1.0, 1.0], [1.0, -1.0]]) / np.sqrt(2)
+    wege = [wert for _, _, wert in permutation_terms(u)]
+    return {"Fermionen\n|det U|²": np.linalg.det(u) ** 2, "unterscheidbar\nSumme der Wege": sum(w ** 2 for w in wege), "Bosonen\n|perm U|²": permanent(u) ** 2}
+
+
+# ----- Schritt 6 -----
 def compound(a, k):
     """Λ^k(A): die Matrix aller k×k-Unterdeterminanten von A, Zeilen und Spalten nach aufsteigenden Indexmengen."""
     a = np.asarray(a, dtype=float)

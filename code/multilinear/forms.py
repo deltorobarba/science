@@ -3,7 +3,7 @@ jedem Vektor und antisymmetrisch: ein Element der äußeren Algebra über den Ko
 
 Eine Form ist hier ein Wörterbuch {Indizes der Basisform: Koeffizient}, die Koeffizienten sind Ausdrücke in sympy.
 Das Modul wertet Formen auf Vektoren aus, bildet die äußere Ableitung d, zieht Formen mit einer Abbildung zurück
-(Pullback) und prüft den Satz von Stokes auf einer Ellipse mit Zahlen. Schritt 4. Keine Daten von außen.
+(Pullback) und prüft den Satz von Stokes auf einer Ellipse mit Zahlen. Schritt 5. Keine Daten von außen.
 """
 import itertools
 import math
@@ -97,7 +97,7 @@ def text(form, koordinaten):
     return "".join(stuecke)
 
 
-# ----- Schritt 4 -----
+# ----- Schritt 5 -----
 def degree_frame():
     """Formen im Raum nach Grad: wie viele Vektoren eine k-Form nimmt, worüber man sie integriert, welcher Multivektor
     aus Schritt 9 ihr Gegenstück ist, wie viele Basisformen es gibt und was die äußere Ableitung d dort ist."""

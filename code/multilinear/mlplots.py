@@ -1,6 +1,6 @@
 """Notebook multilinear: Abbildungen (ein Produkt in fünf Algebren, Tensorprodukt und Rang, Vektor und Kovektor,
-Zerlegung nach Symmetrie, Tensoralgebra mit ihren Quotienten, Form und Grad 2, Keilprodukt als
-Fläche, lineare Abbildungen, Differentialformen, geometrisches Produkt, Spiegel und Rotor, Raumzeit).
+Zerlegung nach Symmetrie, Linear-, Bilinear- und Multilinearformen, Pullback, Tensoralgebra mit ihren Quotienten, Form und Grad 2, Keilprodukt als
+Fläche, Determinante und Permanente, lineare Abbildungen, Differentialformen, geometrisches Produkt, Spiegel und Rotor, Raumzeit).
 
 Farben: Blau = erste Sorte (u, Vektor, Vorzeichen +, antikommutative Algebren), Orange = zweite Sorte (v, Kovektor,
 Vorzeichen −, kommutative Algebren), Grün = Hervorhebung (Ergebnis, die Form), Grau = Hilfslinien.
@@ -9,10 +9,11 @@ import math
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import ListedColormap
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 from matplotlib.patches import Arc, FancyArrowPatch, FancyBboxPatch, Polygon
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
+import bilinear
 import exterior
 import forms
 import geometric
@@ -83,7 +84,7 @@ def _vorzeichen(werte):
     return np.where(np.abs(werte) < 1e-12, 0, np.where(werte > 0, 1, 2))
 
 
-# ----- Schritt 5 -----
+# ----- Schritt 7 -----
 def _glied(c, name):
     """Ein Glied wie 2a, b oder −b (die 1 fällt weg)."""
     return name if c == 1 else f"−{name}" if c == -1 else f"{_zahl(c)}{name}"
@@ -143,7 +144,7 @@ def example_figure(u, v):
     plt.show()
 
 
-# ----- Kästen mit Text, für die Schritte 6 und 7 -----
+# ----- Kästen mit Text, für die Schritte 7 und 8 -----
 def _gemischt(ax, x, y, stuecke, schrift=10.0, ha="center"):
     """Eine Textzeile aus Stücken (Text, fett, Farbe), als Ganzes an x ausgerichtet ('center' oder 'left').
     Die Achse braucht vorher feste Grenzen und eine feste Lage (danach kein tight_layout)."""
@@ -303,7 +304,7 @@ def symmetry_figure(u, v, groessen):
     plt.show()
 
 
-# ----- Schritt 6: die Tensoralgebra und ihre Quotienten -----
+# ----- Schritt 7: die Tensoralgebra und ihre Quotienten -----
 def family_tree_figure(u, v):
     """Oben die Tensoralgebra, darunter ihre vier Quotienten als Quadrant. Spalten: Vorzeichen beim Vertauschen zweier
     Faktoren (blau antikommutativ, orange kommutativ). Zeilen: ohne Form und mit Form; grün ist der Term, den die Form
@@ -384,7 +385,7 @@ def family_tree_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 7 -----
+# ----- Schritt 8 -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.
@@ -507,7 +508,7 @@ def wedge_figure(u, v, w):
     plt.show()
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 6 -----
 def maps_figure(u, v):
     """Links eine Fläche mit ihrer Normalen, in der Mitte nach einer Scherung: A bildet die Fläche richtig ab, die
     Normale nicht. Rechts, welches Produkt mit welcher Abbildung verträglich ist."""
@@ -552,7 +553,7 @@ def maps_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 4 -----
+# ----- Schritt 5 -----
 def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0, 0.3))):
     """Links eine 1-Form: die Höhenlinien von f und derselbe Vektor w an zwei Punkten; df(w) ist die Ableitung von f
     in Richtung w und hängt vom Punkt ab. In der Mitte eine 2-Form: dx∧dy gibt die orientierte Fläche des
@@ -799,3 +800,172 @@ def _kasten(ax, mitte, titel, zeilen, farbe, rand, breite=2.5, hoehe=1.25):
     ax.text(x, y + hoehe / 2 - 0.25, titel, ha="center", va="center", fontsize=10.5, color=TINTE, fontweight="bold", zorder=4)
     for k, zeile in enumerate(zeilen):
         ax.text(x, y + hoehe / 2 - 0.58 - 0.27 * k, zeile, ha="center", va="center", fontsize=8.8, color=TINTE, zorder=4)
+
+
+# ----- Schritt 4 -----
+WERTE = LinearSegmentedColormap.from_list("werte", ["#f7a57d", "#fde0d1", "#ffffff", "#d6e6f9", "#8dbcf0"])
+
+
+def _werteflaeche(ax, funktion, grenze, stufen, titel, fuss, wurzel=False):
+    """Werte einer Funktion der Ebene als Farbe (blau positiv, orange negativ, weiß 0) mit beschrifteten Höhenlinien.
+    Mit wurzel=True folgt die Farbe der Wurzel des Werts, damit große Werte die Skala nicht bestimmen."""
+    x, y = np.meshgrid(np.linspace(-grenze, grenze, 241), np.linspace(-grenze, grenze, 241))
+    z = funktion(x, y)
+    farbe = np.sign(z) * np.sqrt(np.abs(z)) if wurzel else z
+    spanne = np.abs(farbe).max()
+    ax.imshow(farbe, extent=(-grenze, grenze, -grenze, grenze), origin="lower", cmap=WERTE, vmin=-spanne, vmax=spanne, zorder=0)
+    linien = ax.contour(x, y, z, levels=stufen, colors=[ORANGE_DUNKEL if s < 0 else TINTE if s == 0 else BLAU_DUNKEL for s in stufen],
+                        linewidths=[1.9 if s == 0 else 1.0 for s in stufen], linestyles="solid", zorder=2)
+    ax.clabel(linien, fmt=lambda c: _zahl(c), fontsize=8)
+    ax.set_xlim(-grenze, grenze), ax.set_ylim(-grenze, grenze), ax.set_aspect("equal")
+    ax.set_xticks(range(-int(grenze), int(grenze) + 1)), ax.set_yticks(range(-int(grenze), int(grenze) + 1))
+    _achse(ax, titel, fuss)
+    ax.grid(False)
+
+
+def _vektor(ax, ziel, name, farbe, ort, breite=2.6):
+    _pfeil(ax, (0, 0), tuple(ziel), farbe, breite, z=6)
+    ax.text(*(np.asarray(ziel) + np.asarray(ort)), name, color=farbe, fontsize=12, fontweight="bold", zorder=7, ha="center", va="center")
+
+
+def multilinear_figure(alpha, u, v, raum, matrix):
+    """Obere Reihe: Formen mit einem, zwei und drei Eingängen; ein Eingang x bleibt frei, gezeigt sind die Höhenlinien
+    (im Raum Ebenen). Untere Reihe: dieselbe Matrix als Abbildung und als Form, daneben zwei weitere quadratische Formen."""
+    alpha, u, v, m = (np.asarray(x, float) for x in (alpha, u, v, matrix))
+    fig = plt.figure(figsize=(13.8, 8.3))
+    gs = fig.add_gridspec(2, 4)
+    stufen = [-8, -6, -4, -2, 0, 2, 4, 6, 8]
+    ax = fig.add_subplot(gs[0, 0])
+    _werteflaeche(ax, lambda x, y: alpha[0] * x + alpha[1] * y, 3, [-4, -3, -2, -1, 0, 1, 2, 3, 4], "Linearform α(x): ein Eingang",
+                  f"α(u) = {_zahl(alpha @ u)}")
+    _vektor(ax, u, "u", BLAU, (0.28, 0.1))
+    ax = fig.add_subplot(gs[0, 1])
+    _werteflaeche(ax, lambda x, y: u[0] * x + u[1] * y, 3, stufen, "symmetrisch: g(u, x) = u·x", f"g(u, v) = {_zahl(u @ v)};  Höhenlinien senkrecht zu u")
+    _vektor(ax, u, "u", BLAU, (0.28, 0.1)), _vektor(ax, v, "v", TINTE, (0.1, 0.3))
+    ax = fig.add_subplot(gs[0, 2])
+    _werteflaeche(ax, lambda x, y: u[0] * y - u[1] * x, 3, stufen, "antisymmetrisch: ω(u, x)", f"ω(u, v) = {_zahl(bilinear.value(bilinear.FLAECHE, u, v))}, die Fläche;  Höhenlinien parallel zu u")
+    ax.add_patch(Polygon(np.array([[0, 0], u, u + v, v]), closed=True, facecolor=GRUEN, alpha=0.28, edgecolor=GRUEN_DUNKEL, linewidth=1.4, zorder=3))
+    _vektor(ax, u, "u", BLAU, (0.15, -0.35)), _vektor(ax, v, "v", TINTE, (0.1, 0.3))
+    ax = fig.add_subplot(gs[0, 3], projection="3d")
+    a, b, c = (np.asarray(x, float) for x in raum)
+    volumen = np.linalg.det(np.array([a, b, c]))
+    for anteil, farbe, deck in ((0.0, HELL, 0.75), (0.5, BLAU_HELL, 0.7), (1.0, "#8dbcf0", 0.6)):
+        ecken = [anteil * c + p for p in (np.zeros(3), a, a + b, b)]
+        _flaeche(ax, ecken, farbe, deck, BLAU_DUNKEL)
+        ax.text(*(ecken[2] + np.array([0.3, 0.1, 0.0])), _zahl(anteil * volumen), fontsize=11, color=BLAU_DUNKEL, fontweight="bold")
+    for vektor, name in ((a, "u"), (b, "v"), (c, "w")):
+        ax.quiver(0, 0, 0, *vektor, color=TINTE, linewidth=2, arrow_length_ratio=0.12)
+        ax.text(*(vektor * 1.12), name, fontsize=11, color=TINTE, fontweight="bold")
+    _raum(ax, 4, "drei Eingänge: det(u, v, x)")
+    ax.set_box_aspect((1, 1, 1), zoom=0.92)
+    ax.text2D(0.5, -0.1, f"det(u, v, w) = {_zahl(volumen)};  Ebenen parallel zu u und v", transform=ax.transAxes, ha="center", fontsize=9.5, color=TINTE)
+    ax = fig.add_subplot(gs[1, 0])
+    t = np.linspace(0, 2 * np.pi, 200)
+    kreis = np.array([np.cos(t), np.sin(t)])
+    ax.plot(*kreis, color=GRAU, linewidth=1.4), ax.plot(*(m @ kreis), color=VIOLETT, linewidth=2)
+    for winkel in np.radians(np.arange(0, 360, 30)):
+        p = np.array([math.cos(winkel), math.sin(winkel)])
+        _pfeil(ax, tuple(p), tuple(m @ p), "#b9a3ea", 1.2, z=3)
+    ax.text(0, 0, "x", ha="center", va="center", fontsize=11, color=GRAU, fontweight="bold")
+    aussen = m @ np.array([1.0, 1.0]) / math.sqrt(2)
+    ax.text(*(aussen * 1.13), "Mx", ha="center", va="center", fontsize=11, color=VIOLETT, fontweight="bold")
+    ax.set_xlim(-3, 3), ax.set_ylim(-3, 3), ax.set_aspect("equal"), ax.set_xticks(range(-3, 4)), ax.set_yticks(range(-3, 4))
+    eigen = sorted(np.linalg.eigvals(m).real, reverse=True)
+    _achse(ax, "Abbildung: aus x wird der Vektor Mx", f"M = {bilinear._matrix(m)}, Eigenwerte {_zahl(round(eigen[0], 3))} und {_zahl(round(eigen[1], 3))}")
+    for k, (form, name) in enumerate([(m, "Form: aus x wird die Zahl xᵀMx"), (np.array([[2.0, 1.0], [1.0, 2.0]]), "positiv definite Form"),
+                                      (np.array([[1.0, 1.0], [1.0, 1.0]]), "entartete Form")]):
+        ax = fig.add_subplot(gs[1, k + 1])
+        p, q = bilinear.signature(form)
+        art = {(2, 0): "Minimum", (1, 1): "Sattel", (1, 0): "Tal", (0, 2): "Maximum"}.get((p, q), "")
+        _werteflaeche(ax, lambda x, y, f=form: f[0, 0] * x * x + (f[0, 1] + f[1, 0]) * x * y + f[1, 1] * y * y, 3,
+                      [-12, -8, -4, -1, 0, 1, 4, 8, 12] if q else [1, 4, 8, 12], name, f"Signatur ({p}, {q}): {art}", wurzel=True)
+        if p + q < 2:                              # entartet: auf der Nulllinie hat die Form den Wert 0
+            ax.plot([-3, 3], [3, -3], color=TINTE, linewidth=1.9, zorder=2)
+    _titel(fig, "Formen geben Zahlen. Oben: ein, zwei und drei Eingänge, x ist frei. Unten: dieselbe Matrix M als Abbildung und als Form; weitere quadratische Formen")
+    fig.tight_layout(rect=(0, 0, 1, 0.96), h_pad=2.0)
+    plt.show()
+
+
+def pullback_figure(a, v, alpha, x):
+    """Links und in der Mitte eine Abbildung A: Der Vektor v geht nach vorn (Av), der Kovektor α zurück (Aᵀα); beide Pfeile
+    kreuzen gleich viele Linien. Rechts ein kleines Netz: Werte vorwärts, der Kovektor dL Schicht für Schicht rückwärts."""
+    a, v, alpha = (np.asarray(z, float) for z in (a, v, alpha))
+    zurueck, vorn = a.T @ alpha, a @ v
+    fig = plt.figure(figsize=(13.8, 4.5))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.75])
+    grenzen = (-0.5, max(vorn[0], v[0]) + 0.8, -0.5, max(vorn[0], v[0]) + 0.8)
+    for k, (vektor, form, namen, farbe) in enumerate([(v, zurueck, ("v", "Aᵀα"), BLAU), (vorn, alpha, ("Av", "α"), BLAU_DUNKEL)]):
+        ax = fig.add_subplot(gs[k])
+        _linien(ax, form, np.arange(0, 12), grenzen)
+        _pfeil(ax, (0, 0), tuple(vektor), farbe, 2.8, z=6)
+        ax.text(*(vektor + np.array([0.14, 0.14])), namen[0], color=farbe, fontsize=12, fontweight="bold", zorder=7)
+        for c in range(1, int(round(form @ vektor)) + 1):              # Kreuzungspunkte zählen
+            ort = vektor * c / (form @ vektor)
+            ax.plot(*ort, "o", color=ORANGE_DUNKEL, markersize=5, zorder=8)
+            ax.text(ort[0] + 0.05, ort[1] - 0.2, str(c), color=ORANGE_DUNKEL, fontsize=9.5, fontweight="bold", zorder=8, ha="left", va="center",
+                    bbox=dict(facecolor="white", edgecolor="none", pad=0.6))
+        ax.set_xlim(grenzen[:2]), ax.set_ylim(grenzen[2:]), ax.set_aspect("equal")
+        _achse(ax, ("vor der Abbildung" if k == 0 else "nach der Abbildung A") + f": {namen[1]} = ({_zahl(form[0])}, {_zahl(form[1])})",
+               f"({namen[1]})({namen[0]}) = {_zahl(form @ vektor)}: {namen[0]} kreuzt {_zahl(form @ vektor)} Linien".replace("(α)", "α"))
+        ax.grid(False)
+    ax = fig.add_subplot(gs[2])
+    ax.set_xlim(0, 10), ax.set_ylim(0, 5)
+    netz = bilinear.Network()
+    werte, kovektoren = netz.forward(x), netz.pullback(x)
+    _leer(ax, "Backpropagation: dL wird Schicht für Schicht zurückgezogen")
+    orte = {"x": 1.0, "a": 3.55, "z": 6.1, "y": 8.65}
+    paar = lambda p: f"({de(p[0], '.2f')}, {de(p[1], '.2f')})"
+    for name, ort in orte.items():
+        _feld(ax, (ort - 0.85, 3.05), 1.7, 0.95, BLAU_HELL, BLAU)
+        ax.text(ort, 3.72, name, ha="center", va="center", fontsize=11.5, fontweight="bold", color=BLAU_DUNKEL, zorder=5)
+        ax.text(ort, 3.3, paar(werte[name]), ha="center", va="center", fontsize=9, color=TINTE, zorder=5)
+        _feld(ax, (ort - 0.85, 1.0), 1.7, 0.95, ORANGE_HELL, ORANGE)
+        ax.text(ort, 1.67, f"dL an {name}", ha="center", va="center", fontsize=10, fontweight="bold", color=ORANGE_DUNKEL, zorder=5)
+        ax.text(ort, 1.25, paar(kovektoren[name]), ha="center", va="center", fontsize=9, color=TINTE, zorder=5)
+    for (links, rechts), hin, her in zip([("x", "a"), ("a", "z"), ("z", "y")], ["W₁", "tanh", "W₂"], ["W₁ᵀ", "tanh′", "W₂ᵀ"]):
+        _pfeil(ax, (orte[links] + 0.9, 3.52), (orte[rechts] - 0.9, 3.52), BLAU, 2)
+        _pfeil(ax, (orte[rechts] - 0.9, 1.47), (orte[links] + 0.9, 1.47), ORANGE, 2)
+        mitte = (orte[links] + orte[rechts]) / 2
+        ax.text(mitte, 3.72, hin, ha="center", va="bottom", fontsize=10, color=BLAU_DUNKEL), ax.text(mitte, 1.67, her, ha="center", va="bottom", fontsize=10, color=ORANGE_DUNKEL)
+    _pfeil(ax, (orte["y"], 2.98), (orte["y"], 2.02), GRUEN, 2)
+    ax.text(orte["y"] - 0.12, 2.5, f"L = {de(werte['L'], '.3f')}", ha="right", va="center", fontsize=10, color=GRUEN_DUNKEL, fontweight="bold")
+    ax.text(0.15, 4.45, "vorwärts: Werte", fontsize=9.5, color=BLAU_DUNKEL), ax.text(0.15, 0.4, "rückwärts: der Kovektor dL; am Eingang x ist er der Gradient", fontsize=9.5, color=ORANGE_DUNKEL)
+    _titel(fig, "Pullback: Eine Abbildung bringt Vektoren nach vorn und zieht Formen zurück; die Zahl α(Av) = (Aᵀα)(v) bleibt")
+    fig.tight_layout(rect=(0, 0.1, 1, 0.94))
+    plt.show()
+
+
+# ----- Schritt 9: Determinante und Permanente -----
+def determinant_figure(u, v, w):
+    """Links die sechs Produkte der 3×3-Matrix mit den Zeilen u, v, w: mit Vorzeichen addiert die Determinante, ohne
+    Vorzeichen die Permanente. In der Mitte zwei Teilchen am Strahlteiler, rechts der Rechenaufwand."""
+    m = np.array([u, v, w], dtype=float)
+    terme = exterior.permutation_terms(m)
+    fig = plt.figure(figsize=(13.5, 4.7))
+    gs = fig.add_gridspec(2, 6, width_ratios=[0.75, 0.75, 0.75, 0.12, 1.75, 1.9])
+    for k, (p, vorzeichen, wert) in enumerate(terme):
+        ax = fig.add_subplot(gs[k // 3, k % 3])
+        nummern = np.zeros((3, 3), dtype=int)
+        nummern[range(3), p] = 1 if vorzeichen > 0 else 2
+        _raster(ax, nummern, [[_zahl(c) for c in zeile] for zeile in m], list("uvw") if k % 3 == 0 else [""] * 3, [""] * 3, "",
+                [LEER, "#8dbcf0", "#f7a57d"], schrift=10)
+        ax.text(0.5, -0.05, f"{'+' if vorzeichen > 0 else '−'} {_zahl(wert)}", transform=ax.transAxes, ha="center", va="top", fontsize=12, fontweight="bold",
+                color=BLAU_DUNKEL if vorzeichen > 0 else ORANGE_DUNKEL)
+    ax = fig.add_subplot(gs[:, 4])
+    werte = exterior.beam_splitter()
+    ax.bar(range(3), list(werte.values()), width=0.6, color=[BLAU, GRAU, ORANGE])
+    for i, wert in enumerate(werte.values()):
+        ax.text(i, wert + 0.025, de(abs(wert), ".2g"), ha="center", fontsize=11, fontweight="bold", color=TINTE)
+    ax.set_xticks(range(3), list(werte), fontsize=9), ax.set_ylim(0, 1.15)
+    _achse(ax, "Zwei Teilchen am Strahlteiler 50:50", "", "Wahrscheinlichkeit: je eines an jedem Ausgang")
+    ax = fig.add_subplot(gs[:, 5])
+    n = np.arange(2, 61)
+    ax.semilogy(n, n * 2.0 ** n, color=ORANGE, linewidth=2.4), ax.semilogy(n, n ** 3 / 3, color=BLAU, linewidth=2.4)
+    ax.text(38, 3e15, "Permanente\nn · 2ⁿ (Ryser)", color=ORANGE_DUNKEL, fontsize=10, ha="right", va="center")
+    ax.text(58, 2e6, "Determinante\nn³/3 (Gauß)", color=BLAU_DUNKEL, fontsize=10, ha="right", va="center")
+    ax.set_xlim(0, 61), ax.set_ylim(1, 1e21)
+    _achse(ax, "Rechenschritte für eine n×n-Matrix", "n", "Zahl der Rechenschritte, etwa")
+    summe = lambda mit: _zahl(sum((s if mit else 1) * wert for _, s, wert in terme))
+    _titel(fig, f"Sechs Produkte, je ein Eintrag pro Zeile und Spalte: mit Vorzeichen die Determinante {summe(True)}, ohne die Permanente {summe(False)}")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()

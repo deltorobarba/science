@@ -1,15 +1,19 @@
 """Notebook qubits: Abbildungen (Karte eines Chips, Ketten, Zerfallskurven, Umkehrpulse, Auslesen, Gatterfehler,
-3-Qubit-QFT auf Bloch-Kugeln).
+3-Qubit-QFT auf Bloch-Kugeln, Verschränkung als Rang).
 
 Farben: Blau = Messung auf dem IBM-Prozessor (Simulation oder Hardware), Orange = Wert aus den Kalibrierdaten bzw.
-Vorhersage, Grün = Google Willow, Grau gestrichelt = Rechnung ohne Fehler.
+Vorhersage, Grün = Google Willow, Grau gestrichelt = Rechnung ohne Fehler. In der Abbildung zur Verschränkung: Blau = Grundzustand der
+Ising-Kette, Orange = Zufallszustand.
 """
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import LineCollection
+from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 
+import entanglement
 import qft
+from entanglement import de
 
 BLAU, ORANGE, GRUEN, TINTE, GRAU = "#257de0", "#f47230", "#00b894", "#1a2028", "#56616f"
 HELL = "#d9dee4"
@@ -293,4 +297,56 @@ def qft_bloch_figure(zustaende=("000", "001", "010")):
         pos = ax.get_position()
         fig.text(0.015, (pos.y0 + pos.y1) / 2, f"Start |{bits}⟩\n(x = {int(bits, 2)})", fontsize=9.8, fontweight="bold",
                  color=TINTE, ha="left", va="center", bbox={"facecolor": "#f4f6f9", "edgecolor": HELL, "linewidth": 0.9, "pad": 4.0})
+    plt.show()
+
+
+def entanglement_figure(feld, fehler, n=12, groessen=(4, 6, 8, 10, 12, 14)):
+    """Links drei Zustände von zwei Qubits als 2×2-Matrix der Amplituden mit ihren Schmidt-Zahlen. In der Mitte die
+    Schmidt-Zahlen von n Qubits beim Schnitt in der Mitte, rechts der Rang, der für den vorgegebenen Fehler nötig ist."""
+    fig = plt.figure(figsize=(13.5, 4.6))
+    gs = fig.add_gridspec(2, 5, width_ratios=[0.8, 0.8, 0.8, 1.75, 1.75], height_ratios=[1.35, 1])
+    for k, (name, m) in enumerate(entanglement.ZWEI_QUBITS.items()):
+        zahlen = entanglement.schmidt(m)
+        rang = int(np.sum(zahlen > 1e-12))
+        ax = fig.add_subplot(gs[0, k])
+        ax.imshow(np.abs(m) > 1e-12, cmap=ListedColormap(["#eef1f4", "#d6e6f9"]), vmin=0, vmax=1)
+        for i in range(2):
+            for j in range(2):
+                ax.text(j, i, de(m[i, j]) if m[i, j] else "0", ha="center", va="center", fontsize=10.5, color=TINTE)
+        ax.set_xticks([0, 1], ["0", "1"]), ax.set_yticks([0, 1], ["0", "1"]), ax.xaxis.tick_top(), ax.tick_params(length=0)
+        ax.axhline(0.5, color="white", linewidth=1.5), ax.axvline(0.5, color="white", linewidth=1.5)
+        for seite in ax.spines.values():
+            seite.set_visible(False)
+        ax.set_title(name, fontsize=10.5, color=TINTE, loc="left", pad=10)
+        if k == 0:
+            ax.set_xlabel("Zeile: Qubit 1, Spalte: Qubit 2", fontsize=9, color=GRAU)
+        ax = fig.add_subplot(gs[1, k])
+        ax.bar([0, 1], zahlen, width=0.55, color=[BLAU, GRUEN])
+        for i, z in enumerate(zahlen):
+            ax.text(i, z + 0.05, de(z, ".2f"), ha="center", fontsize=9.5, color=TINTE)
+        ax.set_ylim(0, 1.28), ax.set_xlim(-0.6, 1.6), ax.set_xticks([]), ax.set_yticks([])
+        _achse(ax, "", f"Schmidt-Zahlen: Rang {rang}", "")
+        ax.grid(False), ax.spines["left"].set_visible(False)
+    ax = fig.add_subplot(gs[:, 3])
+    kette, zufall = entanglement.schmidt(entanglement.ising_ground_state(n, feld)), entanglement.schmidt(entanglement.random_state(n))
+    nummer = np.arange(1, len(kette) + 1)
+    sichtbar = kette > 1e-8
+    ax.semilogy(nummer, zufall, "o-", color=ORANGE, markersize=3.5, linewidth=1.2, label="Zufallszustand")
+    ax.semilogy(nummer[sichtbar], kette[sichtbar], "o-", color=BLAU, markersize=4.5, linewidth=1.4, label="Grundzustand der Ising-Kette")
+    ax.set_ylim(1e-8, 3)
+    _achse(ax, f"{n} Qubits, Schnitt in der Mitte", "Nummer der Schmidt-Zahl", "Schmidt-Zahl")
+    ax.legend(fontsize=8.5, frameon=False, loc="center right", bbox_to_anchor=(1, 0.62))
+    ax = fig.add_subplot(gs[:, 4])
+    for zustand, farbe, name in ((entanglement.random_state, ORANGE, "Zufallszustand"),
+                                 (lambda m: entanglement.ising_ground_state(m, feld), BLAU, "Grundzustand der Ising-Kette")):
+        raenge = [entanglement.needed_rank(entanglement.schmidt(zustand(m)), fehler) for m in groessen]
+        ax.semilogy(groessen, raenge, "o-", color=farbe, linewidth=2, label=name, base=2)
+        ax.text(groessen[-1], raenge[-1] * 1.22, str(raenge[-1]), color=farbe, fontsize=10.5, fontweight="bold", ha="center")
+    ax.set_xticks(groessen), ax.set_ylim(1, 2 ** (groessen[-1] / 2 + 0.9))
+    ax.set_yticks([2 ** k for k in range(groessen[-1] // 2 + 1)], [str(2 ** k) for k in range(groessen[-1] // 2 + 1)]), ax.minorticks_off()
+    _achse(ax, f"Nötiger Rang für einen Fehler ≤ {de(fehler, 'g')}", "Zahl der Qubits n", "Rang")
+    ax.legend(fontsize=8.5, frameon=False, loc="upper left")
+    fig.suptitle("Verschränkung als Rang: Ein Produktzustand hat Rang 1; der Grundzustand einer Kette braucht einen kleinen Rang, ein Zufallszustand den vollen",
+                 fontsize=11, color=TINTE, x=0.01, ha="left")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
     plt.show()

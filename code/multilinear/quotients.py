@@ -8,7 +8,7 @@ multipliziert wird durch Hintereinanderschreiben. Jeder Quotient fügt eine Rela
 mit s = −1 (antikommutativ) oder s = +1 (kommutativ). Ohne Rest sind das die äußere und die symmetrische Algebra, mit
 einer Zahl als Rest die Clifford-Algebra (symmetrische Form) und die Weyl-Algebra (antisymmetrische Form), mit einem
 Vektor als Rest die einhüllende Algebra einer Lie-Algebra. Das Modul sortiert die Faktoren jedes Monoms mit dieser
-Relation aufsteigend (Normalform) und rechnet damit Produkte. Schritte 5 bis 7. Keine Daten von außen.
+Relation aufsteigend (Normalform) und rechnet damit Produkte. Schritte 7 und 8. Keine Daten von außen.
 """
 import itertools
 from fractions import Fraction
@@ -248,7 +248,7 @@ def dimension(alg, grad):
     return len(alg.basis(grad))
 
 
-# ----- Schritte 5 und 6: die fünf Algebren über zwei Basisvektoren -----
+# ----- Schritt 7: die fünf Algebren über zwei Basisvektoren -----
 def family(namen=("a", "b")):
     """Die Tensoralgebra und ihre vier Quotienten über zwei Basisvektoren (Form: a·a = b·b = 1 bzw. ω(a, b) = 1)."""
     return [tensor(2, namen), exterior(2, namen), symmetric(2, namen), clifford([1, 1], namen), weyl([[0, 1], [-1, 0]], namen)]
@@ -263,7 +263,7 @@ def family_frame(u, v):
     return pd.DataFrame(zeilen).T
 
 
-# ----- Schritt 7: der Grad 2 der Algebren mit Form -----
+# ----- Schritt 8: der Grad 2 der Algebren mit Form -----
 def quadratics(alg):
     """Der Teil vom Grad 2, den die Form nicht zu einer Zahl macht: ¼(e_i·e_j − e_j·e_i) mit i < j in der
     Clifford-Algebra (antisymmetrisch), ½(e_i·e_j + e_j·e_i) mit i ≤ j in der Weyl-Algebra (symmetrisch).
@@ -273,7 +273,7 @@ def quadratics(alg):
     return {(i, j): Fraction(1, 2) * (alg.e(i, j) + alg.e(j, i)) for i, j in itertools.combinations_with_replacement(range(alg.n), 2)}
 
 
-# ----- Schritt 6: einhüllende Algebra -----
+# ----- Schritt 7: einhüllende Algebra -----
 def so3_brackets():
     """Strukturkonstanten der Drehungen: [e_i, e_j] = ε_ijk e_k."""
     c = np.zeros((3, 3, 3), dtype=int)
