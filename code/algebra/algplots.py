@@ -17,6 +17,7 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import groups
 import modular
 import molecules
+import structures
 
 BLAU, ORANGE, GRUEN, TINTE, GRAU = "#257de0", "#f47230", "#00b894", "#1a2028", "#56616f"
 HELL = "#d9dee4"
@@ -53,54 +54,91 @@ def _tafel(ax, farbnummern, texte, zeilen, spalten, titel, x, y, farben=PALETTE,
 
 # ----- Schritt 1 -----
 def structure_figure(eine, zwei):
-    """Landkarte der Strukturen als drei Leitern: eine Verknüpfung, zwei Verknüpfungen, dazu Skalare. Jede Stufe
-    verlangt eine Regel mehr (grau im Kasten). Darunter stehen die Beispiele, die die Tabellen so eingeordnet haben,
-    und rechts unten der Schritt des Notebooks. Gestrichelt: was neben den Leitern steht."""
-    def beispiele(tabelle, name):
-        return [str(z).split(" (Stichprobe")[0].split(" (Polynome")[0] for z in tabelle.index[tabelle["also"] == name]]
+    """Landkarte der Strukturen als drei Leitern: eine Verknüpfung, zwei Verknüpfungen, dazu Skalare. Am Pfeil steht
+    die Regel, die zur nächsten Stufe dazukommt. Im Kasten stehen der Name (englisch in Klammern), ein Beispiel und
+    rechts der Schritt des Notebooks; links und in der Mitte stammt das Beispiel aus dem Abzählen und verletzt die
+    nächste Regel. Gestrichelt: Verbindungen zwischen den Leitern und was neben ihnen steht."""
+    def kurz(tabelle, name, platz=44):
+        text = ""
+        for b in sorted(structures.examples(tabelle, name), key=len):
+            text = b if not text else (f"{text}; {b}" if len(text) + len(b) + 2 <= platz else text)
+        return text
+    # je Stufe: Zeile, Name, Regel am Pfeil davor, Beispiel, Schritt, Teil der Leiter
     leitern = [
-        ("Eine Verknüpfung", BLAU, BLAU_HELL, [
-            ("Magma", "Ergebnis liegt wieder in der Menge", beispiele(eine, "Magma"), "", True),
-            ("Halbgruppe", "dazu: assoziativ", beispiele(eine, "Halbgruppe"), "", True),
-            ("Monoid", "dazu: neutrales Element", beispiele(eine, "Monoid"), "", True),
-            ("Gruppe", "dazu: jedes Element hat ein Inverses", beispiele(eine, "Gruppe"), "Schritte 2 bis 8", True),
-            ("abelsche Gruppe", "dazu: kommutativ", beispiele(eine, "abelsche Gruppe"), "Schritte 4 und 10", True)]),
-        ("Zwei Verknüpfungen, + und ·", ORANGE, ORANGE_HELL, [
-            ("Ring", "+ abelsche Gruppe, · assoziativ, distributiv", beispiele(zwei, "Ring"), "", True),
-            ("kommutativer Ring", "dazu: · kommutativ", beispiele(zwei, "kommutativer Ring"), "Schritt 9", True),
-            ("Integritätsbereich", "dazu: keine Nullteiler", beispiele(zwei, "Integritätsbereich"), "", True),
-            ("Körper", "dazu: teilen durch alles außer 0", beispiele(zwei, "Körper"), "Schritte 9 und 12", True),
-            ("Verband", "kein Ring: ∪ lässt sich nicht umkehren", beispiele(zwei, "kein Ring"), "", False)]),
-        ("Dazu Skalare, die Elemente strecken", GRUEN, GRUEN_HELL, [
-            ("Modul", "Skalare aus einem Ring", ["Z₆ über den ganzen Zahlen"], "", True),
-            ("Vektorraum", "Skalare aus einem Körper", ["Bitvektoren über GF(2)"], "Schritt 9", True),
-            ("Algebra", "Vektorraum mit einem Produkt", ["Matrizen, Polynome"], "", True),
-            ("Darstellung", "eine Gruppe wirkt auf einem Vektorraum", ["Symmetrien als Matrizen"], "Schritte 7 und 8", False)])]
-    fig, ax = plt.subplots(figsize=(13, 6.4))
-    breite, hoehe, abstand = 0.86, 0.8, 1.0
-    for spalte, (titel, farbe, hell, stufen) in enumerate(leitern):
+        ("Eine Verknüpfung", "das Ergebnis liegt wieder in der Menge", BLAU, BLAU_HELL, [
+            (0, "Magma", "", kurz(eine, "Magma"), "", True),
+            (1, "Halbgruppe", "+ assoziativ", kurz(eine, "Halbgruppe"), "", True),
+            (2, "Monoid", "+ neutrales Element", kurz(eine, "Monoid"), "", True),
+            (3, "Gruppe", "+ Inverse", kurz(eine, "Gruppe"), "Schritte 2 bis 8", True),
+            (4, "abelsche Gruppe", "+ kommutativ", kurz(eine, "abelsche Gruppe"), "Schritte 4 und 10", True)]),
+        ("Zwei Verknüpfungen, + und ·", "mit + abelsche Gruppe, mit · Monoid, · distributiv über +", ORANGE, ORANGE_HELL, [
+            (0, "Ring", "", kurz(zwei, "Ring"), "", True),
+            (1, "kommutativer Ring", "+ · ist kommutativ", kurz(zwei, "kommutativer Ring"), "Schritt 9", True),
+            (2, "Integritätsbereich", "+ keine Nullteiler", kurz(zwei, "Integritätsbereich"), "", True),
+            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 9 und 12", True)]),
+        ("Dazu Skalare, die Elemente strecken", "abelsche Gruppe mit Skalaren aus einem Ring", GRUEN, GRUEN_HELL, [
+            (0, "Modul", "", "Z₆ über den ganzen Zahlen", "", True),
+            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritt 9", True),
+            (2, "Algebra", "+ Produkt zweier Vektoren", "Matrizen, Polynome", "", True),
+            (3, "Darstellung", "", "Gruppe wirkt auf einem Vektorraum", "Schritte 7 und 8", False)])]
+    fig, ax = plt.subplots(figsize=(13, 7.0))
+    breite, hoehe = 0.86, 0.56
+
+    def kasten(spalte, oben, tief, farbe, hell, fest=True):
+        ax.add_patch(Rectangle((spalte + (1 - breite) / 2, oben - tief), breite, tief, facecolor=hell, edgecolor=farbe,
+                               linewidth=1.1, linestyle="-" if fest else (0, (4, 3))))
+
+    def pfeil(spalte, von, nach, farbe, text=""):
+        ax.annotate("", (spalte + 0.5, nach + 0.005), (spalte + 0.5, von - 0.005),
+                    arrowprops={"arrowstyle": "-|>", "color": farbe, "linewidth": 1.3})
+        ax.text(spalte + 0.53, (von + nach) / 2, text, ha="left", va="center", fontsize=8.8, color=farbe, fontweight="bold")
+
+    for spalte, (titel, grund, farbe, hell, stufen) in enumerate(leitern):
         links = spalte + (1 - breite) / 2
-        ax.text(spalte + 0.5, 5.12, titel, ha="center", va="bottom", fontsize=11, color=farbe, fontweight="bold")
-        for zeile, (name, regel, liste, schritt, teil_der_leiter) in enumerate(stufen):
-            oben = 5.0 - zeile * abstand
-            ax.add_patch(Rectangle((links, oben - hoehe), breite, hoehe, facecolor=hell if teil_der_leiter else "white",
-                                   edgecolor=farbe, linewidth=1.1, linestyle="-" if teil_der_leiter else (0, (4, 3))))
-            ax.text(links + 0.03, oben - 0.07, name, ha="left", va="top", fontsize=10.5, color=TINTE, fontweight="bold")
-            ax.text(links + 0.03, oben - 0.29, regel, ha="left", va="top", fontsize=8.5, color=GRAU)
-            ax.text(links + 0.03, oben - 0.47, "\n".join(liste[:2]) or "kein Beispiel in der Tabelle", ha="left", va="top",
-                    fontsize=8.5, color=TINTE, linespacing=1.25)
+        ax.text(spalte + 0.5, 5.36, titel, ha="center", va="bottom", fontsize=11, color=farbe, fontweight="bold")
+        ax.text(spalte + 0.5, 5.19, grund, ha="center", va="center", fontsize=8.5, color=GRAU)
+        for zeile, name, regel, beispiel, schritt, teil_der_leiter in stufen:
+            oben = 5.0 - zeile
+            kasten(spalte, oben, hoehe, farbe, hell if teil_der_leiter else "white", teil_der_leiter)
+            kopf = ax.text(links + 0.03, oben - 0.09, name, ha="left", va="top", fontsize=10.5, color=TINTE, fontweight="bold")
+            if structures.bilingual(name) != name:
+                ax.annotate(f"({structures.ENGLISCH[name]})", (1, 0), xycoords=kopf, xytext=(4, 0.8), textcoords="offset points",
+                            ha="left", va="bottom", fontsize=9, color=GRAU)
+            ax.text(links + 0.03, oben - 0.34, beispiel, ha="left", va="top", fontsize=8.5, color=TINTE)
             ax.text(links + breite - 0.02, oben - hoehe + 0.04, schritt, ha="right", va="bottom", fontsize=8, color=farbe,
                     fontstyle="italic")
-            if zeile and teil_der_leiter:
-                ax.annotate("", (spalte + 0.5, oben + 0.005), (spalte + 0.5, oben + abstand - hoehe - 0.005),
-                            arrowprops={"arrowstyle": "-|>", "color": farbe, "linewidth": 1.3})
-    for von, nach, text in (((0.93, 0.6), (1.07, 4.6), "zweite Verknüpfung dazu"), ((1.93, 1.6), (2.07, 3.6), "als Skalare")):
+            if regel and zeile < 4:
+                pfeil(spalte, oben + 1 - hoehe, oben, farbe, regel)
+
+    # zwischen Integritätsbereich und Körper: drei Stufen, die das Notebook nicht rechnet
+    oben, tief = 2.19, 0.82
+    kasten(1, oben, tief, ORANGE, "white", False)
+    ax.text(1.10, oben - 0.07, "drei Zwischenstufen zur Teilbarkeit, hier ohne Rechnung:", ha="left", va="top",
+            fontsize=7.7, color=GRAU)
+    ax.text(1.10, oben - 0.23, "+ Primzerlegung eindeutig: faktorieller Ring (UFD)\n"
+            "+ jedes Ideal von einem Element erzeugt: Hauptidealring (PID)\n"
+            "+ Division mit Rest: euklidischer Ring (Euclidean domain)\n"
+            "Die ganzen Zahlen erfüllen alle drei.", ha="left", va="top", fontsize=7.7, color=TINTE,
+            linespacing=1.4)
+    pfeil(1, 3.0 - hoehe, oben, ORANGE)
+    pfeil(1, oben - tief, 1.0, ORANGE, leitern[1][4][3][2])
+
+    # Verbindungen zwischen den Leitern
+    for von, nach, text in (((0.93, 0.72), (1.07, 4.72), "zweite Verknüpfung · dazu"), ((1.93, 0.72), (2.07, 3.72), "als Skalare")):
         ax.annotate("", nach, von, arrowprops={"arrowstyle": "-|>", "color": GRAU, "linewidth": 1.1, "linestyle": (0, (4, 3))})
-        ax.text((von[0] + nach[0]) / 2 - 0.035, (von[1] + nach[1]) / 2, text, rotation=90, ha="center", va="center",
+        ax.text((von[0] + nach[0]) / 2 - 0.036, (von[1] + nach[1]) / 2, text, rotation=90, ha="center", va="center",
                 fontsize=8, color=GRAU)
-    ax.set_xlim(0, 3), ax.set_ylim(0.1, 5.45)
+
+    # Legende im freien Feld rechts unten
+    ax.add_patch(Rectangle((2.07, 0.44), breite, hoehe, facecolor="white", edgecolor=HELL, linewidth=1.0))
+    ax.annotate("", (2.115, 0.80), (2.115, 0.93), arrowprops={"arrowstyle": "-|>", "color": GRAU, "linewidth": 1.2})
+    ax.text(2.14, 0.865, "eine Regel mehr; die Regeln darüber gelten weiter", ha="left", va="center", fontsize=8, color=GRAU)
+    ax.text(2.10, 0.70, "Beispiele links und Mitte: gezählt; nächste Regel verletzt", ha="left", va="center", fontsize=8, color=GRAU)
+    ax.text(2.10, 0.54, "gestrichelt: Verbindung; Stufe ohne Rechnung", ha="left", va="center", fontsize=8, color=GRAU)
+
+    ax.set_xlim(0, 3), ax.set_ylim(0.34, 5.66)
     ax.axis("off")
-    ax.set_title("Die Strukturen der Algebra als Leitern: jede Stufe verlangt eine Regel mehr", fontsize=11, color=TINTE, loc="left")
+    ax.set_title("Die Strukturen der Algebra als Leitern: am Pfeil steht die Regel, die dazukommt", fontsize=11, color=TINTE, loc="left")
     plt.tight_layout()
     plt.show()
 

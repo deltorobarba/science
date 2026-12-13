@@ -2,7 +2,8 @@
 
 Eine Struktur ist eine Menge mit einer oder zwei Verknüpfungen. Dieses Modul prüft an kleinen Beispielen durch
 Abzählen, welche Regeln gelten, und liest daraus den Namen ab: Magma, Halbgruppe, Monoid, Gruppe, abelsche Gruppe;
-Ring, kommutativer Ring, Integritätsbereich, Körper. Schritt 1 des Notebooks. Keine Daten von außen.
+Ring, kommutativer Ring, Integritätsbereich, Körper. Dazu die Übersicht, welche Struktur welche Regeln verlangt.
+Schritt 1 des Notebooks. Keine Daten von außen.
 """
 import itertools
 
@@ -180,3 +181,40 @@ def finite_domains(grenze):
         koerper += not r["Nullteiler"] and r["umkehrbar"] == r["ungleich 0"]
     return (f"Von den Ringen Z₂ bis Z{str(grenze).translate(TIEF)} sind {frei} nullteilerfrei, und alle {koerper} sind Körper: Ein "
             f"endlicher Integritätsbereich ist immer ein Körper. Die ganzen Zahlen sind es nicht, dort sind nur 1 und −1 umkehrbar.")
+
+
+# ----- Übersicht: welche Struktur welche Regeln verlangt -----
+ENGLISCH = {"Magma": "magma", "Halbgruppe": "semigroup", "Monoid": "monoid", "Gruppe": "group",
+            "abelsche Gruppe": "abelian group", "Ring": "ring", "kommutativer Ring": "commutative ring",
+            "Integritätsbereich": "integral domain", "Körper": "field", "Modul": "module",
+            "Vektorraum": "vector space", "Algebra": "algebra", "Darstellung": "representation"}
+# x = verlangt, in der Reihenfolge der Spalten von ladder_frame; bei zwei Verknüpfungen gelten die ersten vier für ·
+VERLANGT = {"Magma": "----", "Halbgruppe": "x---", "Monoid": "xx--", "Gruppe": "xxx-", "abelsche Gruppe": "xxxx",
+            "Ring": "xx--x-", "kommutativer Ring": "xx-xx-", "Integritätsbereich": "xx-xxx", "Körper": "xxxxxx"}
+
+
+def bilingual(name):
+    """Der deutsche Name mit dem englischen in Klammern, wenn er anders lautet."""
+    englisch = ENGLISCH.get(name, name)
+    return name if englisch.lower() == name.lower() else f"{name} ({englisch})"
+
+
+def examples(tabelle, name):
+    """Die Beispiele aus one_frame oder two_frame, die das Abzählen genau auf diese Stufe gesetzt hat."""
+    return [str(z).split(" (Stichprobe")[0].split(" (Polynome")[0] for z in tabelle.index[tabelle["also"] == name]]
+
+
+def ladder_frame(eine, zwei):
+    """Tabelle: je Struktur die Regeln, die sie verlangt (✓) oder nicht verlangt (–, die Regel darf gelten), und die
+    Beispiele, die das Abzählen auf diese Stufe gesetzt hat. Jedes Beispiel verletzt die nächste Regel seiner Leiter."""
+    eins, zweite = "Regeln der Verknüpfung (bei zwei Verknüpfungen: für ·)", "nur bei zwei Verknüpfungen"
+    spalten = [(eins, "assoziativ"), (eins, "neutrales Element"), (eins, "Inverse"), (eins, "kommutativ"),
+               (zweite, "+ abelsche Gruppe, · distributiv"), (zweite, "keine Nullteiler"),
+               ("gezählt", "Beispiel (verletzt die nächste Regel)")]
+    zeilen = {}
+    for name, marken in VERLANGT.items():
+        zeichen = ["✓" if m == "x" else "–" for m in marken] + [""] * (6 - len(marken))
+        if name == "Körper":
+            zeichen[2] = "✓ (außer 0)"
+        zeilen[bilingual(name)] = zeichen + ["; ".join(examples(eine if name in LEITER_EINE else zwei, name))]
+    return pd.DataFrame(zeilen, index=pd.MultiIndex.from_tuples(spalten)).T
