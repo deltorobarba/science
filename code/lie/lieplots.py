@@ -1,7 +1,6 @@
 """Notebook lie: Abbildungen (Kreis U(1) mit Tangente und Exponentialabbildung, Tafel Lie-Algebra, Lie-Gruppe und
 diskrete Gruppe je Teil des Notebooks, Drehung aus kleinen Schritten und Exponentialreihe, Schleife und Klammer, BCH
-und Trotter, SU(2) über SO(3), Oszillator mit Zeitentwicklung als Drehung, drei Gatter auf Orts- und
-Impulsverteilung, Clock und Shift, Leiter der Grade).
+und Trotter, SU(2) über SO(3), Oszillator mit Zeitentwicklung als Drehung, Clock und Shift, Leiter der Grade).
 
 Farben: Blau = erste Sorte (X, exakt, auf der Gruppe), Orange = zweite Sorte (Y oder Z, Näherung, Lie-Algebra),
 Grün = Hervorhebung (Klammer, Lücke, Exponentialabbildung), Violett = diskrete Gruppe, Grau = Hilfslinien.
@@ -15,7 +14,6 @@ from scipy.linalg import expm
 
 import brackets
 import oscillator
-import qho
 import rotations
 import su2
 import weyl
@@ -567,66 +565,6 @@ def oscillator_figure(alpha, n):
              fontsize=9, frameon=False, loc="center left", bbox_to_anchor=(1.03, 0.5))
     _achse(b, "Zeitentwicklung: Die Amplitude dreht sich, $\\alpha(t) = e^{-it}\\,\\alpha$", "Ort ⟨Q⟩", "Impuls ⟨P⟩")
     plt.tight_layout()
-    plt.show()
-
-
-# ----- Schritt 6: Gatter als Exponentiale von P, Q und H -----
-def _dichte(ax, werte, davor, danach, farbe, hell, text, pfeil=None):
-    """Eine Verteilung vor (grau gestrichelt) und nach (farbig) einem Gatter, mit einer Zeile Text und wahlweise
-    einem Pfeil zwischen den Mittelwerten."""
-    ax.fill_between(werte, 0, davor, color=LEER, linewidth=0, zorder=1)
-    ax.plot(werte, davor, color=GRAU, linewidth=1.2, linestyle="--", zorder=2)
-    ax.fill_between(werte, 0, danach, color=hell, alpha=0.75, linewidth=0, zorder=3)
-    ax.plot(werte, danach, color=farbe, linewidth=2.0, zorder=4)
-    ax.text(0.03, 0.94, text, transform=ax.transAxes, fontsize=9, color=TINTE, ha="left", va="top", linespacing=1.3)
-    if pfeil is not None:
-        von, bis, hoehe, marke = pfeil
-        _pfeil(ax, (von, hoehe), (bis, hoehe), GRUEN, breite=2.0, kopf=12, z=6)
-        ax.text((von + bis) / 2, hoehe * 1.03, marke, fontsize=9.5, color=GRUEN_DUNKEL, ha="center", va="bottom", fontweight="bold")
-    ax.grid(True, color=HELL, linewidth=0.6)
-    ax.set_axisbelow(True)
-    ax.tick_params(labelbottom=True)
-    for seite in ("top", "right"):
-        ax.spines[seite].set_visible(False)
-
-
-def gate_figure(alpha, n, strecke=1.2, stoss=0.8, r=0.5):
-    """Drei Gatter exp(−iGθ) auf einem Wellenpaket, das für r > 0 im Ort schmal und im Impuls breit ist. Oben die
-    Ortsverteilung (blau), unten die Impulsverteilung (orange), grau gestrichelt jeweils davor. P verschiebt nur den
-    Ort, Q nur den Impuls. Die Vierteldrehung mit H tauscht die beiden Verteilungen (Farben getauscht); die frühere
-    Ortsverteilung erscheint im Impuls gespiegelt."""
-    werte = np.linspace(-5.2, 5.2, 500)
-    zustand = qho.packet(alpha, n, r)
-    ort0, impuls0 = qho.densities(zustand, werte)
-    (q0, p0), _ = oscillator.moments(zustand)
-    fig, achsen = plt.subplots(2, 3, figsize=(13.5, 6.6), sharex=True, sharey=True)
-    oben_max = 1.4 * max(ort0.max(), impuls0.max())
-    form = "im Ort schmal, im Impuls breit" if r > 0 else "im Ort breit, im Impuls schmal" if r < 0 else "kohärenter Zustand"
-    titel = [f"$e^{{-i s P}}$ mit s = {de(strecke, 'g')}: P verschiebt den Ort", f"$e^{{i s Q}}$ mit s = {de(stoss, 'g')}: Q stößt den Impuls",
-             "$e^{-i (\\pi/2) H}$: Die Vierteldrehung tauscht beide"]
-    for spalte, (_, _, _, u) in enumerate(qho.three_gates(n, strecke, stoss)):
-        ort, impuls = qho.densities(u @ zustand, werte)
-        oben, unten = achsen[0, spalte], achsen[1, spalte]
-        if spalte == 0:
-            _dichte(oben, werte, ort0, ort, BLAU, BLAU_HELL, "Ort: um s verschoben",
-                    (q0, q0 + strecke, ort0.max() + 0.045 * oben_max, f"{'+' if strecke >= 0 else '−'}{de(abs(strecke), 'g')}"))
-            _dichte(unten, werte, impuls0, impuls, ORANGE, ORANGE_HELL, "Impuls: unverändert")
-        elif spalte == 1:
-            _dichte(oben, werte, ort0, ort, BLAU, BLAU_HELL, "Ort: unverändert")
-            _dichte(unten, werte, impuls0, impuls, ORANGE, ORANGE_HELL, "Impuls: um s verschoben",
-                    (p0, p0 + stoss, impuls0.max() + 0.045 * oben_max, f"{'+' if stoss >= 0 else '−'}{de(abs(stoss), 'g')}"))
-        else:
-            _dichte(oben, werte, ort0, ort, ORANGE, ORANGE_HELL, "Ort: die Impulsverteilung von davor")
-            _dichte(unten, werte, impuls0, impuls, BLAU, BLAU_HELL, "Impuls: die Ortsverteilung von davor,\ngespiegelt (p = −x)")
-        oben.set_title(titel[spalte], fontsize=10.5, color=TINTE, loc="left")
-        oben.set_xlabel("Ort x"), unten.set_xlabel("Impuls p")
-    achsen[0, 0].set_ylabel("Ortsverteilung |ψ(x)|²"), achsen[1, 0].set_ylabel("Impulsverteilung |ψ̃(p)|²")
-    achsen[0, 0].set_ylim(0, oben_max)
-    achsen[1, 0].legend(handles=[Line2D([], [], color=GRAU, linewidth=1.2, linestyle="--", label="davor"),
-                                 Line2D([], [], color=ORANGE, linewidth=2.0, label="danach")],
-                        fontsize=8.5, frameon=False, loc="center left")
-    _titel(fig, f"Drei Gatter U = exp(−iGθ) auf demselben Wellenpaket ({form}): gestrichelt davor, farbig danach")
-    plt.tight_layout(rect=(0, 0, 1, 0.975))
     plt.show()
 
 

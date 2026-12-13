@@ -3,11 +3,9 @@
 Ein Gatter ist ein Exponential U = exp(−iGθ) eines hermiteschen Erzeugers G. Beim Oszillator sind die Erzeuger
 Polynome in Ort Q und Impuls P, und ihr Grad entscheidet, was das Gatter kann: Grad 1 verschiebt, Grad 2 dreht und
 quetscht, ab Grad 3 wird die Wirkung auf (Q, P) nichtlinear. Dieses Modul rechnet die Zeitentwicklung eines
-kohärenten Zustands, wendet exp(−isP), exp(isQ) und die Vierteldrehung auf ein Wellenpaket an und
-vergleicht die Vierteldrehung mit der Fourier-Transformation, baut auf einem Gitter aus d Punkten Shift
-und Clock als Exponentiale von Impuls und Ort und rechnet den Oszillator auf dem Gitter (alles Schritt 6). Für die
-Leiter (Schritt 7) bestimmt es den Grad von Klammern: Polynome in x und p mit der Regel p·x = x·p − i (genau gerechnet).
-Keine Daten von außen.
+kohärenten Zustands und baut auf einem Gitter aus d Punkten Shift und Clock als Exponentiale von Impuls und Ort
+(Schritt 6). Für die Leiter (Schritt 7) bestimmt es den Grad von Klammern: Polynome in x und p mit der Regel
+p·x = x·p − i (genau gerechnet). Keine Daten von außen.
 """
 import math
 
@@ -15,7 +13,6 @@ import numpy as np
 import pandas as pd
 from scipy.linalg import expm
 
-import clifford
 import oscillator
 import weyl
 from brackets import de
@@ -63,54 +60,7 @@ def oscillator_text(alpha, n):
             f"Nach der Viertelperiode ist er der kohärente Zustand zu e^(−iπ/2)·α = −i·α: Überlappung {de(treue, '.6f')}.")
 
 
-# ----- Schritt 6: Gatter als Exponentiale der Erzeuger P, Q und H -----
-def densities(zustand, werte):
-    """Ortsverteilung |ψ(x)|² und Impulsverteilung |ψ̃(p)|² an denselben Stellen. Die Wellenfunktion im Impuls ist
-    die Fourier-Transformierte; sie entsteht aus der Vierteldrehung des Zustands."""
-    viertel = oscillator.rotate(np.pi / 2, len(zustand)) @ zustand
-    return np.abs(oscillator.wavefunction(zustand, werte)) ** 2, np.abs(oscillator.wavefunction(viertel, werte)) ** 2
-
-
-def three_gates(n, strecke, stoss):
-    """Die drei Gatter des Schritts: Name, Erzeuger G, Wirkung U†(Q, P)U und Matrix auf n Niveaus."""
-    q, p = oscillator.quadratures(n)
-    return [(f"exp(−i·{de(strecke, 'g')}·P)", "P (Impuls)", "Q → Q + s: verschiebt den Ort", expm(-1j * strecke * p)),
-            (f"exp(i·{de(stoss, 'g')}·Q)", "Q (Ort)", "P → P + s: stößt den Impuls", expm(1j * stoss * q)),
-            ("exp(−i·π/2·H)", "H = ½(P² + Q²)", "Q → P, P → −Q: Vierteldrehung", np.exp(-1j * np.pi / 4) * oscillator.rotate(np.pi / 2, n))]
-
-
-def gate_frame(alpha, n, strecke=1.2, stoss=0.8, r=0.5):
-    """Mittelwerte und Breiten von Ort und Impuls vor und nach den drei Gattern. P verschiebt nur den Ort, Q nur den
-    Impuls; die Vierteldrehung tauscht Mittelwerte und Breiten."""
-    zustand = packet(alpha, n, r)
-
-    def zeile(z, erzeuger, wirkung):
-        (mq, mp), v = oscillator.moments(z)
-        return {"Erzeuger G": erzeuger, "Wirkung": wirkung, "⟨Q⟩": de(mq + 0.0, ".3f"), "⟨P⟩": de(mp + 0.0, ".3f"),
-                "Breite ΔQ": de(np.sqrt(v[0, 0]), ".3f"), "Breite ΔP": de(np.sqrt(v[1, 1]), ".3f")}
-    zeilen = {"Startzustand": zeile(zustand, "–", "–")}
-    for name, erzeuger, wirkung, u in three_gates(n, strecke, stoss):
-        zeilen[name] = zeile(u @ zustand, erzeuger, wirkung)
-    tabelle = pd.DataFrame(zeilen).T
-    tabelle.index.name = "Gatter U = exp(−iGθ)"
-    return tabelle
-
-
-def fourier_text(alpha, n, r=0.5, rand=14.0, punkte=5601):
-    """Die Vierteldrehung exp(−i(π/2)·a†a) ist die Fourier-Transformation: Vergleich mit dem Fourier-Integral."""
-    zustand = packet(alpha, n, r)
-    xs, us = np.linspace(-rand, rand, punkte), np.linspace(-5, 5, 41)
-    psi = oscillator.wavefunction(zustand, xs)
-    fourier = np.array([np.trapz(psi * np.exp(-1j * u * xs), xs) for u in us]) / np.sqrt(2 * np.pi)
-    viertel = oscillator.wavefunction(oscillator.rotate(np.pi / 2, n) @ zustand, us)
-    halb = oscillator.wavefunction(oscillator.rotate(np.pi, n) @ zustand, us)
-    ganz = oscillator.rotate(2 * np.pi, n) @ zustand
-    return (f"Vierteldrehung exp(−i·π/2·a†a) gegen das Fourier-Integral von ψ: größte Abweichung {de(np.abs(fourier - viertel).max(), '.0e')}. "
-            f"Zwei Vierteldrehungen geben ψ(−x) (Abweichung {de(np.abs(halb - oscillator.wavefunction(zustand, -us)).max(), '.0e')}), "
-            f"vier geben ψ (Abweichung {de(np.abs(ganz - zustand).max(), '.0e')}).")
-
-
-# ----- Schritt 6: Ort, Impuls und Oszillator auf einem Gitter aus d Punkten -----
+# ----- Schritt 6: Ort und Impuls auf einem Gitter aus d Punkten -----
 def lattice(d):
     """Gitter aus d Punkten im Abstand a = √(2π/d): Ort Q (diagonal), Impuls P = F Q F†, Shift X, Clock Z, die
     Fourier-Matrix F und a. Die Fläche einer Gitterzelle im Phasenraum ist a² = 2π/d."""
@@ -122,26 +72,6 @@ def lattice(d):
     return q, f @ q @ f.conj().T, x, z, f, a
 
 
-def weyl_point(q, p, d):
-    """Verschiebung um den Gitterpunkt (q, p): D = τ^(qp) X^q Z^p mit der halben Phase τ = e^(iπ/d), τ² = ζ."""
-    return np.exp(1j * np.pi * q * p / d) * weyl.operator(q, p, d)
-
-
-def harper(d):
-    """Der Oszillator auf dem Gitter: p² wird (2 − X − X†)/a², x² wird (2 − Z − Z†)/a², zusammen mit dem Faktor 1/2."""
-    _, _, x, z, _, a = lattice(d)
-    return (2 * np.eye(d) - (x + x.conj().T) / 2 - (z + z.conj().T) / 2) / a ** 2
-
-
-def harper_levels(d, niveaus):
-    """Unterste Eigenwerte des Gitter-Oszillators und der Eigenwert der Fourier-Matrix auf jedem Eigenvektor."""
-    h = harper(d)
-    werte, vektoren = np.linalg.eigh(h)
-    f = weyl.fourier(d)
-    phasen = [np.vdot(vektoren[:, k], f @ vektoren[:, k]) for k in range(niveaus)]
-    return werte[:niveaus], phasen, np.abs(f @ h - h @ f).max()
-
-
 # ----- Schritt 6: Shift und Clock als Exponentiale von Impuls und Ort -----
 def lattice_text(d):
     """Shift und Clock auf d Gitterpunkten gegen die Exponentiale von Impuls und Ort, dazu Weyl-Relation und Fourier."""
@@ -150,27 +80,6 @@ def lattice_text(d):
     regel = max(np.abs(z @ x - np.exp(1j * a * a) * x @ z).max(), np.abs(f.conj().T @ z @ f - x).max())
     return (f"Gitter aus d = {d} Punkten im Abstand a = √(2π/d) = {de(a, '.4f')}: X − e^(−iaP) und Z − e^(iaQ) haben höchstens "
             f"den Eintrag {de(exponential, '.0e')}. ZX = ζXZ mit ζ = e^(ia²) = e^(2πi/{d}) und X = F†ZF gelten bis {de(regel, '.0e')}.")
-
-
-def kinetic_text(d, niveaus=3):
-    """Die Energieterme auf dem Gitter: Hüpfen (2 − X − X†)/a² gegen P², und die Niveaus des Gitter-Oszillators."""
-    a = lattice(d)[5]
-    huepfen = (2 - 2 * np.cos(a * a)) / a ** 2                           # Eigenwert beim kleinsten Impuls p = a
-    werte, _, vertauscht = harper_levels(d, niveaus)
-    return (f"d = {d}: (2 − X − X†)/a² hat beim kleinsten Impuls p = a den Eigenwert {de(huepfen, '.4f')}, P² hat dort {de(a * a, '.4f')}. "
-            f"Der Oszillator auf dem Gitter, ½[(2 − X − X†) + (2 − Z − Z†)]/a², hat die untersten Niveaus "
-            f"{'; '.join(de(w, '.3f') for w in werte)} (im Kontinuum {'; '.join(de(k + 0.5, '.1f') for k in range(niveaus))}) "
-            f"und vertauscht mit der Fourier-Matrix F (größter Eintrag von FH − HF: {de(vertauscht, '.0e')}).")
-
-
-def qubit_text():
-    """d = 2: Shift und Clock sind die Paulis X und Z, die Fourier-Matrix ist das Hadamard-Gatter, τXZ ist Y."""
-    x, z, _ = weyl.clock_shift(2)
-    paulis = max(np.abs(x - clifford.PAULI["X"]).max(), np.abs(z - clifford.PAULI["Z"]).max())
-    hadamard = np.abs(weyl.fourier(2) - clifford.H).max()
-    y = np.abs(weyl_point(1, 1, 2) - clifford.PAULI["Y"]).max()
-    return (f"d = 2 (Qubit): Shift und Clock sind die Paulis X und Z (Abweichung {de(paulis, '.0e')}), die Fourier-Matrix ist das "
-            f"Hadamard-Gatter ({de(hadamard, '.0e')}), und die Verschiebung um den Gitterpunkt (1, 1) ist τXZ = iXZ = Y ({de(y, '.0e')}).")
 
 
 # ----- Schritt 7: Grad der Klammern und Wirkung ab Grad 3 -----

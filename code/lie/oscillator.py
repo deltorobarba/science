@@ -67,8 +67,3 @@ def hermite_functions(n, x):
     for k in range(1, n - 1):
         phi[k + 1] = np.sqrt(2 / (k + 1)) * x * phi[k] - np.sqrt(k / (k + 1)) * phi[k - 1]
     return phi
-
-
-def wavefunction(zustand, x):
-    """ψ(x) aus den Amplituden der Niveaus."""
-    return np.tensordot(zustand, hermite_functions(len(zustand), x), axes=1)

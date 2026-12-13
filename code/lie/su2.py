@@ -3,8 +3,8 @@
 SU(2) sind die unitären 2×2-Matrizen mit Determinante 1. Ihre Erzeuger T_k = −iσ_k/2 haben dieselben Klammern wie
 die Erzeuger der Drehungen, die Gruppe selbst ist aber doppelt so groß: U und −U geben dieselbe Drehung. Dieses
 Modul bildet das Gatter zu einer Drehung, baut die Matrizen zum Spin j aus den Leiteroperatoren und rechnet die
-Intensität in einem Interferometer, in dem eine Hälfte des Strahls gedreht wird. Schritt 5; die Pauli-Matrizen
-SIGMA nutzt auch das Modul clifford (Schritt 6). Keine Daten von außen.
+Intensität in einem Interferometer, in dem eine Hälfte des Strahls gedreht wird. Schritt 5.
+Keine Daten von außen.
 """
 from fractions import Fraction
 
