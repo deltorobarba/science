@@ -2,7 +2,7 @@
 
 Die Symmetrien der Nullstellen eines Polynoms, die Addition und Multiplikation erhalten, bilden seine Galois-Gruppe.
 Dieses Modul rechnet x³ − 2 im Zerfällungskörper ℚ(∛2, ω) exakt über den rationalen Zahlen durch: alle sechs
-Automorphismen, ihre Gruppe S₃ und zu jeder Untergruppe den Fixkörper. Schritt 12 des Notebooks. Keine Daten von außen.
+Automorphismen, ihre Gruppe S₃ und zu jeder Untergruppe den Fixkörper. Schritt 11 des Notebooks. Keine Daten von außen.
 """
 from fractions import Fraction
 

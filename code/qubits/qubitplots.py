@@ -1,4 +1,5 @@
-"""Notebook qubits: Abbildungen (Karte eines Chips, Ketten, Zerfallskurven, Umkehrpulse, Auslesen, Gatterfehler).
+"""Notebook qubits: Abbildungen (Karte eines Chips, Ketten, Zerfallskurven, Umkehrpulse, Auslesen, Gatterfehler,
+3-Qubit-QFT auf Bloch-Kugeln).
 
 Farben: Blau = Messung auf dem IBM-Prozessor (Simulation oder Hardware), Orange = Wert aus den Kalibrierdaten bzw.
 Vorhersage, Grün = Google Willow, Grau gestrichelt = Rechnung ohne Fehler.
@@ -6,8 +7,12 @@ Vorhersage, Grün = Google Willow, Grau gestrichelt = Rechnung ohne Fehler.
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import LineCollection
+from matplotlib.lines import Line2D
+
+import qft
 
 BLAU, ORANGE, GRUEN, TINTE, GRAU = "#257de0", "#f47230", "#00b894", "#1a2028", "#56616f"
+HELL = "#d9dee4"
 
 
 def _achse(ax, titel, x, y):
@@ -212,4 +217,80 @@ def lattice_figure(chips):
         leiste.set_label(name), leiste.ax.minorticks_off()
     fig.suptitle("Drei Chip-Generationen von IBM in der Kartenansicht der Seite: Kreise sind Qubits, Quadrate schaltbare Koppler",
                  fontsize=11.5, color=TINTE, x=0.015, ha="left")
+    plt.show()
+
+
+def _mini_bloch(ax, elev=22, azim=-40):
+    """Kompakte Bloch-Kugel für das 3×3-QFT-Raster."""
+    u, v = np.linspace(0, 2 * np.pi, 40), np.linspace(0, np.pi, 24)
+    ax.plot_surface(np.outer(np.cos(u), np.sin(v)), np.outer(np.sin(u), np.sin(v)), np.outer(np.ones_like(u), np.cos(v)),
+                    color="#dce6f2", alpha=0.14, linewidth=0, shade=True, antialiased=True, zorder=0)
+    t = np.linspace(0, 2 * np.pi, 140)
+    c, s, z0 = np.cos(t), np.sin(t), np.zeros_like(t)
+    ax.plot(c, s, z0, color=HELL, linewidth=0.95, zorder=1)
+    ax.plot(c, z0, s, color=HELL, linewidth=0.75, linestyle="--", zorder=1)
+    ax.plot(z0, c, s, color=HELL, linewidth=0.75, linestyle="--", zorder=1)
+    for k in range(3):
+        e = np.eye(3)[k]
+        ax.plot(*zip(-1.08 * e, 1.08 * e), color="#c4ccd6", linewidth=0.75, zorder=1)
+    ax.text(0, 0, 1.24, "|0⟩", color=GRAU, fontsize=7.8, ha="center", va="center", zorder=2)
+    ax.text(0, 0, -1.24, "|1⟩", color=GRAU, fontsize=7.8, ha="center", va="center", zorder=2)
+    ax.text(1.24, 0, 0, "+x", color=GRAU, fontsize=7.5, ha="center", va="center", zorder=2)
+    ax.text(0, 1.24, 0, "+y", color=GRAU, fontsize=7.5, ha="center", va="center", zorder=2)
+    ax.set_xlim(-1.14, 1.14), ax.set_ylim(-1.14, 1.14), ax.set_zlim(-1.14, 1.14)
+    ax.set_box_aspect((1, 1, 1), zoom=1.36), ax.set_axis_off(), ax.view_init(elev=elev, azim=azim)
+
+
+def qft_bloch_figure(zustaende=("000", "001", "010")):
+    """3×3 Bloch-Kugeln für die 3-Qubit-QFT (vor dem abschließenden Wire-Swap): jede Zeile ein Startzustand, jede
+    Spalte ein Qubit. Blau: Hadamard H vom Pol auf den Äquator. Orange: kontrollierte Phasendrehungen CR_k entlang des
+    Äquators."""
+    n_rows = len(zustaende)
+    fig = plt.figure(figsize=(13, 3.35 * n_rows))
+    raster = fig.add_gridspec(n_rows, 3, hspace=0.14, wspace=0.04)
+    spalten_titel = ("Qubit q₀  (Takt +45° je +1 in x)", "Qubit q₁  (Takt +90° je +1 in x)", "Qubit q₂  (Takt +180° je +1 in x)")
+    erste_spalte = []
+    for r, bits in enumerate(zustaende):
+        pfade = qft.qft_paths(bits)
+        for col, pfad in enumerate(pfade):
+            ax = fig.add_subplot(raster[r, col], projection="3d", computed_zorder=False)
+            if col == 0:
+                erste_spalte.append((ax, bits))
+            _mini_bloch(ax)
+            start = np.array([0.0, 0.0, float(pfad["start_pol"])])
+            ax.quiver(0, 0, 0, *start, color=TINTE, linewidth=1.3, alpha=0.38, linestyle="--", arrow_length_ratio=0.14, zorder=3)
+            ax.scatter(*start, color=TINTE, s=34, depthshade=False, zorder=6)
+            ts = np.linspace(0, np.pi / 2, 45)
+            sgn = pfad["start_pol"]
+            h_arc = np.column_stack([sgn * np.sin(ts), np.zeros_like(ts), sgn * np.cos(ts)]) * 1.03
+            ax.plot(*h_arc.T, color=BLAU, linewidth=2.4, solid_capstyle="round", zorder=5)
+            ax.quiver(*h_arc[-8], *(h_arc[-1] - h_arc[-8]), color=BLAU, linewidth=2.2, arrow_length_ratio=0.72, zorder=6)
+            hat_rot = len(pfad["rotations"]) > 0
+            for phi0, phi1, _ in pfad["rotations"]:
+                tr = np.linspace(phi0, phi1, 50)
+                r_arc = np.column_stack([np.cos(tr), np.sin(tr), np.zeros_like(tr)]) * 1.04
+                ax.plot(*r_arc.T, color=ORANGE, linewidth=2.8, solid_capstyle="round", zorder=6)
+                ax.quiver(*r_arc[-8], *(r_arc[-1] - r_arc[-8]), color=ORANGE, linewidth=2.6, arrow_length_ratio=0.72, zorder=7)
+            phi_end = pfad["phi_end"]
+            ende = np.array([np.cos(phi_end), np.sin(phi_end), 0.0])
+            end_farbe = ORANGE if hat_rot else BLAU
+            ax.quiver(0, 0, 0, *ende, color=end_farbe, linewidth=2.8, arrow_length_ratio=0.14, zorder=7)
+            ax.scatter(*ende, color=end_farbe, s=46, depthshade=False, zorder=8)
+            deg = int(round(np.degrees(phi_end))) % 360
+            ops = "H" + ("" if not hat_rot else " → " + " → ".join(lbl for _, _, lbl in pfad["rotations"]))
+            ax.text(0.0, 0.0, -1.52, f"|{pfad['bit']}⟩  ({ops})  →  φ = {deg}°",
+                    color=end_farbe, fontsize=8.4, fontweight="bold", ha="center", va="top")
+            if r == 0:
+                ax.set_title(spalten_titel[col], fontsize=9.8, color=TINTE, loc="center", pad=4)
+    griffe = [Line2D([], [], marker="o", linestyle="", color=TINTE, markersize=5.5, label="Startzustand |0⟩ oder |1⟩"),
+              Line2D([], [], color=BLAU, linewidth=2.4, label="Hadamard H (Pol → Äquator: 0° oder 180°)"),
+              Line2D([], [], color=ORANGE, linewidth=2.8, label="kontrollierte Phase CR_k (Drehung auf dem Äquator)")]
+    fig.legend(handles=griffe, loc="lower center", ncol=3, fontsize=8.6, frameon=False, bbox_to_anchor=(0.53, 0.005))
+    fig.suptitle("3-Qubit-QFT auf Bloch-Kugeln: Basiszustände bleiben unverschränkt, die Binärzahl x wird zur Äquator-Uhr",
+                 fontsize=10.8, color=TINTE, x=0.015, ha="left", y=0.985)
+    plt.subplots_adjust(left=0.11, right=0.99, top=0.92, bottom=0.05, hspace=0.18, wspace=0.02)
+    for ax, bits in erste_spalte:
+        pos = ax.get_position()
+        fig.text(0.015, (pos.y0 + pos.y1) / 2, f"Start |{bits}⟩\n(x = {int(bits, 2)})", fontsize=9.8, fontweight="bold",
+                 color=TINTE, ha="left", va="center", bbox={"facecolor": "#f4f6f9", "edgecolor": HELL, "linewidth": 0.9, "pad": 4.0})
     plt.show()
