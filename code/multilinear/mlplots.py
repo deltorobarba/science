@@ -144,7 +144,7 @@ def example_figure(u, v):
     plt.show()
 
 
-# ----- Kästen mit Text, für die Schritte 7 und 10 -----
+# ----- Kästen mit Text, für Schritt 8 -----
 def _gemischt(ax, x, y, stuecke, schrift=10.0, ha="center"):
     """Eine Textzeile aus Stücken (Text, fett, Farbe), als Ganzes an x ausgerichtet ('center' oder 'left').
     Die Achse braucht vorher feste Grenzen und eine feste Lage (danach kein tight_layout)."""
@@ -814,12 +814,12 @@ def multilinear_figure(alpha, u, v, raum, matrix):
 
 
 def pullback_figure(a, v, alpha):
-    """Links und in der Mitte eine Abbildung A: Der Vektor v geht nach vorn (Av), der Kovektor α zurück (Aᵀα); beide Pfeile
+    """Links vor, rechts nach der Abbildung A: Der Vektor v geht nach vorn (Av), der Kovektor α zurück (Aᵀα); beide Pfeile
     kreuzen gleich viele Linien."""
     a, v, alpha = (np.asarray(z, float) for z in (a, v, alpha))
     zurueck, vorn = a.T @ alpha, a @ v
     fig = plt.figure(figsize=(9.4, 5.2))
-    gs = fig.add_gridspec(1, 2, wspace=0.22)
+    gs = fig.add_gridspec(1, 2)
     grenzen = (-0.5, max(vorn[0], v[0]) + 0.8, -0.5, max(vorn[0], v[0]) + 0.8)
     for k, (vektor, form, namen, farbe) in enumerate([(v, zurueck, ("v", "Aᵀα"), BLAU), (vorn, alpha, ("Av", "α"), BLAU_DUNKEL)]):
         ax = fig.add_subplot(gs[k])
@@ -836,7 +836,7 @@ def pullback_figure(a, v, alpha):
                f"({namen[1]})({namen[0]}) = {_zahl(form @ vektor)}: {namen[0]} kreuzt {_zahl(form @ vektor)} Linien".replace("(α)", "α"))
         ax.grid(False)
     _titel(fig, "Pullback: Eine Abbildung bringt Vektoren nach vorn und zieht Formen zurück; die Zahl α(Av) = (Aᵀα)(v) bleibt")
-    fig.tight_layout(rect=(0, 0.1, 1, 0.94))
+    fig.tight_layout(rect=(0, 0, 1, 0.95), w_pad=2.5)
     plt.show()
 
 

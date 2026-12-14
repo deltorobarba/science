@@ -100,7 +100,7 @@ def text(form, koordinaten):
 # ----- Schritt 5 -----
 def degree_frame():
     """Formen im Raum nach Grad: wie viele Vektoren eine k-Form nimmt, worüber man sie integriert, welcher Multivektor
-    aus Schritt 8 ihr Gegenstück ist, wie viele Basisformen es gibt und was die äußere Ableitung d dort ist."""
+    aus Schritt 9 ihr Gegenstück ist, wie viele Basisformen es gibt und was die äußere Ableitung d dort ist."""
     zeilen = {
         "0-Form": ("Funktion f", "keinen Vektor", "Punkt", "Zahl", "1", "Gradient"),
         "1-Form": ("a dx + b dy + c dz", "1 Vektor", "Kurve", "Vektor", "dx, dy, dz", "Rotation"),

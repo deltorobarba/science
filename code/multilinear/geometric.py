@@ -1,9 +1,9 @@
 """Notebook multilinear: Geometric Algebra. Das geometrische Produkt zweier Vektoren ist uv = u·v + u∧v.
 
 Gerechnet wird in der Clifford-Algebra aus quotients.py mit einer Basis aus zueinander senkrechten Vektoren (Relationen
-e_i e_i = ±1, e_j e_i = −e_i e_j). Das Modul trennt ein Produkt nach Graden, teilt durch Vektoren, vergleicht kleine
-Clifford-Algebren mit komplexen Zahlen, Quaternionen und Pauli-Matrizen und spiegelt und dreht mit dem
-Sandwich-Produkt. Schritt 9. Keine Daten von außen.
+e_i e_i = ±1, e_j e_i = −e_i e_j). Das Modul vergleicht kleine Clifford-Algebren mit komplexen Zahlen, Quaternionen und
+Pauli-Matrizen, stellt die Multiplikationstafel der Basiselemente auf und kehrt die Reihenfolge der Faktoren um
+(reverse, für den Boost in spacetime.py). Schritt 9. Keine Daten von außen.
 """
 import itertools
 
@@ -16,14 +16,6 @@ from quotients import de
 PAULI = [np.array([[0, 1], [1, 0]], dtype=complex), np.array([[0, -1j], [1j, 0]]), np.array([[1, 0], [0, -1]], dtype=complex)]
 
 
-def _rund(element, stellen=10):
-    """Koeffizienten runden, ganze Zahlen als ganze Zahlen (für die Ausgabe)."""
-    def f(c):
-        c = round(float(c), stellen)
-        return int(c) if c == int(c) else c
-    return element.abbilden(f)
-
-
 def algebra(signatur):
     """Clifford-Algebra zu einer Liste von Quadraten der Basisvektoren, z. B. [1, 1, 1] oder [1, −1, −1, −1]."""
     return quotients.clifford(list(signatur))
@@ -32,26 +24,6 @@ def algebra(signatur):
 def reverse(x):
     """Umkehrung: die Faktoren jedes Monoms in umgekehrter Reihenfolge. Ein Monom vom Grad k bekommt das Vorzeichen (−1)^(k(k−1)/2)."""
     return x.alg.element({w: c * (-1) ** (len(w) * (len(w) - 1) // 2) for w, c in x.teile.items()})
-
-
-def inverse(x):
-    """Inverses eines Vektors oder eines Produkts von Vektoren: x̃ / (x x̃), wenn x x̃ eine Zahl ist."""
-    norm = x * reverse(x)
-    if norm.grade() != [0]:
-        raise ValueError("x·x̃ ist keine Zahl: kein Produkt von Vektoren")
-    return reverse(x) / norm.skalar()
-
-
-def vector_components(x):
-    return np.array([x.teile.get((i,), 0) for i in range(x.alg.n)], dtype=float)
-
-
-def sandwich_matrix(versor):
-    """Matrix der Abbildung x → ± V x V⁻¹ auf Vektoren (Minus bei einer ungeraden Zahl von Spiegelungen)."""
-    alg = versor.alg
-    zeichen = -1 if versor.grade()[0] % 2 else 1
-    invers = inverse(versor)
-    return np.array([vector_components(zeichen * versor * alg.e(i) * invers) for i in range(alg.n)]).T
 
 
 # ----- Schritt 9 -----
