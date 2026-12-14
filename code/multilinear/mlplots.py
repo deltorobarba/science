@@ -1,5 +1,5 @@
 """Notebook multilinear: Abbildungen (ein Produkt in fünf Algebren, Tensorprodukt und Rang,
-Tensoren im Quantencomputer und in der Relativitätstheorie, Vektor und Kovektor,
+Tensoren im Quantencomputer und in der Bra-Ket-Notation, Vektor und Kovektor,
 Zerlegung nach Symmetrie, Linear-, Bilinear- und Multilinearformen, Pullback, Tensoralgebra mit ihren Quotienten, Form und Grad 2, Keilprodukt als
 Fläche, lineare Abbildungen, Differentialformen, geometrisches Produkt, Raumzeit).
 
@@ -232,35 +232,29 @@ def circuit_figure(zustaende):
     plt.show()
 
 
-def relativity_figure(t, t_neu, beta, radien=(1.25, 2, 3, 4, 5), zeiten=(0, 1.1, 2.2)):
-    """Links und in der Mitte der Energie-Impuls-Tensor für zwei Beobachter. Rechts die Metrik um eine Masse als Feld: an
-    jedem Ort der Lichtkegel, also die Richtungen mit g(v, v) = 0, und der Gang einer ruhenden Uhr."""
-    fig = plt.figure(figsize=(13.5, 4.5))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.75])
-    art = np.array([[1, 2, 2, 2]] + [[2, 3, 3, 3]] * 3)                # Energiedichte, Impulsdichte, Druck und Scherspannung
-    achsen = ["t", "x", "y", "z"]
-    for k, (m, titel) in enumerate([(t, "T für den mitbewegten Beobachter"), (t_neu, f"T′ für einen Beobachter mit β = {_zahl(beta)}")]):
+def bra_ket_figure(psi, phi, m):
+    """Sechs Größen der Bra-Ket-Notation mit ihrer Form: Ket, Bra, Skalarprodukt, äußeres und Tensorprodukt und die Anwendung
+    eines Operators auf einen Ket. Die Form zeigt, ob die Größe schrumpft, wächst oder gleich bleibt."""
+    psi, phi, m = (np.asarray(x) for x in (psi, phi, m))
+    bra = np.conj(phi)
+    felder = [
+        ("Ket |ψ⟩: Vektor", psi.reshape(-1, 1), 1),
+        ("Bra ⟨φ|: Kovektor", bra.reshape(1, -1), 1),
+        ("Skalarprodukt ⟨φ|ψ⟩: Zahl", np.array([[bra @ psi]]), 2),
+        ("äußeres Produkt |ψ⟩⟨φ|: Matrix", np.outer(psi, bra), 1),
+        ("Tensorprodukt |ψ⟩⊗|φ⟩", np.kron(psi, phi).reshape(-1, 1), 1),
+        ("Operator M auf |ψ⟩", (m @ psi).reshape(-1, 1), 1),
+    ]
+    fig = plt.figure(figsize=(13.5, 3.8))
+    gs = fig.add_gridspec(1, len(felder), width_ratios=[1, 1, 1, 1.1, 1, 1])
+    for k, (titel, matrix, farbe) in enumerate(felder):
         ax = fig.add_subplot(gs[k])
-        texte = [[_zahl(round(float(c), 3) + 0.0) for c in zeile] for zeile in m]
-        _raster(ax, art, texte, achsen, achsen, titel, [LEER, BLAU_HELL, ORANGE_HELL, GRUEN_HELL], schrift=10.5,
-                fuss="blau: Energiedichte   orange: Impulsdichte\ngrün: Druck und Scherspannung")
-    ax = fig.add_subplot(gs[2])
-    ax.axvspan(0, 1, color=HELL, zorder=0)
-    ax.text(0.5, np.mean(zeiten), "$r < r_s$", ha="center", va="center", fontsize=11, color=GRAU)
-    for r in radien:
-        neigung, h = 1 - 1 / r, 0.42                                   # Licht: dr/dt = ±(1 − r_s/r)
-        for zeit in zeiten:
-            for s in (1, -1):
-                ax.add_patch(Polygon([(r, zeit), (r - neigung * h, zeit + s * h), (r + neigung * h, zeit + s * h)], closed=True,
-                                     facecolor=BLAU_HELL, edgecolor=BLAU, linewidth=1.3, zorder=3))
-            ax.plot(r, zeit, "o", color=TINTE, markersize=3.5, zorder=4)
-        ax.text(r, min(zeiten) - 0.62, de(float(tensors.clock_rate(r)), ".2f"), ha="center", va="center", fontsize=10.5, color=GRUEN_DUNKEL, fontweight="bold")
-    ax.text(5.65, min(zeiten) - 0.86, "grün: Gang einer ruhenden Uhr, verglichen mit einer Uhr weit weg", ha="right", va="center", fontsize=9, color=GRUEN_DUNKEL)
-    ax.set_xlim(0, 5.7), ax.set_ylim(min(zeiten) - 1.02, max(zeiten) + 0.55), ax.set_aspect("equal"), ax.set_yticks([])
-    _achse(ax, "Metrik um eine Masse: an jedem Ort ein anderer Lichtkegel", "Abstand r in Schwarzschild-Radien $r_s$", "Zeit t nach oben")
-    ax.grid(False)
-    _titel(fig, "Tensoren in der Relativitätstheorie: Energie-Impuls-Tensor für zwei Beobachter und die Metrik als Tensorfeld")
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
+        n, s = matrix.shape
+        _raster(ax, np.full(matrix.shape, farbe), [[_zahl(c) for c in zeile] for zeile in matrix],
+                [str(i + 1) for i in range(n)], [str(j + 1) for j in range(s)], titel, [LEER, BLAU_HELL, GRUEN_HELL],
+                schrift=11, fuss=f"{n} × {s}")
+    _titel(fig, "Bra-Ket-Notation: Ket und Bra sind Tensoren mit einem Index; das Skalarprodukt wird eine Zahl, das äußere und das Tensorprodukt wachsen")
+    fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=2.0)
     plt.show()
 
 

@@ -1,7 +1,7 @@
 """Notebook multilinear: Tensoren als multilineare Abbildungen und als Zahlenfelder.
 
 Ein Tensor nimmt mehrere Vektoren und ist in jedem linear; seine Komponenten in einer Basis sind ein Zahlenfeld. Das
-Modul bildet Tensorprodukte, enthält Gatter als Tensoren, den Boost und den Gang von Uhren in der Schwarzschild-Metrik,
+Modul bildet Tensorprodukte, enthält Gatter als Tensoren und die Bra-Ket-Rechnung,
 rechnet Komponenten von Vektoren und Kovektoren in eine andere Basis um und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie.
 Schritte 1, 2 und 7. Keine Daten von außen.
 """
@@ -33,42 +33,6 @@ def gate_cost(n):
     Kontraktion über einen Index (zwei Produkte je Amplitude)."""
     n = np.asarray(n, float)
     return 4.0 ** n, 2 * 2.0 ** n
-
-
-# ----- Schritt 1: Tensoren in der Relativitätstheorie (c = 1, Signatur + − − −) -----
-GM_ERDE, LICHT, ERDRADIUS, GPS_BAHN = 3.986004418e14, 299792458.0, 6.371e6, 2.6561e7      # m³/s², m/s, m, m
-
-
-def boost_matrix(beta):
-    """Λ für einen Beobachter mit Geschwindigkeit beta entlang x: rechnet einen oberen Index um."""
-    g = 1 / math.sqrt(1 - beta ** 2)
-    matrix = np.eye(4)
-    matrix[:2, :2] = [[g, -g * beta], [-g * beta, g]]
-    return matrix
-
-
-def clock_rate(x, beta=0.0):
-    """Gang einer Uhr aus der Schwarzschild-Metrik, dτ/dt = √(g_μν vᵘ vᵛ), beim Radius x (in Schwarzschild-Radien) und
-    bei Geschwindigkeit beta quer zum Radius; 1 heißt: wie eine ruhende Uhr weit weg von der Masse."""
-    return np.sqrt(1 - 1 / np.asarray(x, float) - beta ** 2)
-
-
-def trace_text(metrik, t, t_neu):
-    """Kontraktion mit der Metrik gegen die bloße Summe der Diagonale, vor und nach dem Wechsel des Beobachters."""
-    spur = [np.einsum("mn,mn->", metrik, m) for m in (t, t_neu)]
-    return (f"Mit Metrik, g_μν T^μν: {de(spur[0], '.3g')} → {de(spur[1], '.3g')}. "
-            f"Ohne Metrik, Summe der Diagonale: {de(np.trace(t), '.3g')} → {de(np.trace(t_neu), '.3g')}.")
-
-
-def gps_text():
-    """Vorsprung einer GPS-Uhr gegen eine Uhr am Boden, aus der Schwarzschild-Metrik der Erde (ohne Erdrotation)."""
-    radius = 2 * GM_ERDE / LICHT ** 2
-    boden, oben = ERDRADIUS / radius, GPS_BAHN / radius
-    tempo = math.sqrt(GM_ERDE / GPS_BAHN) / LICHT
-    tag = 86400e6                                                  # Mikrosekunden je Tag
-    hoehe, gesamt = ((clock_rate(oben, b) / clock_rate(boden) - 1) * tag for b in (0.0, tempo))
-    return (f"GPS-Uhr gegen Uhr am Boden: {de(gesamt, '+.1f')} µs am Tag "
-            f"(Höhe {de(hoehe, '+.1f')}, Geschwindigkeit {de(gesamt - hoehe, '+.1f')}).")
 
 
 # ----- Schritt 2: Vektoren und Kovektoren -----
