@@ -1,4 +1,5 @@
-"""Notebook multilinear: Abbildungen (ein Produkt in fünf Algebren, Tensorprodukt und Rang, Vektor und Kovektor,
+"""Notebook multilinear: Abbildungen (ein Produkt in fünf Algebren, Tensorprodukt und Rang,
+Tensoren im Quantencomputer und in der Relativitätstheorie, Vektor und Kovektor,
 Zerlegung nach Symmetrie, Linear-, Bilinear- und Multilinearformen, Pullback, Tensoralgebra mit ihren Quotienten, Form und Grad 2, Keilprodukt als
 Fläche, lineare Abbildungen, Differentialformen, geometrisches Produkt, Raumzeit).
 
@@ -76,12 +77,6 @@ def _zahl(c):
 def _pfeil(ax, start, ende, farbe, breite=2.2, stil="-|>", z=5, **kw):
     ax.add_patch(FancyArrowPatch(start, ende, arrowstyle=stil, mutation_scale=14, linewidth=breite, color=farbe, zorder=z,
                                  shrinkA=0, shrinkB=0, **kw))
-
-
-def _vorzeichen(werte):
-    """Farbnummer je Zelle: 0 = Null, 1 = positiv, 2 = negativ."""
-    werte = np.asarray(werte, float)
-    return np.where(np.abs(werte) < 1e-12, 0, np.where(werte > 0, 1, 2))
 
 
 # ----- Schritt 8 -----
@@ -176,10 +171,9 @@ def _feld(ax, ecke, breite, hoehe, hell, rand, linie=1.3):
 
 # ----- Schritt 1 -----
 def tensor_figure(u, v):
-    """Links u ⊗ v als Tabelle aller Produkte, in der Mitte eine Summe zweier Produkttensoren, rechts die Zerlegung von
-    Strassen: sieben Zeilen, je ein Produkt."""
-    fig = plt.figure(figsize=(13.5, 3.8))
-    gs = fig.add_gridspec(1, 9, width_ratios=[1.25, 0.25, 0.8, 0.8, 0.8, 0.3, 1, 1, 1])
+    """Links u ⊗ v als Tabelle aller Produkte, rechts eine Summe zweier Produkttensoren, die selbst kein Produkt ist."""
+    fig = plt.figure(figsize=(9.6, 3.5))
+    gs = fig.add_gridspec(1, 5, width_ratios=[1.25, 0.25, 0.9, 0.9, 0.9])
     u, v = np.asarray(u), np.asarray(v)
     produkt = tensors.outer(u, v)
     ax = fig.add_subplot(gs[0])
@@ -189,17 +183,84 @@ def tensor_figure(u, v):
     teile = [(produkt + produkt.T, "u ⊗ v + v ⊗ u"), (produkt, "= u ⊗ v"), (produkt.T, "+ v ⊗ u")]
     for k, (m, name) in enumerate(teile):
         ax = fig.add_subplot(gs[2 + k])
-        _raster(ax, np.full_like(m, 2 if k == 0 else 1), [[_zahl(c) for c in zeile] for zeile in m], ["", ""], ["", ""], name,
-                [LEER, BLAU_HELL, GRUEN_HELL], schrift=11, fuss="Rang 2" if k == 0 else "Rang 1")
-    for k, (m, name) in enumerate([(tensors.STRASSEN_A, "A: Einträge von a"), (tensors.STRASSEN_B, "B: Einträge von b"),
-                                   (tensors.STRASSEN_C, "C: Beitrag zu c")]):
-        ax = fig.add_subplot(gs[6 + k])
-        texte = [["+" if c > 0 else "−" if c < 0 else "" for c in zeile] for zeile in m]
-        _raster(ax, _vorzeichen(m), texte, [f"M{str(r + 1).translate(quotients.TIEF)}" for r in range(7)] if k == 0 else [""] * 7,
-                tensors.EINTRAEGE, name, [LEER, BLAU_HELL, ORANGE_HELL], schrift=9,
-                fuss=["Mₖ = (Zeile · a)", "· (Zeile · b)", "c = Spalte · M"][k])
-    _titel(fig, "Tensorprodukt und Rang: ein Produkt, eine Summe von zweien, und das 2×2-Matrixprodukt als Summe von sieben (Strassen)")
+        rang = np.linalg.matrix_rank(m)
+        _raster(ax, np.full_like(m, rang), [[_zahl(c) for c in zeile] for zeile in m], ["", ""], ["", ""], name,
+                [LEER, BLAU_HELL, GRUEN_HELL], schrift=11, fuss=f"Rang {rang}")
+    _titel(fig, "Tensorprodukt und Rang: ein einzelnes Produkt und eine Summe von zweien")
     fig.tight_layout(rect=(0, 0, 1, 0.93))
+    plt.show()
+
+
+def circuit_figure(zustaende):
+    """Oben das Schaltbild des Bell-Zustands als Tensornetz: Kästen sind Tensoren, Linien sind Indizes. Darunter der Zustand
+    nach jedem Schritt als 2×2-Matrix mit Rang. Rechts der Aufwand eines Gatters als Matrix und als Kontraktion."""
+    fig = plt.figure(figsize=(13.5, 5.0))
+    gs = fig.add_gridspec(2, 3, left=0.02, right=0.62, bottom=0.09, top=0.84, wspace=0, hspace=0.42, height_ratios=[1, 1.15])
+    ax = fig.add_subplot(gs[0, :])
+    for y in (1, 0):
+        ax.plot([0.12, 2.85], [y, y], color=TINTE, linewidth=1.6, zorder=1)
+        ax.add_patch(Polygon([(0.0, y), (0.17, y + 0.24), (0.17, y - 0.24)], closed=True, facecolor=LEER, edgecolor=TINTE, linewidth=1.3, zorder=3))
+        ax.text(0.115, y, "0", ha="center", va="center", fontsize=10, color=TINTE, zorder=4)
+    for x, y, hoehe, name in ((1.0, 1, 0.52, "H"), (2.0, 0.5, 1.52, "CNOT")):
+        _feld(ax, (x - 0.16, y - hoehe / 2), 0.32, hoehe, BLAU_HELL, BLAU)
+        ax.text(x, y, name, ha="center", va="center", fontsize=11, color=BLAU_DUNKEL, fontweight="bold", zorder=4)
+    for x, y, name, summiert in ((0.5, 1, "i", True), (0.5, 0, "j", True), (1.5, 1, "k", True), (1.5, 0, "j", True), (2.5, 1, "a", False), (2.5, 0, "b", False)):
+        ax.text(x, y + 0.13, name, ha="center", va="bottom", fontsize=12.5, fontstyle="italic", fontweight="bold",
+                color=ORANGE_DUNKEL if summiert else GRUEN_DUNKEL, zorder=4)
+    ax.set_xlim(0, 3), ax.set_ylim(-0.45, 1.5)
+    _leer(ax, "Schaltbild als Tensornetz: orange Indizes werden summiert, grüne bleiben")
+    namen = [("Start: |00⟩", "i", "j"), ("nach H", "k", "j"), ("nach CNOT: Bell-Zustand", "a", "b")]
+    for k, (psi, (titel, zeile, spalte)) in enumerate(zip(zustaende, namen)):
+        ax = fig.add_subplot(gs[1, k])
+        rang = np.linalg.matrix_rank(psi)
+        _raster(ax, np.where(np.abs(psi) < 1e-12, 0, 2 if rang > 1 else 1), [[_zahl(round(float(c), 2)) for c in z] for z in psi],
+                [f"{zeile} = 0", f"{zeile} = 1"], [f"{spalte} = 0", f"{spalte} = 1"], titel, [LEER, BLAU_HELL, GRUEN_HELL], schrift=10,
+                fuss=f"Rang {rang}: " + ("verschränkt" if rang > 1 else "Produktzustand"))
+    ax = fig.add_axes([0.7, 0.13, 0.28, 0.71])
+    n = np.arange(1, 31)
+    voll, kontraktion = tensors.gate_cost(n)
+    for werte, farbe, name, ort, rechts in ((voll, ORANGE_DUNKEL, r"Matrix $2^n \times 2^n$: $4^n$", (19, 3e12), True),
+                                            (kontraktion, BLAU_DUNKEL, r"Kontraktion: $2 \cdot 2^n$", (17.3, 2e4), False)):
+        ax.plot(n, werte, color=farbe, linewidth=2.2)
+        ax.plot(20, werte[19], "o", color=farbe, markersize=6)
+        mantisse, hoch = f"{werte[19]:.1e}".split("e+")
+        ax.text(*ort, f"{name}\nbei 20 Qubits: {mantisse.replace('.', ',')} $\\cdot 10^{{{int(hoch)}}}$", color=farbe, fontsize=9.5,
+                ha="right" if rechts else "left", va="bottom" if rechts else "top")
+    ax.set_yscale("log"), ax.set_xlim(0, 31), ax.set_ylim(1, 1e19)
+    _achse(ax, "Ein Gatter auf einem von n Qubits", "Zahl der Qubits n", "Multiplikationen")
+    _titel(fig, "Tensoren im Quantencomputer: Ein Gatter anwenden heißt über den gemeinsamen Index summieren")
+    plt.show()
+
+
+def relativity_figure(t, t_neu, beta, radien=(1.25, 2, 3, 4, 5), zeiten=(0, 1.1, 2.2)):
+    """Links und in der Mitte der Energie-Impuls-Tensor für zwei Beobachter. Rechts die Metrik um eine Masse als Feld: an
+    jedem Ort der Lichtkegel, also die Richtungen mit g(v, v) = 0, und der Gang einer ruhenden Uhr."""
+    fig = plt.figure(figsize=(13.5, 4.5))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 1.75])
+    art = np.array([[1, 2, 2, 2]] + [[2, 3, 3, 3]] * 3)                # Energiedichte, Impulsdichte, Druck und Scherspannung
+    achsen = ["t", "x", "y", "z"]
+    for k, (m, titel) in enumerate([(t, "T für den mitbewegten Beobachter"), (t_neu, f"T′ für einen Beobachter mit β = {_zahl(beta)}")]):
+        ax = fig.add_subplot(gs[k])
+        texte = [[_zahl(round(float(c), 3) + 0.0) for c in zeile] for zeile in m]
+        _raster(ax, art, texte, achsen, achsen, titel, [LEER, BLAU_HELL, ORANGE_HELL, GRUEN_HELL], schrift=10.5,
+                fuss="blau: Energiedichte   orange: Impulsdichte\ngrün: Druck und Scherspannung")
+    ax = fig.add_subplot(gs[2])
+    ax.axvspan(0, 1, color=HELL, zorder=0)
+    ax.text(0.5, np.mean(zeiten), "$r < r_s$", ha="center", va="center", fontsize=11, color=GRAU)
+    for r in radien:
+        neigung, h = 1 - 1 / r, 0.42                                   # Licht: dr/dt = ±(1 − r_s/r)
+        for zeit in zeiten:
+            for s in (1, -1):
+                ax.add_patch(Polygon([(r, zeit), (r - neigung * h, zeit + s * h), (r + neigung * h, zeit + s * h)], closed=True,
+                                     facecolor=BLAU_HELL, edgecolor=BLAU, linewidth=1.3, zorder=3))
+            ax.plot(r, zeit, "o", color=TINTE, markersize=3.5, zorder=4)
+        ax.text(r, min(zeiten) - 0.62, de(float(tensors.clock_rate(r)), ".2f"), ha="center", va="center", fontsize=10.5, color=GRUEN_DUNKEL, fontweight="bold")
+    ax.text(5.65, min(zeiten) - 0.86, "grün: Gang einer ruhenden Uhr, verglichen mit einer Uhr weit weg", ha="right", va="center", fontsize=9, color=GRUEN_DUNKEL)
+    ax.set_xlim(0, 5.7), ax.set_ylim(min(zeiten) - 1.02, max(zeiten) + 0.55), ax.set_aspect("equal"), ax.set_yticks([])
+    _achse(ax, "Metrik um eine Masse: an jedem Ort ein anderer Lichtkegel", "Abstand r in Schwarzschild-Radien $r_s$", "Zeit t nach oben")
+    ax.grid(False)
+    _titel(fig, "Tensoren in der Relativitätstheorie: Energie-Impuls-Tensor für zwei Beobachter und die Metrik als Tensorfeld")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
     plt.show()
 
 
@@ -239,7 +300,7 @@ def dual_figure(v, alpha, a, h, b, start, rate=0.1):
         _pfeil(ax, (0, 0), tuple(v), BLAU, 2.6)
         for i in range(2):
             _pfeil(ax, (0, 0), tuple(basis[:, i]), TINTE, 1.6, z=4)
-            ax.text(*(basis[:, i] + np.array([-0.3, 0.1] if i else [-0.1, 0.12])), ("e" if k == 0 else "e′") + str(i + 1).translate(quotients.TIEF),
+            ax.text(*(basis[:, i] + np.array([-0.3, 0.1] if i else [-0.1, 0.12])), ("e" if k == 0 else "ẽ") + str(i + 1).translate(quotients.TIEF),
                     color=TINTE, fontsize=10.5)
         ax.text(v[0] + 0.08, v[1] + 0.08, "v", color=BLAU, fontsize=12, fontweight="bold")
         v_k, alpha_k = np.linalg.solve(basis, v), basis.T @ alpha
@@ -265,7 +326,7 @@ def dual_figure(v, alpha, a, h, b, start, rate=0.1):
     ax.plot(*start, "o", color=TINTE, markersize=6, zorder=6), ax.plot(*minimum, "*", color=TINTE, markersize=11, zorder=6)
     ax.text(minimum[0] + 0.1, minimum[1] - 0.3, "Minimum", fontsize=9, color=TINTE)
     ax.set_xlim(-2.6, 2.9), ax.set_ylim(-0.9, 2.9), ax.set_aspect("equal")
-    _achse(ax, "Der Gradient ist ein Kovektor", "x₁", "x₂")
+    _achse(ax, "Das Differential df ist ein Kovektor", "x₁", "x₂")
     ax.legend(fontsize=8.5, loc="lower left", frameon=False)
     _titel(fig, "Vektor und Kovektor: Die Objekte bleiben, die Komponenten ändern sich gegenläufig, α(v) bleibt")
     fig.tight_layout(rect=(0, 0, 1, 0.94))
@@ -838,5 +899,3 @@ def pullback_figure(a, v, alpha):
     _titel(fig, "Pullback: Eine Abbildung bringt Vektoren nach vorn und zieht Formen zurück; die Zahl α(Av) = (Aᵀα)(v) bleibt")
     fig.tight_layout(rect=(0, 0, 1, 0.95), w_pad=2.5)
     plt.show()
-
-

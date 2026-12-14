@@ -1,8 +1,9 @@
 """Notebook multilinear: Tensoren als multilineare Abbildungen und als Zahlenfelder.
 
 Ein Tensor nimmt mehrere Vektoren und ist in jedem linear; seine Komponenten in einer Basis sind ein Zahlenfeld. Das
-Modul bildet Tensorprodukte, enthält die Zerlegung von Strassen für das Produkt zweier 2×2-Matrizen, rechnet Komponenten von Vektoren und Kovektoren in eine
-andere Basis um und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie. Schritte 1, 2 und 7. Keine Daten von außen.
+Modul bildet Tensorprodukte, enthält Gatter als Tensoren, den Boost und den Gang von Uhren in der Schwarzschild-Metrik,
+rechnet Komponenten von Vektoren und Kovektoren in eine andere Basis um und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie.
+Schritte 1, 2 und 7. Keine Daten von außen.
 """
 import itertools
 import math
@@ -13,12 +14,6 @@ import pandas as pd
 from quotients import de
 
 # ----- Schritt 1: Tensorprodukt und Rang -----
-STRASSEN_A = np.array([[1, 0, 0, 1], [0, 0, 1, 1], [1, 0, 0, 0], [0, 0, 0, 1], [1, 1, 0, 0], [-1, 0, 1, 0], [0, 1, 0, -1]])
-STRASSEN_B = np.array([[1, 0, 0, 1], [1, 0, 0, 0], [0, 1, 0, -1], [-1, 0, 1, 0], [0, 0, 0, 1], [1, 1, 0, 0], [0, 0, 1, 1]])
-STRASSEN_C = np.array([[1, 0, 0, 1], [0, 0, 1, -1], [0, 1, 0, 1], [1, 0, 1, 0], [-1, 1, 0, 0], [0, 0, 0, 1], [1, 0, 0, 0]])
-EINTRAEGE = ["11", "12", "21", "22"]
-
-
 def outer(*vektoren):
     """Tensorprodukt von Vektoren: das Feld aller Produkte ihrer Komponenten."""
     ergebnis = np.asarray(vektoren[0])
@@ -27,9 +22,53 @@ def outer(*vektoren):
     return ergebnis
 
 
-def exponent_text():
-    return (f"Sieben statt acht Produkte auf jeder Stufe: Aufwand n^{de(math.log2(7), '.3f')} statt n³ "
-            f"(log₂ 7 = {de(math.log2(7), '.3f')}).")
+# ----- Schritt 1: Tensoren im Quantencomputer -----
+NULL = np.array([1, 0])                                            # Zustand |0⟩: ein Index mit zwei Werten
+H = np.array([[1, 1], [1, -1]]) / math.sqrt(2)                     # Hadamard-Gatter: Indizes (Ausgang, Eingang)
+CNOT = np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]]).reshape(2, 2, 2, 2)      # zwei Ausgänge, zwei Eingänge
+
+
+def gate_cost(n):
+    """Multiplikationen für ein Gatter auf einem von n Qubits: als Matrix auf dem ganzen Zustand (2ⁿ × 2ⁿ) und als
+    Kontraktion über einen Index (zwei Produkte je Amplitude)."""
+    n = np.asarray(n, float)
+    return 4.0 ** n, 2 * 2.0 ** n
+
+
+# ----- Schritt 1: Tensoren in der Relativitätstheorie (c = 1, Signatur + − − −) -----
+GM_ERDE, LICHT, ERDRADIUS, GPS_BAHN = 3.986004418e14, 299792458.0, 6.371e6, 2.6561e7      # m³/s², m/s, m, m
+
+
+def boost_matrix(beta):
+    """Λ für einen Beobachter mit Geschwindigkeit beta entlang x: rechnet einen oberen Index um."""
+    g = 1 / math.sqrt(1 - beta ** 2)
+    matrix = np.eye(4)
+    matrix[:2, :2] = [[g, -g * beta], [-g * beta, g]]
+    return matrix
+
+
+def clock_rate(x, beta=0.0):
+    """Gang einer Uhr aus der Schwarzschild-Metrik, dτ/dt = √(g_μν vᵘ vᵛ), beim Radius x (in Schwarzschild-Radien) und
+    bei Geschwindigkeit beta quer zum Radius; 1 heißt: wie eine ruhende Uhr weit weg von der Masse."""
+    return np.sqrt(1 - 1 / np.asarray(x, float) - beta ** 2)
+
+
+def trace_text(metrik, t, t_neu):
+    """Kontraktion mit der Metrik gegen die bloße Summe der Diagonale, vor und nach dem Wechsel des Beobachters."""
+    spur = [np.einsum("mn,mn->", metrik, m) for m in (t, t_neu)]
+    return (f"Mit Metrik, g_μν T^μν: {de(spur[0], '.3g')} → {de(spur[1], '.3g')}. "
+            f"Ohne Metrik, Summe der Diagonale: {de(np.trace(t), '.3g')} → {de(np.trace(t_neu), '.3g')}.")
+
+
+def gps_text():
+    """Vorsprung einer GPS-Uhr gegen eine Uhr am Boden, aus der Schwarzschild-Metrik der Erde (ohne Erdrotation)."""
+    radius = 2 * GM_ERDE / LICHT ** 2
+    boden, oben = ERDRADIUS / radius, GPS_BAHN / radius
+    tempo = math.sqrt(GM_ERDE / GPS_BAHN) / LICHT
+    tag = 86400e6                                                  # Mikrosekunden je Tag
+    hoehe, gesamt = ((clock_rate(oben, b) / clock_rate(boden) - 1) * tag for b in (0.0, tempo))
+    return (f"GPS-Uhr gegen Uhr am Boden: {de(gesamt, '+.1f')} µs am Tag "
+            f"(Höhe {de(hoehe, '+.1f')}, Geschwindigkeit {de(gesamt - hoehe, '+.1f')}).")
 
 
 # ----- Schritt 2: Vektoren und Kovektoren -----
@@ -47,13 +86,13 @@ def basis_change_frame(v, alpha, a):
 
 def descent(h, b, start, a, rate, metrik=False):
     """Ein Schritt Gradientenabstieg für f(x) = ½ xᵀHx − bᵀx, gerechnet in den Koordinaten y mit x = A y,
-    Ergebnis wieder in x. Mit metrik=True wird der Gradient erst mit H⁻¹ zum Vektor gemacht (Newton-Schritt)."""
+    Ergebnis wieder in x. Mit metrik=True wird das Differential df erst mit H⁻¹ zum Gradienten, einem Vektor (Newton-Schritt)."""
     h, b, start, a = (np.asarray(x, float) for x in (h, b, start, a))
-    gradient_x = h @ start - b                     # Kovektor: Komponenten in x
-    gradient_y = a.T @ gradient_x                  # derselbe Kovektor in y
+    df = h @ start - b                             # Differential: ein Kovektor, Komponenten in x
+    schritt = a.T @ df                             # derselbe Kovektor in y
     if metrik:
-        gradient_y = np.linalg.solve(a.T @ h @ a, gradient_y)      # Vektor: mit der Form H in y umgerechnet
-    return a @ (np.linalg.solve(a, start) - rate * gradient_y)
+        schritt = np.linalg.solve(a.T @ h @ a, schritt)            # Gradient: mit der Metrik H in y zum Vektor gemacht
+    return a @ (np.linalg.solve(a, start) - rate * schritt)
 
 
 # ----- Schritt 7: Symmetrie -----
