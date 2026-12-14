@@ -873,8 +873,8 @@ def pullback_figure(a, v, alpha):
     kreuzen gleich viele Linien."""
     a, v, alpha = (np.asarray(z, float) for z in (a, v, alpha))
     zurueck, vorn = a.T @ alpha, a @ v
-    fig = plt.figure(figsize=(9.4, 5.2))
-    gs = fig.add_gridspec(1, 2)
+    fig = plt.figure(figsize=(13.5, 4.8))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 0.95])
     grenzen = (-0.5, max(vorn[0], v[0]) + 0.8, -0.5, max(vorn[0], v[0]) + 0.8)
     for k, (vektor, form, namen, farbe) in enumerate([(v, zurueck, ("v", "Aᵀα"), BLAU), (vorn, alpha, ("Av", "α"), BLAU_DUNKEL)]):
         ax = fig.add_subplot(gs[k])
@@ -890,6 +890,28 @@ def pullback_figure(a, v, alpha):
         _achse(ax, ("vor der Abbildung" if k == 0 else "nach der Abbildung A") + f": {namen[1]} = ({_zahl(form[0])}, {_zahl(form[1])})",
                f"({namen[1]})({namen[0]}) = {_zahl(form @ vektor)}: {namen[0]} kreuzt {_zahl(form @ vektor)} Linien".replace("(α)", "α"))
         ax.grid(False)
+    _diagramm(fig.add_subplot(gs[2]), a)
     _titel(fig, "Pullback: Eine Abbildung bringt Vektoren nach vorn und zieht Formen zurück; die Zahl α(Av) = (Aᵀα)(v) bleibt")
-    fig.tight_layout(rect=(0, 0, 1, 0.95), w_pad=2.5)
+    fig.tight_layout(rect=(0, 0, 1, 0.92), w_pad=2.5)
     plt.show()
+
+
+def _diagramm(ax, a):
+    """Kommutatives Diagramm des Pullbacks: oben f*E → E, unten A → B mit f; links p_f, rechts p, in der Mitte Aᵀ."""
+    ax.set_xlim(0, 1), ax.set_ylim(0, 1), ax.axis("off")
+    knoten = {(0.12, 0.8): "f*E", (0.88, 0.8): "E", (0.12, 0.2): "V", (0.88, 0.2): "W"}
+    for (x, y), text in knoten.items():
+        ax.text(x, y, text, ha="center", va="center", fontsize=12, fontweight="bold", color=TINTE, zorder=5,
+                bbox=dict(facecolor="white", edgecolor=GRAU, boxstyle="round,pad=0.35"))
+    pfeil = dict(arrowstyle="-|>", color=GRAU, linewidth=1.4, shrinkA=8, shrinkB=8)
+    ax.annotate("", xy=(0.8, 0.8), xytext=(0.2, 0.8), arrowprops=pfeil)
+    ax.annotate("", xy=(0.8, 0.2), xytext=(0.2, 0.2), arrowprops=pfeil)
+    ax.annotate("", xy=(0.12, 0.27), xytext=(0.12, 0.73), arrowprops=pfeil)
+    ax.annotate("", xy=(0.88, 0.27), xytext=(0.88, 0.73), arrowprops=pfeil)
+    ax.text(0.5, 0.86, "Kovektor α bleibt derselbe", ha="center", va="bottom", fontsize=9, color=TINTE)
+    ax.text(0.5, 0.14, f"A = {bilinear._matrix(a)}", ha="center", va="top", fontsize=9.5, color=ORANGE_DUNKEL)
+    ax.text(0.06, 0.5, "p_f", ha="right", va="center", fontsize=9.5, color=TINTE)
+    ax.text(0.94, 0.5, "p", ha="left", va="center", fontsize=9.5, color=TINTE)
+    ax.text(0.5, 0.5, f"Aᵀ = {bilinear._matrix(a.T)}\nPullback eines Kovektors", ha="center", va="center", fontsize=9.5,
+            color=BLAU_DUNKEL)
+    ax.set_title("Diagramm des Pullbacks", fontsize=10.5, color=TINTE, loc="left")
