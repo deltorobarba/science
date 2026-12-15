@@ -7,11 +7,15 @@ Grün = Hervorhebung (Klammer, Lücke, Exponentialabbildung), Violett = diskrete
 """
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from numpy.polynomial.hermite import hermval
 from scipy.linalg import expm
 
 import brackets
+import diffeq
 import oscillator
 import rotations
 import su2
@@ -245,6 +249,89 @@ def scheme_figure():
     plt.show()
 
 
+def flow_figure(bogen=1.25):
+    """Links (3D): Ein Tangentialvektor v am Nordpol p einer Kugel (orange) ragt in die Tangentialebene hinaus; beim
+    Paralleltransport bleibt er tangential und landet nach t = 1 auf dem Großkreis bei exp_p(v) (blau). Rechts (2D):
+    Ein lineares Vektorfeld x ↦ Ax (graue Pfeile); folgt man den Pfeilen von t = 0 bis t = 1, entsteht genau der
+    Fluss p ↦ e^A p."""
+    fig = plt.figure(figsize=(13, 4.7))
+    raster = fig.add_gridspec(1, 2, width_ratios=[1.02, 1.10], wspace=0.10)
+
+    ax1 = fig.add_subplot(raster[0], projection="3d", computed_zorder=False)
+    u, v_ang = np.linspace(0, 2 * np.pi, 52), np.linspace(0, np.pi, 32)
+    ax1.plot_surface(np.outer(np.cos(u), np.sin(v_ang)), np.outer(np.sin(u), np.sin(v_ang)),
+                     np.outer(np.ones_like(u), np.cos(v_ang)),
+                     color="#dce6f2", alpha=0.16, linewidth=0, shade=True, antialiased=True, zorder=0)
+    t_c = np.linspace(0, 2 * np.pi, 180)
+    c0, s0, z0 = np.cos(t_c), np.sin(t_c), np.zeros_like(t_c)
+    ax1.plot(c0, s0, z0, color=HELL, linewidth=0.95, zorder=1)
+    ax1.plot(c0, z0, s0, color=HELL, linewidth=0.75, linestyle="--", zorder=1)
+    ax1.plot(z0, c0, s0, color=HELL, linewidth=0.75, linestyle="--", zorder=1)
+    p, u_dir, u_perp = np.array([0.0, 0.0, 1.0]), np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])
+    ecken = [p + sx * u_dir + sy * u_perp for sx, sy in [(-0.48, -0.52), (1.38, -0.52), (1.38, 0.52), (-0.48, 0.52)]]
+    ax1.add_collection3d(Poly3DCollection([ecken], facecolor=ORANGE_HELL, edgecolor=ORANGE, alpha=0.22, linewidth=0.9, zorder=2))
+    v_vec = bogen * u_dir
+    ax1.quiver(*p, *v_vec, color=ORANGE, linewidth=2.6, arrow_length_ratio=0.12, zorder=6)
+    v_tip = p + v_vec
+    ax1.scatter(*v_tip, color=ORANGE, s=38, depthshade=False, zorder=7)
+    ax1.text(*(v_tip + np.array([0.04, 0.0, 0.14])), "v ∈ T_p S²\n(verlässt die Kugel)", color=ORANGE,
+             fontsize=8.4, fontweight="bold", ha="center", va="bottom", zorder=8)
+    geo = np.array([np.cos(t * bogen) * p + np.sin(t * bogen) * u_dir for t in np.linspace(0, 1, 70)]) * 1.015
+    ax1.plot(*geo.T, color=BLAU, linewidth=3.0, solid_capstyle="round", zorder=5)
+    for t_mark in (0.38, 0.72, 1.0):
+        pos = (np.cos(t_mark * bogen) * p + np.sin(t_mark * bogen) * u_dir) * 1.02
+        tang = -np.sin(t_mark * bogen) * p + np.cos(t_mark * bogen) * u_dir
+        ax1.quiver(*pos, *(0.36 * tang), color=GRUEN, linewidth=2.1, arrow_length_ratio=0.28, zorder=7)
+    ende = np.cos(bogen) * p + np.sin(bogen) * u_dir
+    drape = np.array([(1 - s) * v_tip + s * ende + 0.10 * np.sin(np.pi * s) * np.array([0.4, 0.0, 0.2]) for s in np.linspace(0, 1, 30)])
+    ax1.plot(*drape.T, color=GRUEN, linewidth=1.6, linestyle="--", zorder=5)
+    ax1.quiver(*drape[-6], *(drape[-1] - drape[-6]), color=GRUEN, linewidth=1.6, arrow_length_ratio=0.8, zorder=6)
+    ax1.text(*(drape[15] + np.array([0.12, 0.0, 0.02])), "exp_p", color=GRUEN, fontsize=8.8, fontweight="bold", ha="left", va="center", zorder=8)
+    ax1.scatter(*p, color=TINTE, s=54, depthshade=False, zorder=8)
+    ax1.text(*(p + np.array([-0.14, 0.0, 0.14])), "Start p\n(t = 0)", color=TINTE, fontsize=8.6, fontweight="bold", ha="right", va="bottom", zorder=8)
+    ax1.scatter(*ende, color=BLAU, s=58, depthshade=False, zorder=8)
+    ax1.text(*(ende + np.array([0.14, 0.0, -0.22])), "exp_p(v)\n(t = 1)", color=BLAU, fontsize=8.8, fontweight="bold", ha="left", va="top", zorder=8)
+    ax1.text(0.42, -0.35, 0.36, "Paralleltransport\n(bleibt tangential)", color=GRUEN, fontsize=8.2, ha="right", va="top", zorder=8)
+    ax1.set_xlim(-1.05, 1.50), ax1.set_ylim(-1.15, 1.15), ax1.set_zlim(-1.05, 1.35)
+    ax1.set_box_aspect((1.12, 1.0, 1.05), zoom=1.28), ax1.set_axis_off(), ax1.view_init(elev=18, azim=-78)
+    ax1.set_title("Tangentialvektor auf einer Kugel: Paralleltransport → exp_p(v)", fontsize=10.3, color=TINTE, loc="left", pad=2)
+
+    ax2 = fig.add_subplot(raster[1])
+    mat = np.array([[-0.22, -1.05], [1.05, -0.22]])
+    gx, gy = np.meshgrid(np.linspace(-1.7, 1.7, 13), np.linspace(-1.55, 1.55, 11))
+    ax2.quiver(gx, gy, mat[0, 0] * gx + mat[0, 1] * gy, mat[1, 0] * gx + mat[1, 1] * gy,
+               color="#b8c4d2", angles="xy", scale_units="xy", scale=5.8, width=0.004, headwidth=3.6, zorder=1)
+    ax2.axhline(0, color=LEER, linewidth=0.9, zorder=0), ax2.axvline(0, color=LEER, linewidth=0.9, zorder=0)
+    starts = (np.array([1.25, -0.35]), np.array([-1.25, 0.55]), np.array([-0.25, -1.25]))
+    t_flow, t_after = np.linspace(0, 1, 80), np.linspace(1, 1.8, 40)
+    for k, p0 in enumerate(starts):
+        weg = np.array([expm(t * mat) @ p0 for t in t_flow])
+        danach = np.array([expm(t * mat) @ p0 for t in t_after])
+        ax2.plot(danach[:, 0], danach[:, 1], color=BLAU, linewidth=1.2, linestyle=":", alpha=0.55, zorder=2)
+        ax2.plot(weg[:, 0], weg[:, 1], color=BLAU, linewidth=2.6 if k == 0 else 2.0, zorder=4)
+        ax2.annotate("", weg[45], weg[40], arrowprops={"arrowstyle": "-|>", "color": BLAU, "linewidth": 2.2}, zorder=5)
+        if k == 0:
+            v0 = mat @ p0
+            ax2.annotate("", p0 + 0.38 * v0, p0, arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 2.4, "shrinkA": 0, "shrinkB": 0}, zorder=6)
+            ax2.text(*(p0 + 0.38 * v0 + np.array([0.08, 0.04])), "Startgeschw.\nAp", color=ORANGE, fontsize=8.3, fontweight="bold",
+                     ha="left", va="bottom", bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.80, "pad": 1.2}, zorder=7)
+            ax2.text(p0[0] + 0.08, p0[1] - 0.08, "p (t = 0)", color=TINTE, fontsize=8.5, fontweight="bold", ha="left", va="top",
+                     bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.80, "pad": 1.2}, zorder=7)
+            ax2.text(weg[-1, 0] + 0.10, weg[-1, 1] + 0.08, "e^A p (t = 1)", color=GRUEN, fontsize=8.8, fontweight="bold",
+                     ha="left", va="bottom", bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.84, "pad": 1.2}, zorder=7)
+        ax2.scatter(*p0, color=TINTE, s=48, zorder=7), ax2.scatter(*weg[-1], color=GRUEN, s=56, zorder=7)
+    griffe = [Line2D([], [], marker="o", linestyle="", color=TINTE, markersize=5.5, label="Startpunkt p (t = 0)"),
+              Line2D([], [], color=BLAU, linewidth=2.4, label="Fluss γ(t) = e^(tA) p"),
+              Line2D([], [], marker="o", linestyle="", color=GRUEN, markersize=6, label="Zielpunkt e^A p (t = 1)"),
+              Line2D([], [], color=ORANGE, linewidth=2.2, label="Feldvektor Ap")]
+    ax2.legend(handles=griffe, fontsize=7.8, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.92, loc="upper left")
+    ax2.set_xlim(-1.82, 1.92), ax2.set_ylim(-1.62, 1.62), ax2.set_aspect("equal")
+    _achse(ax2, "Lineares Vektorfeld x ↦ Ax: 1 Zeiteinheit Fluss = Matrixexponential e^A", "x₁", "x₂")
+    _titel(fig, "Exponentiation als Reise über t = 1: Paralleltransport auf einer Fläche (links) und Fluss in einem Vektorfeld (rechts)")
+    plt.subplots_adjust(left=0.01, right=0.98, top=0.87, bottom=0.11, wspace=0.10)
+    plt.show()
+
+
 # ----- Schritt 2: Drehung aus kleinen Schritten und Exponentialreihe -----
 def rotation_figure(achse, grad, schritte=(3, 6, 24)):
     """Links ein Vektor senkrecht zur Achse, von oben gesehen: blau der Kreisbogen der Drehung, orange der Weg aus N
@@ -330,6 +417,33 @@ def loop_figure(x, y, eps=0.5):
     _achse(b, "Die Lücke ist die Klammer, bis auf Terme der Ordnung ε³", "Schrittgröße ε (Radiant)", "Winkel bzw. größter Eintrag")
     b.legend(fontsize=8, frameon=False)
     plt.tight_layout()
+    plt.show()
+
+
+def trace_figure(spur=0.6):
+    """Links: Matrix A mit Spur(A) = 0 — ein Quadrat verformt sich unter e^(tA), aber seine Fläche bleibt exakt 1,00
+    (det(e^(tA)) = e^0 = 1). Rechts: Matrix A + (spur/2)·I — die Fläche wächst exakt wie e^(t · Spur)."""
+    a_null = np.array([[0.45, -0.55], [0.35, -0.45]])
+    a_pos = a_null + (spur / 2.0) * np.eye(2)
+    quad = np.array([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]).T
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.4))
+    gx, gy = np.meshgrid(np.linspace(-1.7, 1.7, 13), np.linspace(-1.45, 1.45, 11))
+    for ax, mat, titel in ((ax1, a_null, "Spur(A) = 0: Fläche bleibt exakt 1  (det e^(tA) = 1)"),
+                           (ax2, a_pos, f"Spur(A) = +{de(np.trace(a_pos), '.1f')}: Fläche wächst wie e^(t · Spur(A))")):
+        ax.quiver(gx, gy, mat[0, 0] * gx + mat[0, 1] * gy, mat[1, 0] * gx + mat[1, 1] * gy,
+                  color="#c4ceda", angles="xy", scale_units="xy", scale=4.2, width=0.0038, headwidth=3.6, zorder=1)
+        ax.axhline(0, color=LEER, linewidth=0.9, zorder=0), ax.axvline(0, color=LEER, linewidth=0.9, zorder=0)
+        for t, farbe, hell in zip((0.0, 0.5, 1.0), (BLAU, GRUEN, ORANGE), (BLAU_HELL, GRUEN_HELL, ORANGE_HELL)):
+            m = expm(t * mat)
+            ax.add_patch(Polygon((m @ quad).T, closed=True, facecolor=hell, edgecolor=farbe, linewidth=2.0,
+                                 alpha=0.55 if t > 0 else 0.75,
+                                 label=f"t = {de(t, 'g')}: Fläche = {de(abs(np.linalg.det(m)), '.2f')}  (e^(t·Spur) = {de(np.exp(t * np.trace(mat)), '.2f')})",
+                                 zorder=3 + int(t * 2)))
+        ax.set_xlim(-1.85, 1.85), ax.set_ylim(-1.45, 1.45), ax.set_aspect("equal")
+        _achse(ax, titel, "x₁", "x₂")
+        ax.legend(fontsize=8.0, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.92, loc="upper left")
+    _titel(fig, "Geometrische Bedeutung der Spur: det(e^(tA)) = e^(t · Spur(A)) — deshalb heißt „det = 1“ in der Lie-Algebra „Spur = 0“")
+    plt.tight_layout(rect=(0, 0, 1, 0.94))
     plt.show()
 
 
@@ -548,6 +662,61 @@ def oscillator_figure(alpha, n):
     plt.show()
 
 
+def _gauss_deriv(x, n):
+    """Exakte n-te Ableitung von f(x) = exp(−x²) über Hermite-Polynome: (−1)^n H_n(x) exp(−x²)."""
+    return ((-1) ** n) * hermval(x, [0.0] * n + [1.0]) * np.exp(-x * x)
+
+
+def shift_figure(a=0.9, ordnungen=(1, 3, 6, 12)):
+    """Links: Lösung G(t, x) = f(x − t) von ∂G/∂t = −∂G/∂x in der (x, t)-Ebene (45°-Verschiebung bis t = a). Rechts:
+    Die Operator-Exponentialreihe ∑ ((−a)ⁿ/n!) (d/dx)ⁿ f(x) baut aus den Ableitungen am Startpunkt (blau) das
+    verschobene Wellenpaket f(x − a) (orange) auf."""
+    xs = np.linspace(-3.0, 3.8, 300)
+    t_max = max(2.0 * a, 1.6)
+    ts = np.linspace(0.0, t_max, 140)
+    x_g, t_g = np.meshgrid(xs, ts)
+    g = np.exp(-((x_g - t_g) ** 2))
+    blau_map = LinearSegmentedColormap.from_list("nur_blau", ["white", BLAU])
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.4), width_ratios=[1.0, 1.18])
+    ax1.contourf(xs, ts, g, levels=np.linspace(0.05, 1.0, 11), cmap=blau_map)
+    for x0 in (-1.0, 0.0, 1.0):
+        ax1.plot(x0 + ts, ts, color=ORANGE if x0 == 0.0 else GRAU, linewidth=1.6 if x0 == 0.0 else 0.9,
+                 linestyle="--", alpha=0.85, zorder=3)
+    ax1.axhline(a, color=ORANGE, linewidth=1.0, linestyle=":", zorder=3)
+    ax1.annotate("", (a, a), (0.0, 0.0), arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 2.6, "shrinkA": 0, "shrinkB": 0}, zorder=5)
+    ax1.scatter([0.0], [0.0], color=BLAU, s=56, zorder=6), ax1.scatter([a], [a], color=ORANGE, s=56, zorder=6)
+    ax1.text(0.18, 0.06, "Start t = 0: f(x)", color=TINTE, fontsize=8.4, ha="left", va="bottom",
+             bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.84, "pad": 1.5})
+    ax1.text(a + 0.18, a, f"Ziel t = a = {de(a, 'g')}: f(x − a)", color=ORANGE, fontsize=8.5, fontweight="bold",
+             ha="left", va="center", bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.86, "pad": 1.5})
+    ax1.text(a / 2 - 0.14, a / 2 + 0.22, "45°-Reise\n∂G/∂t = −∂G/∂x", color=ORANGE, fontsize=8.4, fontweight="bold",
+             ha="right", va="bottom", bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.86, "pad": 1.5})
+    ax1.set_xlim(-1.5, 2.8), ax1.set_ylim(-0.08, t_max), ax1.set_aspect("equal", adjustable="datalim")
+    _achse(ax1, "Reise-Sicht (PDE): ∂G/∂t = −∂G/∂x schiebt um 45°", "Ort x", "Zeit t")
+
+    f0, fa = np.exp(-xs * xs), np.exp(-((xs - a) ** 2))
+    ax2.plot(xs, f0, color=BLAU, linewidth=2.2, label="Start f(x) = e^(−x²)")
+    ax2.plot(xs, fa, color=ORANGE, linewidth=2.8, label=f"Ziel f(x − a) = e^(−a d/dx) f(x),  a = {de(a, 'g')}")
+    for n_max, farbe, ls in zip(ordnungen, (GRAU, "#9aa5b4", GRUEN, TINTE), (":", "-.", "--", (0, (2, 2)))):
+        summe, fak = np.zeros_like(xs), 1.0
+        for n in range(n_max + 1):
+            if n > 0:
+                fak *= n
+            summe = summe + ((-a) ** n / fak) * _gauss_deriv(xs, n)
+        err = np.abs(summe - fa).max()
+        ax2.plot(xs, summe, color=farbe, linewidth=1.6 if n_max < 12 else 2.0, linestyle=ls,
+                 label=f"Reihe bis N = {n_max} (max. Fehler {de(err, '.1e') if err < 0.01 else de(err, '.2f')})")
+    ax2.annotate("", (a, 1.06), (0.0, 1.06), arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 1.8})
+    ax2.text(a / 2, 1.11, f"Shift um +{de(a, 'g')}", color=ORANGE, fontsize=8.6, fontweight="bold", ha="center", va="bottom")
+    ax2.set_xlim(-2.9, 3.2), ax2.set_ylim(-0.48, 1.32)
+    _achse(ax2, "Reihen-Sicht: ∑ ((−a)ⁿ/n!) (d/dx)ⁿ f(x) baut f(x − a)", "Ort x", "Wert")
+    ax2.legend(fontsize=7.7, frameon=False, loc="upper left")
+    _titel(fig, f"Ableitung wird Verschiebung: e^(−iaP) f(x) = e^(−a d/dx) f(x) = f(x − a) für a = {de(a, 'g')}")
+    plt.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
 # ----- Schritt 7: die Leiter der Grade -----
 def _feld(ax, x, y, titel, zeilen, farbe, rand, breite=3.6, hoehe=1.05):
     ax.add_patch(FancyBboxPatch((x - breite / 2, y - hoehe / 2), breite, hoehe, boxstyle="round,pad=0.02,rounding_size=0.08",
@@ -589,4 +758,208 @@ def degree_figure():
         seite.set_visible(False)
     b.set_title("Die Leiter: Der Grad des Erzeugers entscheidet", fontsize=10.5, color=TINTE, loc="left")
     plt.tight_layout()
+    plt.show()
+
+
+# ----- Schritte 8 und 9: ODEs und PDEs -----
+def ode_figure(mu=0.25, klein_grad=20, gross_grad=150):
+    """Links: Phasenraum (θ, ω) des Pendels mit Vektorfeld (gedämpft, μ) und vier Bahnen (kleiner Winkel, großer
+    Winkel ungedämpft, gedämpfte Spirale in die Ruhelage, Überschlag). Rechts: Zeitverlauf θ(t) — kleiner Winkel
+    stimmt mit dem linearen Oszillator e^(tA) überein, bei großem Winkel läuft das echte Pendel deutlich langsamer."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(13, 4.6), width_ratios=[1.08, 1.0])
+
+    th_g, om_g = np.meshgrid(np.linspace(-3.6, 4.2, 22), np.linspace(-2.6, 2.8, 15))
+    u_v, v_v = om_g, -np.sin(th_g) - mu * om_g
+    norm = np.hypot(u_v, v_v) + 1e-9
+    a.quiver(th_g, om_g, u_v / norm, v_v / norm, color="#c2ccd8", angles="xy", scale_units="xy", scale=2.7, width=0.0036, headwidth=3.6, zorder=1)
+    a.axhline(0, color=LEER, linewidth=0.9, zorder=0), a.axvline(0, color=LEER, linewidth=0.9, zorder=0)
+
+    y_damp = diffeq.rk4(lambda y: diffeq.pendulum_rhs(y, mu=mu), (np.radians(gross_grad), 0.0), np.linspace(0, 22, 1600))
+    a.plot(y_damp[:, 0], y_damp[:, 1], color=ORANGE, linewidth=2.2, label=f"gedämpft (μ = {de(mu, 'g')}): Spirale zur Ruhe", zorder=5)
+    a.scatter([y_damp[0, 0]], [y_damp[0, 1]], color=ORANGE, s=46, zorder=6)
+    y_gross = diffeq.rk4(lambda y: diffeq.pendulum_rhs(y, mu=0.0), (np.radians(gross_grad), 0.0),
+                         np.linspace(0, diffeq.pendulum_period(gross_grad), 500))
+    a.plot(y_gross[:, 0], y_gross[:, 1], color=BLAU, linewidth=2.0, label=f"ungedämpft ({de(gross_grad, 'g')}°): verzerrte Schleife", zorder=4)
+    y_klein = diffeq.rk4(lambda y: diffeq.pendulum_rhs(y, mu=0.0), (np.radians(klein_grad), 0.0), np.linspace(0, 6.5, 250))
+    a.plot(y_klein[:, 0], y_klein[:, 1], color=GRUEN, linewidth=2.4, label=f"klein ({de(klein_grad, 'g')}°): Kreis wie e^(tA)", zorder=5)
+    y_over = diffeq.rk4(lambda y: diffeq.pendulum_rhs(y, mu=0.0), (-3.5, 2.06), np.linspace(0, 5.4, 300))
+    mask = (y_over[:, 0] >= -3.6) & (y_over[:, 0] <= 4.2)
+    a.plot(y_over[mask, 0], y_over[mask, 1], color=VIOLETT, linewidth=1.8, linestyle="--", label="Überschlag (hohes ω)", zorder=4)
+    a.scatter([0], [0], color=TINTE, s=54, zorder=7)
+    a.scatter([-np.pi, np.pi], [0, 0], facecolor="white", edgecolor=TINTE, s=56, linewidth=1.6, zorder=7)
+    a.text(np.pi, -0.34, "instabil (π, 0)", fontsize=8.0, color=GRAU, ha="center", va="top",
+           bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.80, "pad": 1.0})
+    a.set_xlim(-3.6, 4.2), a.set_ylim(-2.6, 2.8)
+    _achse(a, "Phasenraum (θ, ω): Das Vektorfeld gibt die Bahnen vor", "Winkel θ (Radiant)", "Winkelgeschwindigkeit ω = θ'")
+    a.legend(fontsize=7.6, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.92, loc="lower left")
+
+    ts = np.linspace(0, 14, 900)
+    yg = diffeq.rk4(lambda y: diffeq.pendulum_rhs(y, mu=0.0), (np.radians(gross_grad), 0.0), ts)
+    yg_lin = diffeq.pendulum_linear((np.radians(gross_grad), 0.0), ts, mu=0.0)
+    yk = diffeq.rk4(lambda y: diffeq.pendulum_rhs(y, mu=0.0), (np.radians(klein_grad), 0.0), ts)
+    yk_lin = diffeq.pendulum_linear((np.radians(klein_grad), 0.0), ts, mu=0.0)
+    yd = diffeq.rk4(lambda y: diffeq.pendulum_rhs(y, mu=mu), (np.radians(gross_grad), 0.0), ts)
+    b.plot(ts, np.degrees(yg_lin[:, 0]), color=GRAU, linewidth=1.4, linestyle="--", label=f"linear e^(tA) ({de(gross_grad, 'g')}°): T = 6,28 s")
+    b.plot(ts, np.degrees(yg[:, 0]), color=BLAU, linewidth=2.2,
+           label=f"echtes Pendel ({de(gross_grad, 'g')}°): T = {de(diffeq.pendulum_period(gross_grad), '.2f')} s")
+    b.plot(ts, np.degrees(yd[:, 0]), color=ORANGE, linewidth=2.0, label=f"gedämpft ({de(gross_grad, 'g')}°, μ = {de(mu, 'g')})")
+    b.plot(ts, np.degrees(yk[:, 0]), color=GRUEN, linewidth=2.0, label=f"klein ({de(klein_grad, 'g')}°): deckt sich mit e^(tA)")
+    b.plot(ts, np.degrees(yk_lin[:, 0]), color=TINTE, linewidth=1.0, linestyle=":")
+    b.axhline(0, color=LEER, linewidth=0.9, zorder=0)
+    b.set_xlim(0, 14), b.set_ylim(-175, 255)
+    _achse(b, "Zeitverlauf θ(t): Nur nahe der Ruhelage gilt e^(tA)", "Zeit t (s)", "Winkel θ (Grad)")
+    b.legend(fontsize=7.7, frameon=False, loc="upper right")
+    _titel(fig, "ODE am Pendel θ'' = −sin θ − μθ': Vektorfeld im Phasenraum (links) gegen lineare Näherung e^(tA) (rechts)")
+    plt.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+def galois_lie_figure(k=0.25):
+    """3 Panels: Links Galois (3 diskrete Nullstellen von x³ − 2, diskrete 120°-Sprünge in S₃). Mitte Lie 'vorher'
+    (gekoppelte ODE dy/dx = (x − ky)/(−kx − y): stetige Drehung SO(2) schiebt jede Spiral-Lösung auf eine andere).
+    Rechts Lie 'nachher' in Symmetriekoordinaten (φ, ln r): dieselbe Kurvenschar wird zu parallelen Geraden."""
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13, 4.4), width_ratios=[0.95, 1.05, 1.05])
+
+    rad, tc = 2 ** (1 / 3), np.linspace(0, 2 * np.pi, 200)
+    ax1.plot(rad * np.cos(tc), rad * np.sin(tc), color=HELL, linewidth=1.1, linestyle="--", zorder=1)
+    ax1.axhline(0, color=LEER, linewidth=0.9, zorder=0), ax1.axvline(0, color=LEER, linewidth=0.9, zorder=0)
+    winkel = [0.0, 2 * np.pi / 3, 4 * np.pi / 3]
+    pts = np.array([[rad * np.cos(w), rad * np.sin(w)] for w in winkel])
+    ax1.plot(np.append(pts[:, 0], pts[0, 0]), np.append(pts[:, 1], pts[0, 1]), color="#cfd8e3", linewidth=1.2, zorder=2)
+    for w0 in winkel:
+        arc = np.linspace(w0 + 0.18, w0 + 2 * np.pi / 3 - 0.18, 40)
+        ax1.plot(1.13 * rad * np.cos(arc), 1.13 * rad * np.sin(arc), color=BLAU, linewidth=2.0, zorder=4)
+        ax1.annotate("", (1.13 * rad * np.cos(arc[-1]), 1.13 * rad * np.sin(arc[-1])),
+                     (1.13 * rad * np.cos(arc[-4]), 1.13 * rad * np.sin(arc[-4])),
+                     arrowprops={"arrowstyle": "-|>", "color": BLAU, "linewidth": 2.0}, zorder=5)
+    for p, txt, (dx, dy) in zip(pts, ("α₁", "α₂", "α₃"), ((0.16, 0.16), (-0.06, 0.24), (-0.06, -0.26))):
+        ax1.scatter(p[0], p[1], color=TINTE, s=58, zorder=6)
+        ax1.text(p[0] + dx, p[1] + dy, txt, fontsize=9.2, fontweight="bold", color=TINTE, ha="center", va="center", zorder=7)
+    ax1.text(0.0, -1.66, "diskrete Sprünge (120°): S₃", color=BLAU, fontsize=8.4, fontweight="bold", ha="center", va="center")
+    ax1.set_xlim(-1.85, 1.85), ax1.set_ylim(-1.85, 1.75), ax1.set_aspect("equal")
+    _achse(ax1, "Galois: diskrete Punkte (x³ − 2 = 0)", "Re", "Im")
+
+    gx, gy = np.meshgrid(np.linspace(-1.75, 1.75, 13), np.linspace(-1.75, 1.75, 13))
+    u_v, v_v = -k * gx - gy, gx - k * gy
+    norm = np.hypot(u_v, v_v) + 1e-9
+    ax2.quiver(gx, gy, u_v / norm, v_v / norm, color="#c6d0dc", angles="xy", scale_units="xy", scale=4.2, width=0.004, headwidth=3.5, zorder=1)
+    ax2.axhline(0, color=LEER, linewidth=0.9, zorder=0), ax2.axvline(0, color=LEER, linewidth=0.9, zorder=0)
+    phi = np.linspace(0.0, 2.3 * np.pi, 220)
+    r0_werte = (1.55, 1.15, 0.85)
+    for r0, farbe in zip(r0_werte, (BLAU, ORANGE, GRUEN)):
+        r = r0 * np.exp(-k * phi)
+        ax2.plot(r * np.cos(phi), r * np.sin(phi), color=farbe, linewidth=2.2, zorder=4)
+    dphi = np.log(r0_werte[0] / r0_werte[1]) / k
+    phi_m = 2.0
+    r_m = r0_werte[0] * np.exp(-k * phi_m)
+    t_rot = np.linspace(phi_m, phi_m - dphi, 40)
+    ax2.plot(r_m * np.cos(t_rot), r_m * np.sin(t_rot), color=TINTE, linewidth=2.0, linestyle="--", zorder=6)
+    ax2.annotate("", (r_m * np.cos(t_rot[-1]), r_m * np.sin(t_rot[-1])),
+                 (r_m * np.cos(t_rot[-5]), r_m * np.sin(t_rot[-5])),
+                 arrowprops={"arrowstyle": "-|>", "color": TINTE, "linewidth": 2.0}, zorder=7)
+    ax2.scatter([r_m * np.cos(phi_m), r_m * np.cos(phi_m - dphi)], [r_m * np.sin(phi_m), r_m * np.sin(phi_m - dphi)],
+                color=[BLAU, ORANGE], s=48, zorder=8)
+    ax2.text(0.0, 1.48, "Drehung SO(2) schiebt Kurve auf Kurve", color=TINTE, fontsize=8.0, fontweight="bold",
+             ha="center", va="center", bbox={"facecolor": "white", "edgecolor": HELL, "alpha": 0.92, "pad": 2.0}, zorder=8)
+    ax2.set_xlim(-1.85, 1.85), ax2.set_ylim(-1.85, 1.85), ax2.set_aspect("equal")
+    _achse(ax2, "Lie (vorher): gekoppelte Kurven in (x, y)", "x", "y")
+
+    for r0, farbe in zip(r0_werte, (BLAU, ORANGE, GRUEN)):
+        c_val = np.log(r0)
+        vorz = f"+ {de(c_val, '.2f')}" if c_val >= 0 else f"− {de(-c_val, '.2f')}"
+        ax3.plot(phi, c_val - k * phi, color=farbe, linewidth=2.2, label=f"ln r = −{de(k, 'g')} φ {vorz}", zorder=4)
+    y_m = np.log(r_m)
+    ax3.annotate("", (phi_m - dphi, y_m), (phi_m, y_m),
+                 arrowprops={"arrowstyle": "-|>", "color": TINTE, "linewidth": 2.0, "linestyle": "--", "shrinkA": 0, "shrinkB": 0}, zorder=6)
+    ax3.scatter([phi_m, phi_m - dphi], [y_m, y_m], color=[BLAU, ORANGE], s=48, zorder=7)
+    ax3.text(4.6, 0.35, f"d(ln r)/dφ = −{de(k, 'g')}\n(φ fällt heraus →\nparallele Geraden!)", color=TINTE, fontsize=8.2,
+             fontweight="bold", ha="center", va="center",
+             bbox={"facecolor": "white", "edgecolor": GRUEN, "linewidth": 1.0, "alpha": 0.94, "pad": 3.0}, zorder=7)
+    ax3.set_xlim(-0.2, 7.3), ax3.set_ylim(-2.1, 0.85)
+    _achse(ax3, "Lie (nachher): Symmetriekoordinaten (φ, ln r)", "Symmetriewinkel φ (rad)", "ln r")
+    ax3.legend(fontsize=7.7, frameon=False, loc="lower left")
+    _titel(fig, "Lie-Theorie als Galois-Theorie für ODEs: Symmetrie tauscht Lösungen und begradigt gekoppelte Gleichungen")
+    plt.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+def noether_pendulum_figure():
+    """2 Panels direkt am ungedämpften Pendel: Links die Zeitverschiebungs-Symmetrie t ↦ t + a. Rechts die zugehörige
+    Noether-Erhaltungsgröße E(θ, ω) = ½ω² + (1 − cos θ) als Höhenlinien im Phasenraum (Ordnung 2 → 1D-Kurven)."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.3), width_ratios=[1.0, 1.12])
+
+    ts = np.linspace(0, 14, 900)
+    shift, t_per = 2.4, diffeq.pendulum_period(120)
+    t_grid = np.linspace(0, t_per, 600)
+    y_full = diffeq.rk4(lambda y: diffeq.pendulum_rhs(y, mu=0.0), (np.radians(120), 0.0), t_grid)
+    ax1.plot(ts, np.degrees(np.interp(ts % t_per, t_grid, y_full[:, 0])), color=BLAU, linewidth=2.4, label="Lösung θ(t)")
+    ax1.plot(ts, np.degrees(np.interp((ts - shift) % t_per, t_grid, y_full[:, 0])), color=ORANGE, linewidth=2.2,
+             label=f"verschoben θ(t − {de(shift, 'g')})")
+    ax1.plot(ts, np.degrees(np.interp((ts - 2 * shift) % t_per, t_grid, y_full[:, 0])), color=GRUEN, linewidth=1.8, linestyle="--",
+             label=f"verschoben θ(t − {de(2 * shift, 'g')})")
+    ax1.annotate("", (shift, 125), (0.0, 125), arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 2.0})
+    ax1.text(shift / 2, 133, "t ↦ t + a", color=ORANGE, fontsize=8.8, fontweight="bold", ha="center", va="bottom")
+    ax1.axhline(0, color=LEER, linewidth=0.9, zorder=0)
+    ax1.set_xlim(0, 14), ax1.set_ylim(-145, 175)
+    _achse(ax1, "Zeittranslations-Symmetrie am Pendel: t ↦ t + a", "Zeit t (s)", "Winkel θ (Grad)")
+    ax1.legend(fontsize=7.9, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.92, loc="lower right")
+
+    th, om = np.linspace(-3.6, 3.6, 220), np.linspace(-2.5, 2.5, 160)
+    th_g, om_g = np.meshgrid(th, om)
+    e_g = 0.5 * om_g ** 2 + (1.0 - np.cos(th_g))
+    blau_map = LinearSegmentedColormap.from_list("nur_blau", ["white", "#cfe2f7", BLAU])
+    ax2.contourf(th, om, np.minimum(e_g, 3.8), levels=np.linspace(0.0, 3.8, 16), cmap=blau_map, alpha=0.55)
+    cs = ax2.contour(th, om, e_g, levels=(0.2, 0.7, 1.5, 2.0, 2.7), colors=(GRUEN, BLAU, ORANGE, TINTE, VIOLETT),
+                     linewidths=(2.0, 2.2, 2.4, 1.8, 1.6), linestyles=("-", "-", "-", "--", "-"))
+    ax2.clabel(cs, fmt=lambda v: f"E = {de(v, '.1f')}", fontsize=7.8, inline=True)
+    ax2.scatter([0], [0], color=TINTE, s=46, zorder=6)
+    ax2.scatter([-np.pi, np.pi], [0, 0], facecolor="white", edgecolor=TINTE, s=50, linewidth=1.5, zorder=6)
+    ax2.text(0.0, -2.28, "E = ½ω² + (1 − cos θ) = const  ⇒  ω(θ) = ±√(2(E − 1 + cos θ))  (Ordnung 2 → 1D-Kurve!)",
+             fontsize=8.0, fontweight="bold", color=TINTE, ha="center", va="bottom",
+             bbox={"facecolor": "white", "edgecolor": HELL, "alpha": 0.92, "pad": 2.5})
+    ax2.set_xlim(-3.6, 3.6), ax2.set_ylim(-2.5, 2.5)
+    _achse(ax2, "Folge (Noether): Höhenlinien E(θ, ω) = const lösen die ODE", "Winkel θ (Radiant)", "Winkelgeschwindigkeit ω")
+    _titel(fig, "Dasselbe Prinzip am Pendel: Zeit-Symmetrie (links) liefert Erhaltungsgröße E und drückt die ODE auf 1D-Kurven (rechts)")
+    plt.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+def pde_figure(alpha=0.15, c=1.0):
+    """Links: Wärmeleitung ∂T/∂t = α ∂²T/∂x² glättet Spitzen sofort weg. Mitte: Im Fourier-Raum zerfällt jede Mode
+    unabhängig wie e^(−α k² t) — hohe Frequenzen k sterben quadratisch schneller. Rechts: Dieselbe Anfangskurve unter
+    Wellengleichung (spaltet sich in zwei halbhohe Wellen) gegen starren Transport (Shift)."""
+    xs, ks = diffeq.pde_grid(256)
+    u0 = diffeq.initial_profile(xs)
+    fig, (a, b, ax3) = plt.subplots(1, 3, figsize=(13, 4.5), width_ratios=[1.05, 1.0, 1.05])
+
+    a.plot(xs, u0, color=BLAU, linewidth=2.0, label="t = 0 (Start mit Rippe)")
+    for t_val, farbe, ls in ((0.03, ORANGE, "-"), (0.15, GRUEN, "-"), (0.50, TINTE, "--")):
+        a.plot(xs, diffeq.solve_heat(u0, ks, t_val, alpha), color=farbe, linewidth=2.0, linestyle=ls, label=f"t = {de(t_val, 'g')}")
+    a.set_xlim(-np.pi, np.pi), a.set_ylim(-0.08, 1.56)
+    _achse(a, f"Wärmeleitung ∂T/∂t = α ∂²T/∂x² (α = {de(alpha, 'g')})", "Ort x", "Temperatur T(t, x)")
+    a.legend(fontsize=7.9, frameon=False, loc="upper right")
+
+    k_pos = np.arange(0, 13)
+    hat0 = np.abs(np.fft.fft(u0))[:len(k_pos)] / len(xs)
+    w = 0.27
+    b.bar(k_pos - w, hat0, width=w, color=BLAU, label="t = 0")
+    b.bar(k_pos, hat0 * np.exp(-alpha * k_pos ** 2 * 0.05), width=w, color=ORANGE, label="t = 0,05")
+    b.bar(k_pos + w, hat0 * np.exp(-alpha * k_pos ** 2 * 0.20), width=w, color=GRUEN, label="t = 0,20")
+    b.annotate("k = 0 bleibt fest\n(Gesamtwärme)", (0.15, hat0[0] * 0.92), (2.8, hat0[0] * 0.90),
+               arrowprops={"arrowstyle": "-|>", "color": TINTE, "linewidth": 1.1}, fontsize=7.9, color=TINTE)
+    b.annotate("k = 8: × e^(−α·64·t)\nsofort geglättet", (8.0, hat0[8] * 1.1), (5.5, hat0[0] * 0.56),
+               arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 1.2}, fontsize=7.9, fontweight="bold", color=ORANGE)
+    b.set_xticks(k_pos[::2])
+    _achse(b, "Fourier-Raum: jede Mode zerfällt wie e^(−αk²t)", "Wellenzahl k", "Amplitude |T̂_k(t)|")
+    b.legend(fontsize=7.9, frameon=False, loc="upper right")
+
+    t_w = 1.15
+    ax3.plot(xs, u0, color=BLAU, linewidth=1.6, linestyle=":", label="t = 0 (Start)")
+    ax3.plot(xs, diffeq.solve_transport(u0, ks, t_w, c), color=ORANGE, linewidth=2.0, label=f"Transport (t = {de(t_w, 'g')}): starrer Shift")
+    ax3.plot(xs, diffeq.solve_wave(u0, ks, t_w, c), color=GRUEN, linewidth=2.2, label=f"Welle (t = {de(t_w, 'g')}): zwei halbe Pakete")
+    ax3.set_xlim(-np.pi, np.pi), ax3.set_ylim(-0.08, 1.56)
+    _achse(ax3, "Vergleich ohne Dämpfung: Transport vs. Welle", "Ort x", "Auslenkung u(t, x)")
+    ax3.legend(fontsize=7.8, frameon=False, loc="upper left")
+    _titel(fig, "Drei Grund-PDEs an derselben Startkurve: Diffusion glättet (∂²/∂x² → −k²), Transport schiebt, Welle teilt")
+    plt.tight_layout(rect=(0, 0, 1, 0.94))
     plt.show()
