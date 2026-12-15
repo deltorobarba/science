@@ -1,5 +1,5 @@
 """Notebook multilinear: Abbildungen (ein Produkt in fünf Algebren, Tensorprodukt und Rang,
-Tensoren im Quantencomputer und in der Bra-Ket-Notation, Vektor und Kovektor, Differential und Gradient,
+Tensoren im Quantencomputer und in der Bra-Ket-Notation, geteilte Indizes in der Ebene, Vektor und Kovektor, Differential und Gradient,
 Zerlegung nach Symmetrie, Linear-, Bilinear- und Multilinearformen, Pullback, Tensoralgebra mit ihren Quotienten, Form und Grad 2, Keilprodukt als
 Fläche, lineare Abbildungen, Differentialformen, geometrisches Produkt, Raumzeit).
 
@@ -11,7 +11,7 @@ import math
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
-from matplotlib.patches import Arc, FancyArrowPatch, FancyBboxPatch, Polygon
+from matplotlib.patches import Arc, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 import bilinear
@@ -255,6 +255,95 @@ def bra_ket_figure(psi, phi, m):
                 schrift=11, fuss=f"{n} × {s}")
     _titel(fig, "Bra-Ket-Notation: Ket und Bra sind Tensoren mit einem Index; das Skalarprodukt wird eine Zahl, das äußere und das Tensorprodukt wachsen")
     fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=2.0)
+    plt.show()
+
+
+# ----- Schritt 13 -----
+def _scheibe(ax, matrix, x0, fuss):
+    """Eine 2×2-Scheibe eines Tensors als Raster ab der Stelle x0, Zeilen x und Spalten y."""
+    for i in range(2):
+        for j in range(2):
+            wert = matrix[i, j]
+            ax.add_patch(Rectangle((x0 + j, 1 - i), 1, 1, facecolor=BLAU_HELL if wert else LEER, edgecolor="white", linewidth=1.5))
+            ax.text(x0 + j + 0.5, 1.5 - i, _zahl(wert), ha="center", va="center", fontsize=11, color=TINTE if wert else GRAU)
+        ax.text(x0 - 0.15, 1.5 - i, f"$x_{i + 1}$", ha="right", va="center", fontsize=10, color=TINTE)
+        ax.text(x0 + i + 0.5, 2.12, f"$y_{i + 1}$", ha="center", va="bottom", fontsize=10, color=TINTE)
+    ax.text(x0 + 1, -0.15, fuss, ha="center", va="top", fontsize=9, color=GRAU)
+
+
+def _orte(ax, orte, namen):
+    """Eingänge als Punkte in der Ebene; der letzte von drei Namen steht über dem Punkt."""
+    for k, ((x, y), name) in enumerate(zip(orte, namen)):
+        oben = k == 2
+        ax.plot(x, y, "o", color=TINTE, markersize=8, zorder=5)
+        ax.text(x, y + (0.07 if oben else -0.12), name, ha="center", va="bottom" if oben else "top", fontsize=12, fontstyle="italic", color=TINTE)
+
+
+def sharing_figure(draht, dreieck, winkel=8.0):
+    """Oben ein Index an zwei Orten (Draht) und an drei Orten (Dreieck), jeweils mit dem Diagonaltensor. Unten links der
+    Schatten des Dreiecks in einer Richtung mit den Schnitten, die die Punkte trennen; rechts die Schattenlänge für jede
+    Richtung, deren Mittel mal π/2 die Kosten gibt."""
+    draht, dreieck = np.asarray(draht, float), np.asarray(dreieck, float)
+    fig = plt.figure(figsize=(13.5, 7.0))
+    gs = fig.add_gridspec(2, 4, height_ratios=[1, 1.05], hspace=0.38, wspace=0.22, left=0.03, right=0.98, top=0.9, bottom=0.08)
+    ax = fig.add_subplot(gs[0, 0])
+    ax.plot(*draht.T, color=BLAU, linewidth=3)
+    _orte(ax, draht, "xy")
+    ax.text(*(draht.mean(axis=0) + (0, 0.07)), "$j$", ha="center", fontsize=12, color=BLAU_DUNKEL)
+    ax.text(0.5, 0.62, "$x_1y_1 + x_2y_2$", ha="center", fontsize=12, color=TINTE)
+    ax.text(0.5, -0.45, f"Kosten = Länge = {_zahl(tensors.half_perimeter(draht))}", ha="center", fontsize=10.5, color=GRUEN_DUNKEL, fontweight="bold")
+    ax.set_xlim(-0.3, 1.3), ax.set_ylim(-0.6, 1.05), ax.set_aspect("equal")
+    _leer(ax, "Draht: Index $j$ an zwei Orten")
+    ax = fig.add_subplot(gs[0, 1])
+    _scheibe(ax, tensors.diagonal(2), 0, "Einheitsmatrix: Rang 2 = 1 Bit")
+    ax.set_xlim(-1.3, 3.3), ax.set_ylim(-1.3, 2.7), ax.set_aspect("equal")
+    _leer(ax, "Tensor dazu: $\\delta_{ab}$, Form 2 × 2")
+    ax = fig.add_subplot(gs[0, 2])
+    ax.add_patch(Polygon(dreieck, facecolor=ORANGE_HELL, edgecolor=ORANGE, linewidth=2, linestyle="--"))
+    _orte(ax, dreieck, "xyw")
+    ax.text(*(dreieck.mean(axis=0) - (0, 0.05)), "$j$", ha="center", fontsize=12, color=ORANGE_DUNKEL)
+    ax.text(1.0, 0.6, "$x_1w_1y_1$\n$+\\,x_2w_2y_2$", ha="left", fontsize=11, color=TINTE)
+    ax.text(0.5, -0.45, f"Kosten = halber Umfang = {_zahl(tensors.half_perimeter(dreieck))}", ha="center", fontsize=10.5, color=GRUEN_DUNKEL, fontweight="bold")
+    ax.set_xlim(-0.3, 1.75), ax.set_ylim(-0.6, 1.05), ax.set_aspect("equal")
+    _leer(ax, "Dreieck: Index $j$ an drei Orten")
+    ax = fig.add_subplot(gs[0, 3])
+    ghz = tensors.diagonal(3)
+    _scheibe(ax, ghz[:, :, 0], 0, "Scheibe $w_1$"), _scheibe(ax, ghz[:, :, 1], 3, "Scheibe $w_2$")
+    raenge = sorted(set(tensors.cut_ranks(ghz).values()))
+    ax.text(2.5, -0.75, f"GHZ-Tensor: Rang {_zahl(raenge[0])} über jeden Schnitt" if len(raenge) == 1 else "", ha="center", va="top", fontsize=9, color=GRAU)
+    ax.set_xlim(-0.8, 5.3), ax.set_ylim(-1.3, 2.7), ax.set_aspect("equal")
+    _leer(ax, "Tensor dazu: $\\delta_{abc}$, Form 2 × 2 × 2")
+
+    ax = fig.add_subplot(gs[1, 0:2])
+    w = np.deg2rad(winkel)
+    g, quer = np.array([np.cos(w), np.sin(w)]), np.array([-np.sin(w), np.cos(w)])
+    ax.add_patch(Polygon(dreieck, facecolor=ORANGE_HELL, edgecolor=ORANGE, linewidth=1.5))
+    werte, fuss = dreieck @ g, -0.75 * quer
+    ax.plot(*zip(fuss + (werte.min() - 0.3) * g, fuss + (werte.max() + 0.4) * g), color=GRAU, linewidth=1)
+    for p, t, name in zip(dreieck, werte, "xyw"):
+        q = fuss + t * g
+        ax.plot(*zip(p, q), color=HELL, linewidth=1, linestyle=":")
+        ax.plot(*p, "o", color=TINTE, markersize=7), ax.plot(*q, "o", color=BLAU, markersize=6, zorder=4)
+        ax.text(*(q - 0.11 * quer), name, ha="center", va="center", fontsize=10, fontstyle="italic", color=TINTE)
+    ax.plot(*zip(fuss + werte.min() * g, fuss + werte.max() * g), color=BLAU, linewidth=4, solid_capstyle="butt", zorder=3)
+    for t in np.linspace(werte.min() + 0.08, werte.max() - 0.08, 5):           # Schnitte, die die Punkte trennen
+        q = fuss + t * g
+        ax.plot(*zip(q - 0.12 * quer, q + 1.7 * quer), color=GRUEN, linewidth=1, alpha=0.8)
+    ax.text(1.5, 0.95, "Jede grüne Linie ist ein Schnitt,\nder die Orte in zwei Gruppen\ntrennt. Der geteilte Index muss\nüber jeden Schnitt: Rang 2 = 1 Bit.\n\n"
+            "Kosten = trennende Schnitte,\ngemittelt über alle Richtungen\n= mittlere Schattenlänge · π/2", fontsize=9.5, color=TINTE, va="top")
+    ax.set_xlim(-0.5, 3.3), ax.set_ylim(-1.05, 1.15), ax.set_aspect("equal"), ax.set_anchor("W")
+    _leer(ax, f"Warum der halbe Umfang? Schatten des Dreiecks in der Richtung {_zahl(winkel)}°")
+
+    ax = fig.add_subplot(gs[1, 2:4])
+    grad = np.linspace(0, 180, 1441)
+    for orte, farbe, name in ((draht, BLAU, "Draht"), (dreieck, ORANGE, "Dreieck")):
+        laenge = tensors.shadow(orte, np.deg2rad(grad))
+        ax.plot(grad, laenge, color=farbe, linewidth=2.2, label=f"{name}: Mittel · π/2 = {de(tensors.index_cost(orte), '.3f')}")
+        ax.axhline(laenge[:-1].mean(), color=farbe, linewidth=1, linestyle="--")
+    ax.set_xlim(0, 180), ax.set_ylim(0, 1.3), ax.set_xticks(range(0, 181, 30))
+    ax.legend(frameon=False, fontsize=9.5, loc="upper center", ncol=2)
+    _achse(ax, "Schattenlänge je Richtung (gestrichelt: das Mittel)", "Richtung in Grad", "Schattenlänge")
+    _titel(fig, "Arithmetic Tensor Geometry: Ein Index an drei Orten kostet den halben Umfang, im Einheitsdreieck 1,5 statt 1")
     plt.show()
 
 
