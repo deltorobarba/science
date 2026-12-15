@@ -685,7 +685,7 @@ def maps_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 6 -----
+# ----- Schritt 5 -----
 def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0, 0.3))):
     """Links eine 1-Form: die Höhenlinien von f und derselbe Vektor w an zwei Punkten; df(w) ist die Ableitung von f
     in Richtung w und hängt vom Punkt ab. In der Mitte eine 2-Form: dx∧dy gibt die orientierte Fläche des
@@ -945,7 +945,7 @@ def multilinear_figure(alpha, u, v, raum, matrix):
     plt.show()
 
 
-# ----- Schritt 5 -----
+# ----- Schritt 6 -----
 def pullback_figure(a, v, alpha):
     """Links vor, rechts nach der Abbildung A: Der Vektor v geht nach vorn (Av), der Kovektor α zurück (Aᵀα); beide Pfeile
     kreuzen gleich viele Linien."""
