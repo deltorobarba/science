@@ -2,21 +2,27 @@
 
 Eine ODE y'(t) = f(y) bewegt einen Zustand in einem endlichdimensionalen Phasenraum entlang eines Vektorfelds; für
 lineare Gleichungen y' = Ay ist der Fluss direkt das Matrixexponential e^(tA) (Schritte 1 bis 3). Dieses Modul
-integriert das nichtlineare Pendel (ungedämpft und gedämpft) im Phasenraum (θ, ω) und vergleicht es mit dem
-linearen Oszillator nahe der Ruhelage. Eine PDE ∂u/∂t = L u bewegt stattdessen eine ganze Funktion u(t, x). Für die
-Wärmeleitung auf einem Stab [0, L] rechnet das Modul die Lösung zu einer Anfangskurve und zwei Randbedingungen
-(isolierte Enden, feste Enden) als Summe von Moden. Auf einem periodischen Gitter diagonalisiert die
-Fourier-Transformation den Laplace-Operator ∂²/∂x² → −k² und löst Transport, Wärmeleitung und Wellengleichung exakt
-im Vergleich. Schritte 12 und 13 des Notebooks. Keine Daten von außen.
+rechnet am nichtlinearen Pendel (ungedämpft und gedämpft) im Phasenraum (θ, ω): die Lösung zu einem Anfangswert, die
+Jacobi-Matrix und ihre Eigenwerte an den Ruhelagen, die Fläche einer Menge von Anfangswerten unter dem Fluss und drei
+Schrittverfahren (Euler, symplektischer Euler, RK4) mit ihrer Fehlerordnung. Dazu der Grenzzyklus des
+Van-der-Pol-Oszillators und zwei benachbarte Lösungen des Lorenz-Systems. Eine PDE ∂u/∂t = L u bewegt stattdessen
+eine ganze Funktion u(t, x). Für die Wärmeleitung auf einem Stab [0, L] rechnet das Modul die Lösung zu einer
+Anfangskurve und zwei Randbedingungen (isolierte Enden, feste Enden) als Summe von Moden. Auf einem periodischen
+Gitter diagonalisiert die Fourier-Transformation den Laplace-Operator ∂²/∂x² → −k² und löst Transport, Wärmeleitung
+und Wellengleichung exakt im Vergleich. Schritte 12 bis 14 des Notebooks. Keine Daten von außen.
 """
+import functools
+
 import numpy as np
 import pandas as pd
+from scipy.integrate import solve_ivp
 from scipy.linalg import expm
+from scipy.special import ellipk
 
 from brackets import de
 
 
-# ----- Schritt 12: ODEs am Pendel θ'' = −(g/L) sin θ − μ θ' -----
+# ----- Schritt 12: ODEs am Pendel θ'' = −(g/L) sin θ − μ θ' (Zustand, Linearisierung, Fluss, Numerik) -----
 def rk4(rhs, y0, ts):
     """Klassisches Runge-Kutta-Verfahren 4. Ordnung für y'(t) = rhs(y) auf dem Zeitgitter ts."""
     ys = np.empty((len(ts), len(y0)), dtype=float)
@@ -31,16 +37,16 @@ def rk4(rhs, y0, ts):
     return ys
 
 
+def reference(rhs, y0, ts):
+    """Vergleichslösung von y' = rhs(y) zu den Zeiten ts: Verfahren 8. Ordnung mit Fehlersteuerung (scipy, DOP853)."""
+    lsg = solve_ivp(lambda _, y: rhs(y), (ts[0], ts[-1]), np.asarray(y0, dtype=float), method="DOP853", t_eval=ts,
+                    rtol=1e-12, atol=1e-13)
+    return lsg.y.T
+
+
 def pendulum_rhs(y, mu=0.0, omega0_sq=1.0):
     """Zustandsvektor y = (θ, ω) mit θ' = ω, ω' = −(g/L) sin θ − μ ω."""
     return np.array([y[1], -omega0_sq * np.sin(y[0]) - mu * y[1]])
-
-
-def pendulum_linear(y0, ts, mu=0.0, omega0_sq=1.0):
-    """Exakte Lösung der linearisierten Gleichung (sin θ ≈ θ) über das Matrixexponential y(t) = e^(tA) y(0)."""
-    mat = np.array([[0.0, 1.0], [-omega0_sq, -mu]])
-    y0 = np.asarray(y0, dtype=float)
-    return np.array([expm(t * mat) @ y0 for t in ts])
 
 
 def pendulum_period(theta0_grad, n_steps=2000):
@@ -53,33 +59,270 @@ def pendulum_period(theta0_grad, n_steps=2000):
     return 4.0 * float(t_viertel)
 
 
+def pendulum_exact_period(theta0_grad):
+    """Schwingungsdauer des ungedämpften Pendels (g/L = 1) als vollständiges elliptisches Integral 4·K(sin(θ₀/2))."""
+    return 4.0 * float(ellipk(np.sin(np.radians(theta0_grad) / 2.0) ** 2))
+
+
 def pendulum_energy(ys):
     """Mechanische Energie E = ω²/2 + (1 − cos θ) des ungedämpften Pendels (g/L = 1)."""
     return 0.5 * ys[:, 1] ** 2 + (1.0 - np.cos(ys[:, 0]))
 
 
-def ode_facts(mu=0.25, klein_grad=20, gross_grad=150):
-    """Vergleicht das nichtlineare Pendel mit dem linearen Oszillator e^(tA) bei kleinem und großem Winkel sowie mit
-    Dämpfung μ."""
-    ts = np.linspace(0.0, 14.0, 1401)
+def pendulum_orbit(y0, t_end, mu=0.0, n=4000):
+    """Lösung zum Anfangswert y0 = (θ, ω) bis t_end mit n RK4-Schritten: Zeiten und Zustände."""
+    ts = np.linspace(0.0, t_end, n + 1)
+    return ts, rk4(lambda y: pendulum_rhs(y, mu=mu), y0, ts)
+
+
+def pendulum_states(theta0_grad, anteil=0.37):
+    """Vier Zustände einer ungedämpften Schwingung mit Anfangswert (θ₀, 0), θ₀ unter 180°: 1 der Anfangswert, 2 der
+    erste Durchgang durch anteil·θ₀, 3 und 4 eine halbe Periode nach 1 und 2. Gibt die Periode, die vier Zeiten, die
+    vier Zustände und die Lösung über zwei Perioden zurück."""
+    periode = pendulum_period(theta0_grad)
+    ts, ys = pendulum_orbit((np.radians(theta0_grad), 0.0), 2.0 * periode)
+    t_zwei = ts[np.argmax(ys[:, 0] < anteil * np.radians(theta0_grad))]
+    zeiten = np.array([0.0, t_zwei, 0.5 * periode, t_zwei + 0.5 * periode])
+    zustaende = np.array([ys[int(np.argmin(np.abs(ts - t)))] for t in zeiten]) + 0.0
+    return periode, zeiten, zustaende, ts, ys
+
+
+def state_text(theta0_grad=150):
+    """Anfangswert, Periode und Energie der ungedämpften Lösung und die vier Zustände, die das Bild markiert."""
+    periode, zeiten, zustaende, _, ys = pendulum_states(theta0_grad)
+    energie = pendulum_energy(ys)
+    liste = "; ".join(f"{k}: ({de(np.degrees(th), '.0f')}°, {de(round(om, 2) + 0.0, '.2f')}) bei t = {de(t, '.2f')} s"
+                      for k, (t, (th, om)) in enumerate(zip(zeiten, zustaende), start=1))
+    return (f"Anfangswert (θ, ω) = ({de(theta0_grad, 'g')}°, 0), ohne Dämpfung: Periode {de(periode, '.3f')} s. "
+            f"Energie E = ω²/2 + 1 − cos θ = {de(energie[0], '.3f')} (Separatrix bei E = 2), über zwei Perioden erhalten "
+            f"bis auf {de(np.abs(energie - energie[0]).max(), '.1e')}.\n"
+            f"Zustände (θ, ω) im Bild: {liste}.")
+
+
+def pendulum_jacobian(theta, mu=0.0):
+    """Jacobi-Matrix des Vektorfelds f(θ, ω) = (ω, −sin θ − μω) an der Stelle (θ, 0): J = [[0, 1], [−cos θ, −μ]]."""
+    return np.array([[0.0, 1.0], [-np.cos(theta), -mu]])
+
+
+def fixed_point_type(mat):
+    """Typ einer Ruhelage aus Spur und Determinante der Jacobi-Matrix (2 × 2)."""
+    spur, det = np.trace(mat), np.linalg.det(mat)
+    if det < 0:
+        return "Sattel"
+    if spur ** 2 < 4.0 * det:
+        return "Zentrum" if abs(spur) < 1e-12 else "Spirale nach innen" if spur < 0 else "Spirale nach außen"
+    return "Knoten, stabil" if spur < 0 else "Knoten, instabil"
+
+
+def eigen_text(mat):
+    """Die beiden Eigenwerte einer 2 × 2-Matrix als Text: komplexes Paar oder zwei reelle Zahlen."""
+    lam = np.linalg.eigvals(mat)
+    if abs(lam[0].imag) > 1e-12:
+        re, im = lam[0].real, abs(lam[0].imag)
+        return f"λ = ± {de(im, '.3f')} i" if abs(re) < 1e-12 else f"λ = {de(re, '.3f')} ± {de(im, '.3f')} i"
+    lam = sorted(lam.real, reverse=True)
+    return f"λ = {de(lam[0], '.3f')} und {de(lam[1], '.3f')}"
+
+
+def linear_text(mu=0.25, klein_grad=20, gross_grad=150):
+    """Jacobi-Matrix, Eigenwerte und Typ beider Ruhelagen; Periode des Pendels gegen die lineare Näherung."""
+    zeilen = []
+    for name, theta in (("unten (0, 0)", 0.0), ("oben (π, 0)", np.pi)):
+        mat = pendulum_jacobian(theta, mu)
+        zeilen.append(f"Ruhelage {name}: J = [[0, 1], [{de(mat[1, 0], 'g')}, {de(mat[1, 1] + 0.0, 'g')}]], Spur {de(np.trace(mat), 'g')}, "
+                      f"det {de(np.linalg.det(mat), '.3g')}, {eigen_text(mat)}: {fixed_point_type(mat)}.")
     t_lin = 2.0 * np.pi
-    t_klein, t_gross = pendulum_period(klein_grad), pendulum_period(gross_grad)
-    y_klein = rk4(lambda y: pendulum_rhs(y, mu=0.0), (np.radians(klein_grad), 0.0), ts)
-    y_klein_lin = pendulum_linear((np.radians(klein_grad), 0.0), ts, mu=0.0)
-    y_gross = rk4(lambda y: pendulum_rhs(y, mu=0.0), (np.radians(gross_grad), 0.0), ts)
-    e_gross = pendulum_energy(y_gross)
-    y_damp = rk4(lambda y: pendulum_rhs(y, mu=mu), (np.radians(gross_grad), 0.0), ts)
-    return pd.Series({
-        "Linearer Oszillator e^(tA), Periode": de(t_lin, ".3f") + " s (unabhängig vom Winkel)",
-        f"Pendel bei {de(klein_grad, 'g')}°, Periode": f"{de(t_klein, '.3f')} s (+{de(100 * (t_klein / t_lin - 1), '.2f')} %)",
-        f"Pendel bei {de(gross_grad, 'g')}°, Periode": f"{de(t_gross, '.3f')} s (+{de(100 * (t_gross / t_lin - 1), '.1f')} %)",
-        f"Abweichung zu e^(tA) bei {de(klein_grad, 'g')}° (bis 14 s)": de(np.degrees(np.abs(y_klein[:, 0] - y_klein_lin[:, 0]).max()), ".2f") + "°",
-        f"Energie-Drift RK4 (ungedämpft, {de(gross_grad, 'g')}°)": de(np.abs(e_gross - e_gross[0]).max(), ".1e"),
-        f"Restamplitude nach 14 s mit μ = {de(mu, 'g')}": de(np.degrees(np.abs(y_damp[-200:, 0]).max()), ".1f") + "°",
-    }, name="Pendel (g/L = 1)")
+    teile, abweichung = [], 0.0
+    for grad in (klein_grad, gross_grad):
+        t_num = pendulum_period(grad)
+        abweichung = max(abweichung, abs(t_num - pendulum_exact_period(grad)))
+        mehr = 100.0 * (t_num / t_lin - 1.0)
+        teile.append(f"bei {de(grad, 'g')}° {de(t_num, '.3f')} s (+{de(mehr, '.2f' if mehr < 10 else '.1f')} %)")
+    zeilen.append(f"Periode ohne Dämpfung: linear 2π = {de(t_lin, '.3f')} s für jeden Winkel; Pendel {', '.join(teile)}. "
+                  f"RK4 und 4·K(sin(θ₀/2)) unterscheiden sich um höchstens {de(abweichung, '.0e')} s.")
+    return "\n".join(zeilen)
 
 
-# ----- Schritt 13: Wärmeleitung auf dem Stab [0, L] (PDE, Randbedingung, Anfangsbedingung, Moden) -----
+@functools.lru_cache(maxsize=None)
+def _flow_set(mu, zeiten, menge, n, h):
+    w = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
+    y = np.concatenate([menge[0] + menge[2] * np.cos(w), menge[1] + menge[2] * np.sin(w)])
+    raender, t_alt = [(y[:n].copy(), y[n:].copy())], zeiten[0]
+    for t in zeiten[1:]:
+        ts = np.linspace(t_alt, t, int(round((t - t_alt) / h)) + 1)
+        y = rk4(lambda z: np.concatenate([z[n:], -np.sin(z[:n]) - mu * z[n:]]), y, ts)[-1]
+        raender.append((y[:n].copy(), y[n:].copy()))
+        t_alt = t
+    return raender
+
+
+def flow_set(mu, zeiten=(0.0, 2.0, 4.0, 6.0), menge=(1.6, 0.0, 0.55), n=6000, h=0.005):
+    """Eine Scheibe von Anfangswerten unter dem Fluss des Pendels: menge = (θ, ω, Radius). Gibt je Zeit den Rand als
+    (θ, ω) zurück; die n Randpunkte laufen gemeinsam durch RK4 mit der Schrittweite h."""
+    return _flow_set(float(mu), tuple(float(t) for t in zeiten), tuple(float(m) for m in menge), n, h)
+
+
+def polygon_area(xs, ys):
+    """Fläche eines geschlossenen Polygons (Gaußsche Trapezformel)."""
+    return 0.5 * abs(np.dot(xs, np.roll(ys, -1)) - np.dot(ys, np.roll(xs, -1)))
+
+
+def area_ratios(mu, zeiten=(0.0, 2.0, 4.0, 6.0), menge=(1.6, 0.0, 0.55)):
+    """Fläche des Bilds der Scheibe zu jeder Zeit, geteilt durch die Fläche am Anfang."""
+    raender = flow_set(mu, zeiten, menge)
+    anfang = polygon_area(*raender[0])
+    return np.array([polygon_area(*rand) / anfang for rand in raender])
+
+
+def area_text(mu=0.25, menge=(1.6, 0.0, 0.55), zeiten=(0.0, 2.0, 4.0, 6.0)):
+    """Flächen einer Scheibe von Anfangswerten unter dem Fluss, ohne und mit Dämpfung, gegen e^(t · Spur J)."""
+    ohne, mit = area_ratios(0.0, zeiten, menge), area_ratios(mu, zeiten, menge)
+    soll = np.exp(-mu * np.asarray(zeiten, dtype=float))
+    reihe = lambda werte: "; ".join(de(v, ".3f") for v in werte[1:])
+    return (f"Scheibe von Anfangswerten um ({de(menge[0], 'g')}; {de(menge[1], 'g')}) mit Radius {de(menge[2], 'g')}: Fläche bei "
+            f"t = {', '.join(de(t, 'g') for t in zeiten[1:])} s, geteilt durch die Fläche bei t = 0.\n"
+            f"Ohne Dämpfung (Spur J = 0): {reihe(ohne)}.\n"
+            f"Mit μ = {de(mu, 'g')} (Spur J = −{de(mu, 'g')}): {reihe(mit)}; e^(−μt) = {reihe(soll)}, größte Abweichung "
+            f"{de(max(np.abs(mit - soll).max(), np.abs(ohne - 1.0).max()), '.0e')}.")
+
+
+def _schritt_euler(y, h):
+    return y + h * pendulum_rhs(y)
+
+
+def _schritt_symplektisch(y, h):
+    omega = y[1] - h * np.sin(y[0])                  # erst die Geschwindigkeit, dann der Winkel mit der neuen Geschwindigkeit
+    return np.array([y[0] + h * omega, omega])
+
+
+def _schritt_rk4(y, h):
+    k1 = pendulum_rhs(y)
+    k2 = pendulum_rhs(y + 0.5 * h * k1)
+    k3 = pendulum_rhs(y + 0.5 * h * k2)
+    k4 = pendulum_rhs(y + h * k3)
+    return y + (h / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+
+
+VERFAHREN = {"Euler": _schritt_euler, "symplektischer Euler": _schritt_symplektisch, "RK4": _schritt_rk4}
+
+
+def steps(name, y0, h, n):
+    """n Schritte der Weite h eines Verfahrens aus VERFAHREN am ungedämpften Pendel: Zustände (n + 1, 2)."""
+    ys = np.empty((n + 1, 2))
+    ys[0] = y0
+    for k in range(n):
+        ys[k + 1] = VERFAHREN[name](ys[k], h)
+    return ys
+
+
+def one_step(y0=(np.radians(60.0), -0.55), h=0.6):
+    """Ein Schritt der Weite h vom Zustand y0: Lösung der ODE als Kurve, Endpunkt nach Euler und nach RK4 und die vier
+    Stellen, an denen RK4 die Steigung auswertet (mit den Steigungen)."""
+    y0 = np.asarray(y0, dtype=float)
+    kurve = reference(pendulum_rhs, y0, np.linspace(0.0, h, 81))
+    k1 = pendulum_rhs(y0)
+    k2 = pendulum_rhs(y0 + 0.5 * h * k1)
+    k3 = pendulum_rhs(y0 + 0.5 * h * k2)
+    k4 = pendulum_rhs(y0 + h * k3)
+    stellen = [y0, y0 + 0.5 * h * k1, y0 + 0.5 * h * k2, y0 + h * k3]
+    return {"kurve": kurve, "euler": y0 + h * k1, "rk4": y0 + (h / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4),
+            "stellen": stellen, "steigungen": [k1, k2, k3, k4]}
+
+
+@functools.lru_cache(maxsize=None)
+def convergence(start_grad=60.0, t_end=10.0, stufen=9):
+    """Abstand zur Vergleichslösung bei t_end für die Schrittweiten t_end/25, t_end/50, …: Schrittweiten, Fehler je
+    Verfahren und die Steigung von log(Fehler) gegen log(h) aus den fünf kleinsten Schrittweiten über dem
+    Rundungsboden."""
+    y0 = np.array([np.radians(start_grad), 0.0])
+    ziel = reference(pendulum_rhs, y0, np.array([0.0, t_end]))[-1]
+    hs = t_end / (25 * 2 ** np.arange(stufen))
+    fehler, steigung = {}, {}
+    for name in VERFAHREN:
+        fehler[name] = np.array([np.linalg.norm(steps(name, y0, h, int(round(t_end / h)))[-1] - ziel) for h in hs])
+        gut = fehler[name] > 5e-12
+        steigung[name] = float(np.polyfit(np.log(hs[gut][-5:]), np.log(fehler[name][gut][-5:]), 1)[0])
+    return hs, fehler, steigung
+
+
+def long_run(h=0.05, start_grad=60.0, t_end=20.0):
+    """Lauf der drei Verfahren mit fester Schrittweite h bis t_end: Zustände und Energien je Verfahren."""
+    y0 = np.array([np.radians(start_grad), 0.0])
+    n = int(round(t_end / h))
+    bahnen = {name: steps(name, y0, h, n) for name in VERFAHREN}
+    return n, bahnen, {name: pendulum_energy(ys) for name, ys in bahnen.items()}
+
+
+def numerics_text(h=0.05, start_grad=60.0, h_bild=0.6, t_lauf=20.0, t_fehler=10.0):
+    """Ein Schritt, ein langer Lauf und die Fehlerordnung der drei Verfahren am ungedämpften Pendel."""
+    schritt = one_step(h=h_bild)
+    ziel = schritt["kurve"][-1]
+    n, _, energien = long_run(h, start_grad, t_lauf)
+    e0 = energien["Euler"][0]
+    _, _, steigung = convergence(float(start_grad), float(t_fehler))
+    return (f"Ein Schritt der Weite h = {de(h_bild, 'g')}: Euler verfehlt die Lösung um {de(np.linalg.norm(schritt['euler'] - ziel), '.3f')}, "
+            f"RK4 um {de(np.linalg.norm(schritt['rk4'] - ziel), '.1e')}.\n"
+            f"{n} Schritte der Weite h = {de(h, 'g')} ab {de(start_grad, 'g')}° (E = {de(e0, '.3f')}): Euler endet bei "
+            f"E = {de(energien['Euler'][-1], '.3f')}; symplektischer Euler bleibt zwischen {de(energien['symplektischer Euler'].min(), '.3f')} "
+            f"und {de(energien['symplektischer Euler'].max(), '.3f')}; RK4 weicht höchstens um {de(np.abs(energien['RK4'] - e0).max(), '.1e')} ab.\n"
+            f"Fehler bei t = {de(t_fehler, 'g')} s gegen h, Steigung im doppelt logarithmischen Bild: "
+            + ", ".join(f"{name} {de(steigung[name], '.2f')}" for name in VERFAHREN) + ".")
+
+
+# ----- Schritt 13: Grenzzyklus (Van der Pol) und seltsamer Attraktor (Lorenz) -----
+def van_der_pol_rhs(y, mu=1.0):
+    """Van-der-Pol-Oszillator x'' − μ(1 − x²)x' + x = 0 als System für y = (x, x')."""
+    return np.array([y[1], mu * (1.0 - y[0] ** 2) * y[1] - y[0]])
+
+
+def lorenz_rhs(y, sigma=10.0, rho=28.0, beta=8.0 / 3.0):
+    """Lorenz-System x' = σ(y − x), y' = x(ρ − z) − y, z' = xy − βz; die Spur der Jacobi-Matrix ist −(σ + 1 + β)."""
+    return np.array([sigma * (y[1] - y[0]), y[0] * (rho - y[2]) - y[1], y[0] * y[1] - beta * y[2]])
+
+
+@functools.lru_cache(maxsize=None)
+def limit_cycle(mu=1.0, t_end=80.0, n=16000):
+    """Grenzzyklus des Van-der-Pol-Oszillators: Amplitude, Periode und die Punkte eines Umlaufs. Die Lösung läuft erst
+    bis t_end ein; die Periode ist der Abstand der beiden letzten Nulldurchgänge von x nach oben."""
+    ts = np.linspace(0.0, t_end, n + 1)
+    ys = reference(lambda y: van_der_pol_rhs(y, mu), (2.0, 0.0), ts)
+    auf = np.where((ys[:-1, 0] < 0) & (ys[1:, 0] >= 0))[0]
+    kreuz = ts[auf] - ys[auf, 0] * (ts[auf + 1] - ts[auf]) / (ys[auf + 1, 0] - ys[auf, 0])
+    umlauf = ys[auf[-2]:auf[-1] + 2]
+    return float(np.abs(umlauf[:, 0]).max()), float(kreuz[-1] - kreuz[-2]), umlauf
+
+
+@functools.lru_cache(maxsize=None)
+def lorenz_pair(abstand=1e-8, t_end=40.0, n=16000):
+    """Zwei Lösungen des Lorenz-Systems, deren Anfangswerte sich um abstand in x unterscheiden (Start auf dem Attraktor
+    nach einem Vorlauf). Gibt Zeiten, beide Lösungen, ihren Abstand und die Anpassung ln(Abstand) = a + λt zurück;
+    angepasst wird von t = 1 bis zu der Zeit, zu der der Abstand 0,05 erreicht."""
+    vorlauf = reference(lorenz_rhs, (1.0, 1.0, 1.0), np.array([0.0, 20.0]))[-1]
+    ts = np.linspace(0.0, t_end, n + 1)
+    eins = reference(lorenz_rhs, vorlauf, ts)
+    zwei = reference(lorenz_rhs, vorlauf + np.array([abstand, 0.0, 0.0]), ts)
+    dist = np.linalg.norm(eins - zwei, axis=1)
+    t_grenze = float(ts[np.argmax(dist > 0.05)])
+    fenster = (ts > 1.0) & (ts < t_grenze)
+    rate, achse = np.polyfit(ts[fenster], np.log(dist[fenster]), 1)
+    return ts, eins, zwei, dist, float(rate), float(achse), t_grenze
+
+
+def attractor_text(abstand=1e-8, mu_vdp=1.0):
+    """Amplitude und Periode des Grenzzyklus; Wachstumsrate des Abstands zweier Lorenz-Lösungen und Spur der
+    Jacobi-Matrix (Änderungsrate des Volumens)."""
+    amplitude, periode, _ = limit_cycle(float(mu_vdp))
+    ts, _, _, dist, rate, _, t_grenze = lorenz_pair(float(abstand))
+    t_gross = float(ts[np.argmax(dist > 10.0)])
+    spur = -(10.0 + 1.0 + 8.0 / 3.0)
+    return (f"Van der Pol (μ = {de(mu_vdp, 'g')}): Grenzzyklus mit Amplitude {de(amplitude, '.3f')} und Periode {de(periode, '.3f')}.\n"
+            f"Lorenz (σ = 10, ρ = 28, β = 8/3): Der Abstand zweier Lösungen wächst von {de(abstand, '.0e')} wie e^(λt) mit "
+            f"λ = {de(rate, '.2f')} (angepasst von t = 1 bis {de(t_grenze, '.1f')}) und übersteigt 10 bei t = {de(t_gross, '.1f')}. "
+            f"Eine Dezimalstelle mehr im Anfangswert verlängert die Vorhersage um ln 10/λ = {de(np.log(10.0) / rate, '.1f')} Zeiteinheiten.\n"
+            f"Spur J = −(σ + 1 + β) = {de(spur, '.2f')}: Jedes Volumen im Zustandsraum schrumpft wie e^({de(spur, '.2f')}·t).")
+
+
+# ----- Schritt 14: Wärmeleitung auf dem Stab [0, L] (PDE, Randbedingung, Anfangsbedingung, Moden) -----
 ROD_L = np.pi                                        # Länge L des Stabs; mit L = π ist die Wellenzahl nπ/L = n
 ROD_MODES = {0: 0.50, 1: 0.30, 3: 0.22, 8: 0.10}     # Anfangskurve T(x, 0) = Σ aₙ cos(nπx/L), n ganzzahlig
 
@@ -186,7 +429,7 @@ def rod_text(alpha=0.15, modes=None):
     ])
 
 
-# ----- Schritt 13: PDEs auf [-π, π] periodisch (Transport, Wärmeleitung, Welle) -----
+# ----- Schritt 14: PDEs auf [-π, π] periodisch (Transport, Wärmeleitung, Welle) -----
 def initial_profile(x):
     """Anfangsprofil mit glattem Berg und feiner hochfrequenter Rippe (zeigt Glättung gegen starre Bewegung)."""
     return np.exp(-3.5 * x * x) + 0.25 * np.cos(8.0 * x) * np.exp(-2.0 * x * x)
