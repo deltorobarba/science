@@ -13,7 +13,8 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 **Maths & Science**
 * [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Tensor algebra, geometric algebra, differential forms
 * [Abstract Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, molecular symmetry, finite fields, Galois
-* [Lie Algebra](https://github.com/deltorobarba/science/blob/main/code/lie.ipynb): Exponential map, rotations, BCH, SU(2), clock and shift, ODE, PDE
+* [Lie Algebra](https://github.com/deltorobarba/science/blob/main/code/lie.ipynb): Exponential map, rotations, BCH, SU(2), clock and shift
+* [Analysis](https://github.com/deltorobarba/science/blob/main/code/analysis.ipynb): ODE, vector calculus, PDE, functional analysis
 * [Galaxies & Nebulae](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51, M16, Hubble mosaic, spiral arms, warp, rotation curves
 
 **Quantum Computing**

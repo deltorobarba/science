@@ -1,28 +1,32 @@
-"""Notebook lie: Gewöhnliche (ODE) und partielle (PDE) Differentialgleichungen als Flüsse.
+"""Notebook analysis: Gewöhnliche (ODE) und partielle (PDE) Differentialgleichungen als Flüsse.
 
 Eine ODE y'(t) = f(y) bewegt einen Zustand in einem endlichdimensionalen Phasenraum entlang eines Vektorfelds; für
-lineare Gleichungen y' = Ay ist der Fluss direkt das Matrixexponential e^(tA) (Schritte 1 bis 3). Dieses Modul
+lineare Gleichungen y' = Ay ist der Fluss direkt das Matrixexponential e^(tA) (Notebook lie). Dieses Modul
 rechnet am nichtlinearen Pendel (ungedämpft und gedämpft) im Phasenraum (θ, ω): die Lösung zu einem Anfangswert, die
 Jacobi-Matrix und ihre Eigenwerte an den Ruhelagen, die Fläche einer Menge von Anfangswerten unter dem Fluss und drei
 Schrittverfahren (Euler, symplektischer Euler, RK4) mit ihrer Fehlerordnung. Dazu der Grenzzyklus des
-Van-der-Pol-Oszillators und zwei benachbarte Lösungen des Lorenz-Systems. Eine PDE ∂u/∂t = L u bewegt stattdessen
-eine ganze Funktion u(t, x). Für die Wärmeleitung auf einem Stab [0, L] rechnet das Modul die Lösung zu einer
-Anfangskurve und zwei Randbedingungen (isolierte Enden, feste Enden) als Summe von Moden. Auf einem periodischen
-Gitter diagonalisiert die Fourier-Transformation den Laplace-Operator ∂²/∂x² → −k² und löst Transport, Wärmeleitung
-und Wellengleichung exakt im Vergleich. Schritte 12 bis 14 des Notebooks. Keine Daten von außen.
+Van-der-Pol-Oszillators und zwei benachbarte Lösungen des Lorenz-Systems. Die Vektoranalysis kommt mit den drei
+Differentialoperatoren Gradient, Divergenz und Rotation dazu: an einem Skalarfeld, an Quelle und Wirbel und am
+Pendelfeld (gedrehter Gradient minus Reibung, Zerlegung der Jacobi-Matrix, das Feld als Operator auf der Energie),
+dann die Bilanz aus Strom und Kontinuitätsgleichung, aus der die Wärmeleitungsgleichung folgt, und eine Wolke von
+Anfangswerten mit und ohne Rauschen. Eine PDE ∂u/∂t = L u bewegt stattdessen eine ganze Funktion u(t, x). Für die
+Wärmeleitung auf einem Stab [0, L] rechnet das Modul die Lösung zu einer Anfangskurve und zwei Randbedingungen
+(isolierte Enden, feste Enden) als Summe von Moden. Auf einem periodischen Gitter diagonalisiert die
+Fourier-Transformation den Laplace-Operator ∂²/∂x² → −k² und löst Transport, Wärmeleitung und Wellengleichung exakt
+im Vergleich. Schritte 1 bis 6 des Notebooks. Keine Daten von außen.
 """
 import functools
 
 import numpy as np
 import pandas as pd
-from scipy.integrate import solve_ivp
+from scipy.integrate import cumulative_trapezoid, solve_ivp, trapezoid
 from scipy.linalg import expm
 from scipy.special import ellipk
 
-from brackets import de
+from brackets import de                              # aus dem Ordner des Notebooks lie
 
 
-# ----- Schritt 12: ODEs am Pendel θ'' = −(g/L) sin θ − μ θ' (Zustand, Linearisierung, Fluss, Numerik) -----
+# ----- Schritt 1: ODEs am Pendel θ'' = −(g/L) sin θ − μ θ' (Zustand, Linearisierung, Fluss, Numerik) -----
 def rk4(rhs, y0, ts):
     """Klassisches Runge-Kutta-Verfahren 4. Ordnung für y'(t) = rhs(y) auf dem Zeitgitter ts."""
     ys = np.empty((len(ts), len(y0)), dtype=float)
@@ -269,7 +273,7 @@ def numerics_text(h=0.05, start_grad=60.0, h_bild=0.6, t_lauf=20.0, t_fehler=10.
             + ", ".join(f"{name} {de(steigung[name], '.2f')}" for name in VERFAHREN) + ".")
 
 
-# ----- Schritt 13: Grenzzyklus (Van der Pol) und seltsamer Attraktor (Lorenz) -----
+# ----- Schritt 2: Grenzzyklus (Van der Pol) und seltsamer Attraktor (Lorenz) -----
 def van_der_pol_rhs(y, mu=1.0):
     """Van-der-Pol-Oszillator x'' − μ(1 − x²)x' + x = 0 als System für y = (x, x')."""
     return np.array([y[1], mu * (1.0 - y[0] ** 2) * y[1] - y[0]])
@@ -322,7 +326,281 @@ def attractor_text(abstand=1e-8, mu_vdp=1.0):
             f"Spur J = −(σ + 1 + β) = {de(spur, '.2f')}: Jedes Volumen im Zustandsraum schrumpft wie e^({de(spur, '.2f')}·t).")
 
 
-# ----- Schritt 14: Wärmeleitung auf dem Stab [0, L] (PDE, Randbedingung, Anfangsbedingung, Moden) -----
+# ----- Schritt 3: Vektoranalysis (Gradient, Divergenz und Rotation an einfachen Feldern der Ebene) -----
+SOURCE = np.array([[1.0, 0.0], [0.0, 1.0]])          # Quelle v = (x, y) als Matrix A des linearen Felds v = A·x
+VORTEX = np.array([[0.0, -1.0], [1.0, 0.0]])         # Wirbel v = (−y, x)
+
+
+def landscape(x, y):
+    """Skalarfeld φ(x, y) mit einem Berg bei (−1, 0) und einer Senke bei (1, 0)."""
+    return np.exp(-((x + 1.0) ** 2 + y ** 2)) - np.exp(-((x - 1.0) ** 2 + y ** 2))
+
+
+def landscape_gradient(x, y):
+    """grad φ = (∂φ/∂x, ∂φ/∂y) des Skalarfelds landscape in geschlossener Form."""
+    berg, senke = np.exp(-((x + 1.0) ** 2 + y ** 2)), np.exp(-((x - 1.0) ** 2 + y ** 2))
+    return np.array([-2.0 * (x + 1.0) * berg + 2.0 * (x - 1.0) * senke, -2.0 * y * (berg - senke)])
+
+
+def test_field(x, y):
+    """Glattes nichtlineares Vektorfeld für die Proben: w = (−y + 0,3 x², x + 0,5 xy)."""
+    return np.array([-y + 0.3 * x * x, x + 0.5 * x * y])
+
+
+def grad(skalar, x, y, h=1e-5):
+    """Gradient eines Skalarfelds am Punkt (x, y) aus zentralen Differenzen."""
+    return np.array([(skalar(x + h, y) - skalar(x - h, y)) / (2.0 * h), (skalar(x, y + h) - skalar(x, y - h)) / (2.0 * h)])
+
+
+def field_jacobian(feld, x, y, h=1e-5):
+    """Jacobi-Matrix ∂vᵢ/∂xⱼ eines Vektorfelds der Ebene am Punkt (x, y) aus zentralen Differenzen."""
+    nach_x = (np.asarray(feld(x + h, y)) - np.asarray(feld(x - h, y))) / (2.0 * h)
+    nach_y = (np.asarray(feld(x, y + h)) - np.asarray(feld(x, y - h))) / (2.0 * h)
+    return np.column_stack([nach_x, nach_y])
+
+
+def div(feld, x, y, h=1e-5):
+    """Divergenz ∂vₓ/∂x + ∂v_y/∂y: die Spur der Jacobi-Matrix."""
+    return float(np.trace(field_jacobian(feld, x, y, h)))
+
+
+def rot(feld, x, y, h=1e-5):
+    """Rotation in der Ebene, ∂v_y/∂x − ∂vₓ/∂y: der antisymmetrische Teil der Jacobi-Matrix."""
+    jac = field_jacobian(feld, x, y, h)
+    return float(jac[1, 0] - jac[0, 1])
+
+
+def circle_image(mat, mitte, radius, t, n=360):
+    """Ein Kreis von Punkten um mitte unter dem Fluss e^(tA) des linearen Felds v = A·x. Rückgabe: Kreis am Anfang
+    und zur Zeit t (je 2 × n), Verhältnis der Flächen und Drehwinkel der Marke (Radius zum ersten Punkt) in Grad."""
+    w = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
+    start = np.array([mitte[0] + radius * np.cos(w), mitte[1] + radius * np.sin(w)])
+    fluss = expm(t * np.asarray(mat, dtype=float))
+    ende = fluss @ start
+    marke = fluss @ np.array([radius, 0.0])
+    return start, ende, polygon_area(*ende) / polygon_area(*start), float(np.degrees(np.arctan2(marke[1], marke[0]))) + 0.0
+
+
+def identity_check(h=1e-3, h_ebene=1e-5):
+    """Größter Betrag von rot grad φ (Skalarfeld landscape, Gitter der Ebene) und von div rot w für das Feld
+    w = (z sin y, x² z, x y cos z) an Punkten des Raums; alle Ableitungen aus zentralen Differenzen."""
+    gitter = np.linspace(-2.0, 2.0, 9)
+    rot_grad = max(abs(rot(landscape_gradient, x, y, h_ebene)) for x in gitter for y in gitter)
+    feld = lambda p: np.array([p[2] * np.sin(p[1]), p[0] ** 2 * p[2], p[0] * p[1] * np.cos(p[2])])
+    achsen = np.eye(3)
+
+    def rot3(p):
+        d = [(feld(p + h * e) - feld(p - h * e)) / (2.0 * h) for e in achsen]          # d[j][i] = ∂wᵢ/∂xⱼ
+        return np.array([d[1][2] - d[2][1], d[2][0] - d[0][2], d[0][1] - d[1][0]])
+
+    punkte = [np.array([x, y, z]) for x in (-1.0, 0.4) for y in (-0.7, 1.0) for z in (-0.5, 0.9)]
+    div_rot = max(abs(sum((rot3(p + h * e)[i] - rot3(p - h * e)[i]) / (2.0 * h) for i, e in enumerate(achsen))) for p in punkte)
+    return float(rot_grad), float(div_rot)
+
+
+def covariance_check(punkt, winkel_grad=30.0):
+    """Kovarianz unter einer Drehung R um winkel_grad. Für das gedrehte Skalarfeld φ_R(x) = φ(R⁻¹x) gilt
+    grad φ_R(Rx) = R grad φ(x); für das gedrehte Vektorfeld w_R(x) = R w(R⁻¹x) sind div und rot am gedrehten Punkt
+    dieselben wie am Punkt. Rückgabe: größte Abweichung der drei sowie ∂φ/∂x vor und nach der Drehung."""
+    c, s = np.cos(np.radians(winkel_grad)), np.sin(np.radians(winkel_grad))
+    dreh = np.array([[c, -s], [s, c]])
+    p = np.asarray(punkt, dtype=float)
+    q = dreh @ p
+    phi_r = lambda x, y: landscape(*(dreh.T @ np.array([x, y])))
+    w_r = lambda x, y: dreh @ test_field(*(dreh.T @ np.array([x, y])))
+    grad_r = grad(phi_r, *q)
+    abweichung = max(np.abs(grad_r - dreh @ landscape_gradient(*p)).max(), abs(div(w_r, *q) - div(test_field, *p)),
+                     abs(rot(w_r, *q) - rot(test_field, *p)))
+    return float(abweichung), float(landscape_gradient(*p)[0]), float(grad_r[0])
+
+
+def _klein(wert):
+    """Kleine Abweichung als Text: eine geltende Stelle, die exakte Null als 0."""
+    return "0" if wert == 0 else de(wert, ".0e")
+
+
+def operators_text(punkt=(1.0, 0.5), zeit=0.5, radius=0.35, winkel_grad=30.0):
+    """Gradient des Skalarfelds am Punkt; Divergenz, Rotation und das Bild eines Kreises für Quelle und Wirbel; Proben
+    der Identitäten rot grad = 0 und div rot = 0 und der Kovarianz unter einer Drehung."""
+    x, y = float(punkt[0]), float(punkt[1])
+    g = landscape_gradient(x, y)
+    zeilen = [f"Gradient am Punkt ({de(x, 'g')}; {de(y, 'g')}): φ = {de(float(landscape(x, y)), '.3f')}, grad φ = ({de(g[0], '.3f')}; "
+              f"{de(g[1], '.3f')}), Betrag {de(float(np.hypot(*g)), '.3f')} = steilster Anstieg; der Differenzenquotient weicht um "
+              f"{_klein(float(np.abs(grad(landscape, x, y) - g).max()))} ab."]
+    for name, formel, mat in (("Quelle", "v = (x, y)", SOURCE), ("Wirbel", "v = (−y, x)", VORTEX)):
+        _, _, flaeche, winkel = circle_image(mat, punkt, radius, zeit)
+        div_v, rot_v = float(np.trace(mat)), float(mat[1, 0] - mat[0, 1])
+        zeilen.append(f"{name} {formel}: div v = {de(div_v, 'g')}, rot v = {de(rot_v, 'g')}. Ein Kreis hat nach t = {de(zeit, 'g')} die "
+                      f"{de(flaeche, '.3f')}-fache Fläche (e^(t · div v) = {de(float(np.exp(zeit * div_v)), '.3f')}) und ist um "
+                      f"{de(winkel, '.1f')}° gedreht (t · rot v / 2 = {de(float(np.degrees(zeit * rot_v / 2.0)), '.1f')}°).")
+    rot_grad, div_rot = identity_check()
+    abweichung, vorher, nachher = covariance_check(punkt, winkel_grad)
+    zeilen.append(f"Identitäten: größter Betrag von rot grad φ auf dem Gitter {_klein(rot_grad)}, von div rot w {_klein(div_rot)}.")
+    zeilen.append(f"Kovarianz: Feld um {de(winkel_grad, 'g')}° drehen und dann ableiten gegen ableiten und dann drehen, größte Abweichung "
+                  f"für grad, div und rot {_klein(abweichung)}. Die partielle Ableitung ∂φ/∂x allein ändert sich von "
+                  f"{de(vorher, '.3f')} auf {de(nachher, '.3f')}.")
+    return "\n".join(zeilen)
+
+
+# ----- Schritt 4: die drei Operatoren am Pendelfeld; das Vektorfeld als Differentialoperator -----
+QUARTER_TURN = np.array([[0.0, 1.0], [-1.0, 0.0]])   # Ω: Vierteldrehung im Uhrzeigersinn
+
+
+def energy_gradient(theta, omega):
+    """grad E = (sin θ, ω) der Energie E = ω²/2 + 1 − cos θ."""
+    return np.array([np.sin(theta), omega])
+
+
+def friction(mu):
+    """Reibungsmatrix R = diag(0, μ): Die Dämpfung wirkt nur auf ω."""
+    return np.array([[0.0, 0.0], [0.0, float(mu)]])
+
+
+def jacobian_parts(mat):
+    """Zerlegung J = S + W: symmetrischer Teil S (Strecken und Stauchen), antisymmetrischer Teil W (Drehen)."""
+    return (mat + mat.T) / 2.0, (mat - mat.T) / 2.0
+
+
+def circle_at(theta, mu, radius, t):
+    """Ein Kreis von Anfangswerten um die Ruhelage (theta, 0) unter dem Fluss des Pendels. Rückgabe: Rand am Anfang
+    und zur Zeit t, Verhältnis der Flächen, Drehwinkel der Marke in Grad und Verhältnis der Halbachsen des Bilds."""
+    start, ende = flow_set(mu, (0.0, t), (theta, 0.0, radius))
+    achsen = np.linalg.svd(np.array([ende[0] - ende[0].mean(), ende[1] - ende[1].mean()]), compute_uv=False)
+    winkel = float(np.degrees(np.arctan2(ende[1][0], ende[0][0] - theta)))
+    return start, ende, polygon_area(*ende) / polygon_area(*start), winkel, float(achsen[0] / achsen[1])
+
+
+def energy_balance(mu, start_grad, t_end=30.0, n=12000):
+    """Energie entlang der Bahn zum Anfangswert (start_grad, 0): Zeiten, E(t), Verlustrate μ ω² und E(0) − ∫ μ ω² dt."""
+    ts, ys = pendulum_orbit((np.radians(start_grad), 0.0), t_end, mu=mu, n=n)
+    verlust = mu * ys[:, 1] ** 2
+    return ts, pendulum_energy(ys), verlust, pendulum_energy(ys)[0] - cumulative_trapezoid(verlust, ts, initial=0.0)
+
+
+def _matrix_text(mat):
+    return "[" + ", ".join("[" + ", ".join(de(float(v) + 0.0, "g") for v in zeile) + "]" for zeile in np.round(mat, 6)) + "]"
+
+
+def field_text(mu=0.25, start_grad=150, radius=0.42, zeit=0.8):
+    """Das Pendelfeld als gedrehter Gradient minus Reibung, seine Divergenz und Rotation, die Zerlegung der
+    Jacobi-Matrix an den beiden Ruhelagen, das Bild eines Kreises von Anfangswerten und die Energiebilanz dE/dt = X(E)."""
+    th, om = np.meshgrid(np.linspace(-np.pi, np.pi, 41), np.linspace(-2.5, 2.5, 41))
+    aus_gradient = np.einsum("ij,j...->i...", QUARTER_TURN - friction(mu), energy_gradient(th, om))
+    abweichung = float(np.abs(aus_gradient - pendulum_rhs((th, om), mu)).max())
+    unten, sattel = pendulum_jacobian(0.0, mu), pendulum_jacobian(np.pi, mu)
+    streck, dreh = jacobian_parts(unten)
+    eigen = np.sort(np.linalg.eigvals(sattel).real)
+    _, _, f_unten, w_unten, _ = circle_at(0.0, mu, radius, zeit)
+    _, _, f_sattel, _, achsen = circle_at(np.pi, mu, radius, zeit)
+    ts, energie, _, aus_feld = energy_balance(mu, start_grad)
+    return "\n".join([
+        f"Pendelfeld f = (ω, −sin θ − μω) mit μ = {de(mu, 'g')}: f = (Ω − R) · grad E (größte Abweichung auf dem Gitter "
+        f"{_klein(abweichung)}), div f = {de(-float(mu) + 0.0, 'g')} überall, rot f = −cos θ − 1.",
+        f"Ruhelage unten: J = {_matrix_text(unten)} = Drehanteil {_matrix_text(dreh)} + Streckanteil {_matrix_text(streck)}; "
+        f"rot f = {de(unten[1, 0] - unten[0, 1], 'g')}, Drehrate {de(abs(dreh[0, 1]), 'g')} im Uhrzeigersinn.",
+        f"Sattel: J = {_matrix_text(sattel)} ist symmetrisch, rot f = {de(sattel[1, 0] - sattel[0, 1] + 0.0, 'g')}: Strecken mit "
+        f"e^({de(eigen[1], '.3f')} t), Stauchen mit e^({de(eigen[0], '.3f')} t).",
+        f"Kreis von Anfangswerten mit Radius {de(radius, 'g')} nach t = {de(zeit, 'g')} s: Fläche × {de(f_unten, '.3f')} unten und × "
+        f"{de(f_sattel, '.3f')} am Sattel (e^(−μt) = {de(float(np.exp(-mu * zeit)), '.3f')}); unten ist die Marke um "
+        f"{de(w_unten, '.1f')}° gedreht, am Sattel hat das Bild das Achsenverhältnis {de(achsen, '.1f')}.",
+        f"Feld als Operator: X(E) = −μ ω². Auf der Bahn zum Anfangswert ({de(start_grad, 'g')}°, 0) fällt E von {de(energie[0], '.3f')} "
+        f"auf {de(energie[-1], '.3f')} bei t = {de(ts[-1], 'g')} s; E(0) − ∫ μ ω² dt weicht höchstens um "
+        f"{_klein(float(np.abs(energie - aus_feld).max()))} ab.",
+    ])
+
+
+# ----- Schritt 5: von der Bilanz zur PDE (Strom, Kontinuitätsgleichung, Satz von Gauß, Dichte von Anfangswerten) -----
+def rod_flux(x, alpha, modes=None):
+    """Wärmestrom j = −α ∂T/∂x der Anfangskurve auf dem Stab; j > 0 ist ein Strom nach rechts."""
+    modes = ROD_MODES if modes is None else modes
+    return alpha * sum(a * (n * np.pi / ROD_L) * np.sin(n * np.pi * x / ROD_L) for n, a in modes.items())
+
+
+def rod_cell(breite, alpha, modes=None):
+    """Zelle der Breite breite um das am weitesten rechts liegende innere Maximum der Anfangskurve (gibt es keines, um
+    das innere Minimum, sonst um die Stabmitte). Rückgabe: Name und Ort dieser Stelle, die beiden Ränder, der Strom an
+    beiden Rändern, die Änderungsrate aus der Bilanz −(j₂ − j₁)/Δx und das Mittel von α ∂²T/∂x² über die Zelle."""
+    xs = np.linspace(0.0, ROD_L, 4001)
+    temp = rod_profile(xs, modes)
+    hoch = np.flatnonzero((temp[1:-1] > temp[:-2]) & (temp[1:-1] > temp[2:])) + 1
+    tief = np.flatnonzero((temp[1:-1] < temp[:-2]) & (temp[1:-1] < temp[2:])) + 1
+    name, x_max = ("das Maximum", float(xs[hoch[-1]])) if hoch.size else ("das Minimum", float(xs[tief[-1]])) if tief.size else ("die Mitte", ROD_L / 2.0)
+    x1, x2 = max(x_max - breite / 2.0, 0.0), min(x_max + breite / 2.0, ROD_L)
+    j1, j2 = float(rod_flux(x1, alpha, modes)), float(rod_flux(x2, alpha, modes))
+    fein = np.linspace(x1, x2, 4001)
+    return name, x_max, x1, x2, j1, j2, -(j2 - j1) / (x2 - x1), float(alpha * trapezoid(rod_curvature(fein, modes), fein) / (x2 - x1))
+
+
+def rod_means(alpha, modes=None, n=561):
+    """Mittelwert der Temperatur über den Stab als Funktion der Zeit, für isolierte und für feste Enden. Für feste
+    Enden dazu derselbe Mittelwert aus dem Strom über den Rand: Start + ∫ (j(0) − j(L)) dt / L (Satz von Gauß)."""
+    modes = ROD_MODES if modes is None else modes
+    ts = np.linspace(0.0, 2.1 * rod_time(alpha, modes), n)
+    xs = np.linspace(0.0, ROD_L, 2001)
+    isoliert = trapezoid(solve_rod_insulated(xs, ts, alpha, modes), xs, axis=1) / ROD_L
+    fest = trapezoid(solve_rod_fixed(xs, ts, alpha, modes), xs, axis=1) / ROD_L
+    nummern, b, _, _ = rod_sine_coefficients(modes)
+    rate = rod_rate(nummern, alpha)
+    integral = (1.0 - np.exp(-np.outer(ts, rate))) / rate                      # ∫₀ᵗ e^(−Rate · s) ds je Mode
+    steigung = b * nummern * np.pi / ROD_L                                     # Beitrag der Mode zu ∂T/∂x bei x = 0
+    zufluss = -alpha * (integral @ steigung) + alpha * (integral @ (steigung * (-1.0) ** nummern))     # ∫ (j(0) − j(L)) dt
+    return ts, isoliert, fest, fest[0] + zufluss / ROD_L
+
+
+@functools.lru_cache(maxsize=None)
+def _density_cloud(mu, menge, t, rauschen, n, h):
+    zufall = np.random.default_rng(7)
+    r, w = menge[2] * np.sqrt(zufall.random(n)), 2.0 * np.pi * zufall.random(n)
+    start = np.array([menge[0] + r * np.cos(w), menge[1] + r * np.sin(w)])
+    ohne, mit = start.copy(), start.copy()
+    for _ in range(int(round(t / h))):
+        k1 = pendulum_rhs(ohne, mu)
+        k2 = pendulum_rhs(ohne + h / 2.0 * k1, mu)
+        k3 = pendulum_rhs(ohne + h / 2.0 * k2, mu)
+        k4 = pendulum_rhs(ohne + h * k3, mu)
+        ohne = ohne + h / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        k1 = pendulum_rhs(mit, mu)
+        k2 = pendulum_rhs(mit + h / 2.0 * k1, mu)
+        k3 = pendulum_rhs(mit + h / 2.0 * k2, mu)
+        k4 = pendulum_rhs(mit + h * k3, mu)
+        mit = mit + h / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4) + np.sqrt(2.0 * rauschen * h) * zufall.standard_normal(mit.shape)
+    return start, ohne, mit
+
+
+def density_cloud(mu=0.25, menge=(1.6, 0.0, 0.55), t=4.0, rauschen=0.012, n=2500, h=0.004):
+    """n Anfangswerte, gleichverteilt in der Scheibe menge = (θ, ω, Radius), im Feld des Pendels bis zur Zeit t:
+    am Anfang, ohne Rauschen (RK4) und mit Rauschen der Stärke D = rauschen (dy = f dt + √(2D) dW: RK4 für f, dazu je
+    Schritt ein Zufallsschritt). Fester Zufallsstart."""
+    return _density_cloud(float(mu), tuple(float(m) for m in menge), float(t), float(rauschen), int(n), float(h))
+
+
+def spread(punkte):
+    """Streumaß einer Punktwolke der Ebene: Wurzel aus der Determinante der Kovarianzmatrix (proportional zur Fläche)."""
+    return float(np.sqrt(np.linalg.det(np.cov(punkte))))
+
+
+def balance_text(breite=0.4, rauschen=0.012, alpha=0.15, modes=None, mu=0.25, menge=(1.6, 0.0, 0.55), t_wolke=4.0):
+    """Bilanz einer Zelle des Stabs gegen die PDE; Mittelwert über den Stab gegen den Strom über den Rand; Fläche,
+    Dichte und Streumaß einer Wolke von Anfangswerten im Pendelfeld ohne und mit Rauschen."""
+    name, x_max, _, _, j1, j2, bilanz, pde = rod_cell(breite, alpha, modes)
+    ts, isoliert, fest, aus_rand = rod_means(alpha, modes)
+    start, ohne, mit = density_cloud(mu, menge, t_wolke, rauschen)
+    flaeche = float(area_ratios(mu, (0.0, t_wolke), menge)[1])
+    return "\n".join([
+        f"Zelle der Breite {de(breite, 'g')} um {name} der Anfangskurve bei x = {de(x_max, '.2f')}: Strom j = −α ∂T/∂x am linken "
+        f"Rand {de(j1, '+.3f')}, am rechten {de(j2, '+.3f')}. Bilanz −(j₂ − j₁)/Δx = {de(bilanz, '.3f')}; Mittel von α ∂²T/∂x² über "
+        f"die Zelle: {de(pde, '.3f')}.",
+        f"Satz von Gauß: Mittelwert über den Stab bei t = {de(ts[-1], '.3g')} mit isolierten Enden {de(isoliert[-1], '.4f')}, mit festen "
+        f"Enden {de(fest[-1], '.4f')}; aus dem Strom über den Rand, Start + ∫ (j(0) − j(L)) dt / L, folgt {de(aus_rand[-1], '.4f')} "
+        f"(größte Abweichung {_klein(float(np.abs(aus_rand - fest).max()))}).",
+        f"Wolke von {start.shape[1]} Anfangswerten im Feld des Pendels (μ = {de(mu, 'g')}) bis t = {de(t_wolke, 'g')}: Die Fläche "
+        f"schrumpft auf das {de(flaeche, '.3f')}-Fache, die Dichte steigt auf das {de(1.0 / flaeche, '.3f')}-Fache "
+        f"(e^(μt) = {de(float(np.exp(mu * t_wolke)), '.3f')}). Streumaß √det(Kovarianz): {de(spread(start), '.4f')} am Anfang, "
+        f"{de(spread(ohne), '.4f')} ohne Rauschen, {de(spread(mit), '.4f')} mit Rauschen D = {de(rauschen, 'g')}.",
+    ])
+
+
+# ----- Schritt 6: Wärmeleitung auf dem Stab [0, L] (PDE, Randbedingung, Anfangsbedingung, Moden) -----
 ROD_L = np.pi                                        # Länge L des Stabs; mit L = π ist die Wellenzahl nπ/L = n
 ROD_MODES = {0: 0.50, 1: 0.30, 3: 0.22, 8: 0.10}     # Anfangskurve T(x, 0) = Σ aₙ cos(nπx/L), n ganzzahlig
 
@@ -429,7 +707,7 @@ def rod_text(alpha=0.15, modes=None):
     ])
 
 
-# ----- Schritt 14: PDEs auf [-π, π] periodisch (Transport, Wärmeleitung, Welle) -----
+# ----- Schritt 6: PDEs auf [-π, π] periodisch (Transport, Wärmeleitung, Welle) -----
 def initial_profile(x):
     """Anfangsprofil mit glattem Berg und feiner hochfrequenter Rippe (zeigt Glättung gegen starre Bewegung)."""
     return np.exp(-3.5 * x * x) + 0.25 * np.cos(8.0 * x) * np.exp(-2.0 * x * x)
