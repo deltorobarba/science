@@ -3,7 +3,7 @@
 Ort x und Impuls p erfüllen [x, p] = i (mit ħ = 1), die Leiteroperatoren a = (x + ip)/√2 und a† erfüllen
 [a, a†] = 1. Dieses Modul baut a als N×N-Matrix (N Niveaus), bildet Verschiebungen D(α) = exp(αa† − ᾱa), die
 Quetschung und die Zeitentwicklung, rechnet Mittelwerte und Breiten von Ort und Impuls und die Wellenfunktion aus
-den Amplituden der Niveaus. Schritte 6 und 7. Keine Daten von außen.
+den Amplituden der Niveaus. Schritte 8 und 11. Keine Daten von außen.
 """
 import numpy as np
 from scipy.linalg import expm

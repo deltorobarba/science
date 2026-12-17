@@ -1,15 +1,17 @@
 """Notebook lie: Abbildungen (Kreis U(1) mit Tangente und Exponentialabbildung, Tafel Lie-Algebra, Lie-Gruppe und
 diskrete Gruppe je Teil des Notebooks, Drehung aus kleinen Schritten und Exponentialreihe, Schleife und Klammer, BCH
-und Trotter, SU(2) über SO(3), Oszillator mit Zeitentwicklung als Drehung, Leiter der Grade).
+und Trotter, SU(2) über SO(3), Oszillator mit Zeitentwicklung als Drehung, Leiter der Grade, Pendel im Phasenraum,
+Lösungen von PDEs als Flächen über Ort und Zeit).
 
 Farben: Blau = erste Sorte (X, exakt, auf der Gruppe), Orange = zweite Sorte (Y oder Z, Näherung, Lie-Algebra),
 Grün = Hervorhebung (Klammer, Lücke, Exponentialabbildung), Violett = diskrete Gruppe, Grau = Hilfslinien.
+In den Bildern zu PDEs: Orange = Anfangsbedingung, Violett = Randbedingung, Blau = Lösung zu späteren Zeiten.
 """
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch, Polygon
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from numpy.polynomial.hermite import hermval
 from scipy.linalg import expm
@@ -52,7 +54,7 @@ def _ebene(n):
     return e1, np.cross(n, e1)
 
 
-# ----- Schritt 1: Kreis, Tangente, Exponentialabbildung; Übersicht als Tafel -----
+# ----- Schritte 1 und 2: Kreis, Tangente, Exponentialabbildung; Übersicht als Tafel; Fluss -----
 def _pfeil(ax, start, ende, farbe, breite=2.2, kopf=14, z=6, **kw):
     ax.add_patch(FancyArrowPatch(start, ende, arrowstyle="-|>", mutation_scale=kopf, linewidth=breite, color=farbe, zorder=z,
                                  shrinkA=0, shrinkB=0, **kw))
@@ -332,7 +334,7 @@ def flow_figure(bogen=1.25):
     plt.show()
 
 
-# ----- Schritt 2: Drehung aus kleinen Schritten und Exponentialreihe -----
+# ----- Schritt 3: Drehung aus kleinen Schritten und Exponentialreihe -----
 def rotation_figure(achse, grad, schritte=(3, 6, 24)):
     """Links ein Vektor senkrecht zur Achse, von oben gesehen: blau der Kreisbogen der Drehung, orange der Weg aus N
     Schritten (1 + θK/N), der bei wenigen Schritten nach außen läuft. Mitte: Fehler dieser Schritte gegen N. Rechts:
@@ -375,7 +377,7 @@ def rotation_figure(achse, grad, schritte=(3, 6, 24)):
     plt.show()
 
 
-# ----- Schritt 3: Schleife und Klammer -----
+# ----- Schritte 4 und 5: Schleife und Klammer; Spur und Fläche -----
 def loop_figure(x, y, eps=0.5):
     """Links der Weg eines Punkts unter vier Schritten −Y, −X, +Y, +X der Größe ε: Er endet neben dem Start. Grün der
     Weg, den exp(ε²[X, Y]) denselben Punkt führt. Rechts: Drehwinkel der Schleife und Abstand zu exp(ε²[X, Y]) für
@@ -447,7 +449,7 @@ def trace_figure(spur=0.6):
     plt.show()
 
 
-# ----- Schritt 4: BCH und Trotter -----
+# ----- Schritt 6: BCH und Trotter -----
 def bch_figure(x, y):
     """Links der Fehler der BCH-Reihe je Ordnung, wenn X und Y mit s skaliert werden. Rechts der Fehler der
     Zerlegung von e^{X+Y} in n Scheiben, einfach und symmetrisch."""
@@ -474,7 +476,7 @@ def bch_figure(x, y):
     plt.show()
 
 
-# ----- Schritt 5: SU(2) über SO(3) -----
+# ----- Schritt 7: SU(2) über SO(3) -----
 def cover_figure(spins=(0.5, 1)):
     """Drehung um z von 0° bis 720°. Links der Weg in beiden Gruppen: Der Eintrag e^(−iθ/2) von U läuft einmal um
     den Kreis, die gedrehte x-Achse zweimal. Mitte die Spuren von U und R. Rechts die Intensität, wenn ein Teilstrahl
@@ -599,7 +601,7 @@ def _bruch(j):
     return su2.bruch(j).replace("-", "−")
 
 
-# ----- Schritt 6: der Oszillator, Zeitentwicklung als Drehung -----
+# ----- Schritte 8 und 10: der Oszillator, Zeitentwicklung als Drehung; Shift-Operator -----
 def _niveaus(ax):
     """Der Oszillator: Parabel, Niveaus n + ½ und die ersten sechs Eigenfunktionen."""
     xs = np.linspace(-4.6, 4.6, 400)
@@ -717,7 +719,7 @@ def shift_figure(a=0.9, ordnungen=(1, 3, 6, 12)):
     plt.show()
 
 
-# ----- Schritt 7: die Leiter der Grade -----
+# ----- Schritt 11: die Leiter der Grade -----
 def _feld(ax, x, y, titel, zeilen, farbe, rand, breite=3.6, hoehe=1.05):
     ax.add_patch(FancyBboxPatch((x - breite / 2, y - hoehe / 2), breite, hoehe, boxstyle="round,pad=0.02,rounding_size=0.08",
                                 facecolor=farbe, edgecolor=rand, linewidth=1.2, zorder=3))
@@ -761,7 +763,7 @@ def degree_figure():
     plt.show()
 
 
-# ----- Schritte 8 und 9: ODEs und PDEs -----
+# ----- Schritt 12: ODEs am Pendel, Symmetrie und Erhaltungsgröße -----
 def ode_figure(mu=0.25, klein_grad=20, gross_grad=150):
     """Links: Phasenraum (θ, ω) des Pendels mit Vektorfeld (gedämpft, μ) und vier Bahnen (kleiner Winkel, großer
     Winkel ungedämpft, gedämpfte Spirale in die Ruhelage, Überschlag). Rechts: Zeitverlauf θ(t) — kleiner Winkel
@@ -924,42 +926,221 @@ def noether_pendulum_figure():
     plt.show()
 
 
-def pde_figure(alpha=0.15, c=1.0):
-    """Links: Wärmeleitung ∂T/∂t = α ∂²T/∂x² glättet Spitzen sofort weg. Mitte: Im Fourier-Raum zerfällt jede Mode
-    unabhängig wie e^(−α k² t) — hohe Frequenzen k sterben quadratisch schneller. Rechts: Dieselbe Anfangskurve unter
-    Wellengleichung (spaltet sich in zwei halbhohe Wellen) gegen starren Transport (Shift)."""
-    xs, ks = diffeq.pde_grid(256)
+# ----- Schritt 13: PDEs als Flächen über Ort und Zeit -----
+KANTE = "#9fb2c8"                                    # Gitterlinien auf den Flächen
+
+
+def _achse3d(fig, platz, zlim, zlabel="Temperatur T", elev=24, azim=-58, zoom=1.0, kasten=(1.25, 1.55, 0.8)):
+    """3D-Achse über Ort x (nach rechts), Zeit t (nach hinten) und Temperatur (nach oben), mit hellen Wänden."""
+    with plt.rc_context({"grid.color": LEER, "grid.linewidth": 0.6}):
+        ax = fig.add_subplot(platz, projection="3d", computed_zorder=False)
+    ax.set_xlabel("Ort x", labelpad=-2), ax.set_ylabel("Zeit t", labelpad=-1), ax.set_zlabel(zlabel, labelpad=-4)
+    ax.set_zlim(*zlim)
+    ax.view_init(elev=elev, azim=azim)
+    ax.set_box_aspect(kasten, zoom=zoom)
+    ax.tick_params(labelsize=8, pad=-1)
+    for achse in (ax.xaxis, ax.yaxis, ax.zaxis):
+        achse.pane.set_facecolor("white"), achse.pane.set_edgecolor(HELL)
+    return ax
+
+
+def _wand(ax, punkte, boden, farbe):
+    """Senkrechte Wand zwischen einer Kurve (Punkte x, t, T) und dem Boden."""
+    unten = [(x, t, boden) for x, t, _ in punkte[::-1]]
+    ax.add_collection3d(Poly3DCollection([list(punkte) + unten], facecolor=farbe, edgecolor="none", alpha=0.55, zorder=1))
+
+
+def _raumzeit(ax, xs, ts, feld, boden, schnitte=(), rand=True, gitter=True):
+    """Fläche u(x, t) über Ort und Zeit: vorn die Anfangskurve (orange, mit Wand bis zum Boden), wahlweise die beiden
+    Ränder (violett) und Kurven zu späteren Zeiten (blau). Ohne Gitter wird die Fläche in voller Auflösung gezeichnet
+    (für schmale Kurven, die wandern)."""
+    if rand:
+        _wand(ax, [(xs[-1], t, v) for t, v in zip(ts, feld[:, -1])], boden, VIOLETT_HELL)
+    _wand(ax, [(x, ts[0], v) for x, v in zip(xs, feld[0])], boden, ORANGE_HELL)
+    xg, tg = np.meshgrid(xs, ts)
+    if gitter:
+        ax.plot_surface(xg, tg, feld, color=BLAU_HELL, alpha=0.92, rstride=6, cstride=6, edgecolor=KANTE, linewidth=0.35,
+                        antialiased=True, shade=False, zorder=2)
+    else:
+        ax.plot_surface(xg, tg, feld, color=BLAU_HELL, alpha=0.92, rstride=1, cstride=1, edgecolor="none", linewidth=0,
+                        antialiased=False, shade=False, zorder=2)
+    for t in schnitte:
+        i = int(np.argmin(np.abs(ts - t)))
+        ax.plot(xs, np.full_like(xs, ts[i]), feld[i], color=BLAU, linewidth=1.5, zorder=4)
+    if rand:
+        for j in (0, -1):
+            ax.plot(np.full_like(ts, xs[j]), ts, feld[:, j], color=VIOLETT, linewidth=2.6, zorder=5)
+    ax.plot(xs, np.full_like(xs, ts[0]), feld[0], color=ORANGE, linewidth=3.0, zorder=6)
+
+
+def _rahmen(fig):
+    """Unsichtbarer Rahmen um die ganze Abbildung. Das Notebook speichert Bilder eng zugeschnitten und rechnet die
+    Beschriftung der Höhenachse einer 3D-Achse dabei nicht mit: Am rechten Rand würde sie abgeschnitten."""
+    fig.add_artist(Polygon([[0, 0], [1, 0], [1, 1], [0, 1]], transform=fig.transFigure, fill=False, linewidth=0))
+
+
+def _stab_achse(ax):
+    """Ortsachse des Stabs mit den Marken 0, L/2 und L."""
+    ax.set_xticks([0, diffeq.ROD_L / 2, diffeq.ROD_L]), ax.set_xticklabels(["0", "L/2", "L"])
+
+
+def _grenzen(modes):
+    """Kleinster und größter Wert der Anfangskurve und der Boden der 3D-Bilder."""
+    werte = diffeq.rod_profile(np.linspace(0, diffeq.ROD_L, 801), modes)
+    lo, hi = float(werte.min()), float(werte.max())
+    boden = 0.0 if 0.0 <= lo <= 0.25 * (hi - lo) else lo - 0.05 * (hi - lo)
+    return lo, hi, boden
+
+
+def pde_conditions_figure(alpha=0.15, modes=None):
+    """Links: Lösung der Wärmeleitungsgleichung auf einem Stab mit isolierten Enden als Fläche T(x, t), mit den drei
+    Bedingungen: PDE im Inneren, Randbedingung an den Enden (violett), Anfangsbedingung bei t = 0 (orange). Rechts:
+    die Regel der PDE an der Anfangskurve; jeder Pfeil zeigt α ∂²T/∂x², die Änderung der Temperatur je Zeit."""
+    modes = diffeq.ROD_MODES if modes is None else modes
+    lo, hi, boden = _grenzen(modes)
+    spanne = hi - lo
+    t_ende = 0.45 * diffeq.rod_time(alpha, modes)
+    xs, ts = np.linspace(0, diffeq.ROD_L, 121), np.linspace(0, t_ende, 121)
+    feld = diffeq.solve_rod_insulated(xs, ts, alpha, modes)
+    fig = plt.figure(figsize=(13, 5.3))
+    raster = fig.add_gridspec(1, 2, width_ratios=[1.45, 1.0], wspace=0.05)
+
+    ax = _achse3d(fig, raster[0], (boden, hi + 0.07 * spanne), zoom=1.12)
+    _raumzeit(ax, xs, ts, feld, boden, schnitte=t_ende * np.array([1 / 12, 1 / 4, 1 / 2, 1]))
+    _stab_achse(ax)
+    ax.set_title("Eine Lösung ist eine Fläche T(x, t) über Ort und Zeit", fontsize=10.5, color=TINTE, loc="left", y=0.98)
+    ax.legend(handles=[
+        Patch(facecolor=BLAU_HELL, edgecolor=KANTE, label="1) PDE im Inneren:  ∂T/∂t = α ∂²T/∂x²"),
+        Line2D([], [], color=VIOLETT, linewidth=2.6, label="2) Randbedingung bei x = 0 und x = L:  ∂T/∂x = 0"),
+        Line2D([], [], color=ORANGE, linewidth=3.0, label="3) Anfangsbedingung bei t = 0:  T(x, 0) = f(x)"),
+        Line2D([], [], color=BLAU, linewidth=1.5, label="Temperaturkurven zu späteren Zeiten")],
+        fontsize=8.6, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.95, loc="upper left", bbox_to_anchor=(0.0, 0.93))
+
+    b = fig.add_subplot(raster[1])
+    xf = np.linspace(0, diffeq.ROD_L, 400)
+    dt = diffeq.rod_short_time(alpha, modes)
+    b.plot(xf, diffeq.rod_profile(xf, modes), color=ORANGE, linewidth=2.6, label="T(x, 0)", zorder=4)
+    b.plot(xf, diffeq.solve_rod_insulated(xf, [dt], alpha, modes)[0], color=BLAU, linewidth=1.6, linestyle="--",
+           label=f"T(x, {de(dt, 'g')}): kurze Zeit später", zorder=3)
+    orte = np.linspace(0, diffeq.ROD_L, 33)
+    raten = alpha * diffeq.rod_curvature(orte, modes)
+    mass = 0.27 * spanne / np.abs(raten).max()
+    for x, y, rate in zip(orte, diffeq.rod_profile(orte, modes), raten):
+        if abs(rate) < 0.05 * np.abs(raten).max():
+            continue
+        b.annotate("", (x, y + mass * rate), (x, y), zorder=5,
+                   arrowprops={"arrowstyle": "-|>", "color": TINTE, "linewidth": 1.3, "shrinkA": 0, "shrinkB": 0, "mutation_scale": 9})
+    b.text(0.02, 0.975, "nach unten gekrümmt (∂²T/∂x² < 0):\nwärmer als die Nachbarn, T sinkt", transform=b.transAxes,
+           fontsize=8.4, color=TINTE, va="top")
+    b.text(0.02, 0.02, "nach oben gekrümmt (∂²T/∂x² > 0):\nkälter als die Nachbarn, T steigt", transform=b.transAxes,
+           fontsize=8.4, color=TINTE, va="bottom")
+    b.set_xlim(-0.05, diffeq.ROD_L + 0.05), b.set_ylim(lo - 0.15 * spanne, hi + 0.27 * spanne)
+    _stab_achse(b)
+    _achse(b, "Die Regel der PDE: Pfeil ∝ α ∂²T/∂x² (Änderung je Zeit)", "Ort x", "Temperatur T")
+    b.legend(fontsize=8.2, frameon=False, loc="upper right")
+    _titel(fig, f"Wärmeleitung auf einem Stab mit isolierten Enden (α = {de(alpha, 'g')}): PDE, Randbedingung und "
+                "Anfangsbedingung legen die Lösung fest")
+    fig.subplots_adjust(left=0.0, right=0.985, top=0.88, bottom=0.11)
+    plt.show()
+
+
+def pde_modes_figure(alpha=0.15, modes=None):
+    """Die Moden der Anfangskurve einzeln (bis zu drei, die mit den größten Amplituden): Jede behält ihre Form
+    cos(nπx/L) im Ort (orange) und zerfällt in der Zeit mit e^(−α (nπ/L)² t) (grün), der Lösung der ODE
+    a' = −α (nπ/L)² a. Der Titel nennt den Rest der Amplitude am Ende der Zeitachse."""
+    modes = diffeq.ROD_MODES if modes is None else modes
+    auswahl = sorted(sorted((n for n, a in modes.items() if n > 0 and a != 0), key=lambda n: -abs(modes[n]))[:3])
+    hoehe = 1.07 * max(abs(modes[n]) for n in auswahl)
+    t_ende = 0.45 * diffeq.rod_time(alpha, modes)
+    xs, ts = np.linspace(0, diffeq.ROD_L, 121), np.linspace(0, t_ende, 121)
+    fig = plt.figure(figsize=(13, 4.6))
+    raster = fig.add_gridspec(1, 3, wspace=0.02)
+    for i, n in enumerate(auswahl):
+        feld = diffeq.solve_rod_insulated(xs, ts, alpha, {n: modes[n]})
+        ax = _achse3d(fig, raster[i], (-hoehe, hoehe), zlabel="Anteil an T", zoom=1.02, kasten=(1.2, 1.5, 0.85))
+        _raumzeit(ax, xs, ts, feld, -hoehe, schnitte=t_ende * np.array([1 / 4, 1 / 2, 1]), rand=False)
+        ax.plot(np.zeros_like(ts), ts, feld[:, 0], color=GRUEN, linewidth=2.8, zorder=6)
+        _stab_achse(ax)
+        rest = np.exp(-diffeq.rod_rate(n, alpha) * t_ende)
+        rest_text = f"{de(100 * rest, '.0f')} %" if rest >= 0.005 else f"{de(100 * rest, '.1f')} %" if rest >= 0.0005 else "unter 0,1 %"
+        ax.set_title(f"n = {n}:  {de(modes[n], '.2f')} · cos({'' if n == 1 else n}πx/L) · e^(−α·{de((n * np.pi / diffeq.ROD_L) ** 2, 'g')}·t)\n"
+                     f"nach t = {de(t_ende, '.2g')} noch {rest_text}", fontsize=9.8, color=TINTE, loc="left", y=0.94)
+    fig.legend(handles=[
+        Line2D([], [], color=ORANGE, linewidth=3.0, label="Form im Ort bei t = 0: aₙ cos(nπx/L)"),
+        Line2D([], [], color=GRUEN, linewidth=2.8, label="Verlauf in der Zeit: aₙ e^(−α (nπ/L)² t), Lösung der ODE a' = −α (nπ/L)² a"),
+        Line2D([], [], color=BLAU, linewidth=1.5, label="Kurven zu späteren Zeiten")],
+        fontsize=8.6, frameon=False, loc="lower center", ncol=3)
+    _titel(fig, f"Die Lösung ist eine Summe von Moden (α = {de(alpha, 'g')}, L = {'π' if np.isclose(diffeq.ROD_L, np.pi) else de(diffeq.ROD_L, '.3g')}): "
+                "Jede behält ihre Form und zerfällt für sich, hohe n zuerst")
+    fig.subplots_adjust(left=0.0, right=0.955, top=0.87, bottom=0.1)
+    _rahmen(fig)
+    plt.show()
+
+
+def pde_boundary_figure(alpha=0.15, modes=None):
+    """Dieselbe PDE und dieselbe Anfangskurve mit zwei Randbedingungen. Links isolierte Enden (∂T/∂x = 0): Der
+    Mittelwert bleibt, der Endzustand ist konstant. Mitte feste Enden (T am Rand bleibt auf dem Anfangswert): Der
+    Endzustand ist die Gerade zwischen den Randwerten, die Lösung von T'' = 0. Rechts beide Endzustände."""
+    modes = diffeq.ROD_MODES if modes is None else modes
+    lo, hi, boden = _grenzen(modes)
+    spanne = hi - lo
+    t_ende = 2.1 * diffeq.rod_time(alpha, modes)
+    xs, ts = np.linspace(0, diffeq.ROD_L, 121), np.linspace(0, t_ende, 141)
+    iso, fest = diffeq.solve_rod_insulated(xs, ts, alpha, modes), diffeq.solve_rod_fixed(xs, ts, alpha, modes)
+    schnitte = t_ende * np.array([1 / 14, 3 / 14, 1 / 2, 1])
+    fig = plt.figure(figsize=(13, 4.7))
+    raster = fig.add_gridspec(1, 4, width_ratios=[1.12, 1.12, 0.1, 0.8], wspace=0.04)
+    for i, (feld, titel) in enumerate(((iso, "Isolierte Enden: ∂T/∂x = 0 (kein Wärmestrom)"),
+                                       (fest, "Feste Enden: T(0, t) und T(L, t) bleiben gleich"))):
+        ax = _achse3d(fig, raster[i], (boden, hi + 0.07 * spanne), zoom=1.06, kasten=(1.2, 1.5, 0.85))
+        _raumzeit(ax, xs, ts, feld, boden, schnitte=schnitte)
+        _stab_achse(ax)
+        ax.set_title(titel, fontsize=10.2, color=TINTE, loc="left", y=0.97)
+    c = fig.add_subplot(raster[3])
+    j = int(np.argmin(np.abs(ts - schnitte[1])))
+    c.plot(xs, iso[0], color=ORANGE, linewidth=2.6, label="t = 0 (beide)")
+    c.plot(xs, iso[j], color=BLAU, linewidth=1.4, alpha=0.7), c.plot(xs, fest[j], color=GRUEN, linewidth=1.4, alpha=0.7)
+    c.plot(xs, np.full_like(xs, modes.get(0, 0.0)), color=BLAU, linewidth=2.4,
+           label=f"isoliert, t → ∞: T = {de(modes.get(0, 0.0), '.2f')} (Mittelwert)")
+    c.plot(xs, iso[0, 0] + (iso[0, -1] - iso[0, 0]) * xs / diffeq.ROD_L, color=GRUEN, linewidth=2.4,
+           label="feste Enden, t → ∞: Gerade (T'' = 0)")
+    _stab_achse(c)
+    c.set_ylim(lo - 0.02 * spanne, hi + 0.45 * spanne)
+    _achse(c, f"Endzustand (dünn: t = {de(ts[j], '.2g')})", "Ort x", "Temperatur T")
+    c.legend(fontsize=7.9, frameon=False, loc="upper right")
+    _titel(fig, f"Dieselbe PDE, dieselbe Anfangskurve, zwei Randbedingungen (α = {de(alpha, 'g')}): "
+                "Die Randbedingung bestimmt den Endzustand")
+    fig.subplots_adjust(left=0.0, right=0.985, top=0.87, bottom=0.12)
+    plt.show()
+
+
+def pde_types_figure(alpha=0.15, c=1.0):
+    """Transport, Wärmeleitung und Welle an derselben Anfangskurve (periodisches Gitter), je als Fläche u(x, t):
+    Transport verschiebt die Kurve entlang x = ct, Wärmeleitung glättet sie am Ort, die Welle (Anfangsgeschwindigkeit
+    0) teilt sie in zwei halb so hohe Kurven entlang x = ±ct."""
+    xs, ks = diffeq.pde_grid(512)
     u0 = diffeq.initial_profile(xs)
-    fig, (a, b, ax3) = plt.subplots(1, 3, figsize=(13, 4.5), width_ratios=[1.05, 1.0, 1.05])
-
-    a.plot(xs, u0, color=BLAU, linewidth=2.0, label="t = 0 (Start mit Rippe)")
-    for t_val, farbe, ls in ((0.03, ORANGE, "-"), (0.15, GRUEN, "-"), (0.50, TINTE, "--")):
-        a.plot(xs, diffeq.solve_heat(u0, ks, t_val, alpha), color=farbe, linewidth=2.0, linestyle=ls, label=f"t = {de(t_val, 'g')}")
-    a.set_xlim(-np.pi, np.pi), a.set_ylim(-0.08, 1.56)
-    _achse(a, f"Wärmeleitung ∂T/∂t = α ∂²T/∂x² (α = {de(alpha, 'g')})", "Ort x", "Temperatur T(t, x)")
-    a.legend(fontsize=7.9, frameon=False, loc="upper right")
-
-    k_pos = np.arange(0, 13)
-    hat0 = np.abs(np.fft.fft(u0))[:len(k_pos)] / len(xs)
-    w = 0.27
-    b.bar(k_pos - w, hat0, width=w, color=BLAU, label="t = 0")
-    b.bar(k_pos, hat0 * np.exp(-alpha * k_pos ** 2 * 0.05), width=w, color=ORANGE, label="t = 0,05")
-    b.bar(k_pos + w, hat0 * np.exp(-alpha * k_pos ** 2 * 0.20), width=w, color=GRUEN, label="t = 0,20")
-    b.annotate("k = 0 bleibt fest\n(Gesamtwärme)", (0.15, hat0[0] * 0.92), (2.8, hat0[0] * 0.90),
-               arrowprops={"arrowstyle": "-|>", "color": TINTE, "linewidth": 1.1}, fontsize=7.9, color=TINTE)
-    b.annotate("k = 8: × e^(−α·64·t)\nsofort geglättet", (8.0, hat0[8] * 1.1), (5.5, hat0[0] * 0.56),
-               arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 1.2}, fontsize=7.9, fontweight="bold", color=ORANGE)
-    b.set_xticks(k_pos[::2])
-    _achse(b, "Fourier-Raum: jede Mode zerfällt wie e^(−αk²t)", "Wellenzahl k", "Amplitude |T̂_k(t)|")
-    b.legend(fontsize=7.9, frameon=False, loc="upper right")
-
-    t_w = 1.15
-    ax3.plot(xs, u0, color=BLAU, linewidth=1.6, linestyle=":", label="t = 0 (Start)")
-    ax3.plot(xs, diffeq.solve_transport(u0, ks, t_w, c), color=ORANGE, linewidth=2.0, label=f"Transport (t = {de(t_w, 'g')}): starrer Shift")
-    ax3.plot(xs, diffeq.solve_wave(u0, ks, t_w, c), color=GRUEN, linewidth=2.2, label=f"Welle (t = {de(t_w, 'g')}): zwei halbe Pakete")
-    ax3.set_xlim(-np.pi, np.pi), ax3.set_ylim(-0.08, 1.56)
-    _achse(ax3, "Vergleich ohne Dämpfung: Transport vs. Welle", "Ort x", "Auslenkung u(t, x)")
-    ax3.legend(fontsize=7.8, frameon=False, loc="upper left")
-    _titel(fig, "Drei Grund-PDEs an derselben Startkurve: Diffusion glättet (∂²/∂x² → −k²), Transport schiebt, Welle teilt")
-    plt.tight_layout(rect=(0, 0, 1, 0.94))
+    t_ende = 1.6 / c
+    ts = np.linspace(0, t_ende, 161)
+    felder = (
+        ("Transport  ∂u/∂t = −c ∂u/∂x\nForm bleibt, Ort x = ct", np.array([diffeq.solve_transport(u0, ks, t, c) for t in ts])),
+        ("Wärmeleitung  ∂T/∂t = α ∂²T/∂x²\nOrt bleibt, Kurve wird glatt und flach", np.array([diffeq.solve_heat(u0, ks, t, alpha) for t in ts])),
+        ("Welle  ∂²u/∂t² = c² ∂²u/∂x²\nzwei halb so hohe Kurven, x = ±ct", np.array([diffeq.solve_wave(u0, ks, t, c) for t in ts])),
+    )
+    fenster = np.abs(xs) <= 2.6
+    hoch = float(u0.max())
+    fig = plt.figure(figsize=(13, 4.6))
+    raster = fig.add_gridspec(1, 3, wspace=0.02)
+    for i, (titel, feld) in enumerate(felder):
+        ax = _achse3d(fig, raster[i], (-0.04 * hoch, 1.04 * hoch), zlabel="u bzw. T", elev=38, azim=-72, zoom=1.04, kasten=(1.45, 1.45, 0.62))
+        _raumzeit(ax, xs[fenster], ts, feld[:, fenster], 0.0, schnitte=t_ende * np.arange(1, 9) / 8, rand=False, gitter=False)
+        ax.set_title(titel, fontsize=9.8, color=TINTE, loc="left", y=0.94)
+    fig.legend(handles=[
+        Line2D([], [], color=ORANGE, linewidth=3.0, label="Anfangskurve bei t = 0 (in allen drei gleich)"),
+        Line2D([], [], color=BLAU, linewidth=1.5, label=f"Kurven alle {de(t_ende / 8, 'g')} Zeiteinheiten bis t = {de(t_ende, 'g')}")],
+        fontsize=8.6, frameon=False, loc="lower center", ncol=2)
+    _titel(fig, f"Drei Gleichungen, dieselbe Anfangskurve (α = {de(alpha, 'g')}, c = {de(c, 'g')}): "
+                "Transport verschiebt, Wärmeleitung glättet, die Welle teilt")
+    fig.subplots_adjust(left=0.0, right=0.955, top=0.87, bottom=0.09)
+    _rahmen(fig)
     plt.show()

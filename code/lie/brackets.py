@@ -2,7 +2,7 @@
 
 Eine Lie-Algebra ist ein Vektorraum von Matrizen, der unter der Klammer [A, B] = AB − BA abgeschlossen ist. Dieses
 Modul bildet Klammern, schreibt das Ergebnis wieder in der Basis (Strukturkonstanten) und vergleicht die
-Baker-Campbell-Hausdorff-Reihe und die Zerlegung in Scheiben (Trotter) mit dem exakten Ergebnis. Schritte 3 bis 5.
+Baker-Campbell-Hausdorff-Reihe und die Zerlegung in Scheiben (Trotter) mit dem exakten Ergebnis. Schritte 4, 6 und 7.
 Keine Daten von außen.
 """
 import itertools

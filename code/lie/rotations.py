@@ -3,7 +3,7 @@
 Eine Drehung ist eine 3×3-Matrix R mit RᵀR = 1 und det R = 1. Jede entsteht aus einem Erzeuger, einer
 antisymmetrischen Matrix K, als R = exp(θK). Dieses Modul baut Drehungen auf drei Wegen (Rodrigues-Formel, Reihe,
 viele kleine Schritte), holt den Erzeuger aus der Drehung zurück (Logarithmus), fährt die Schleife aus vier
-kleinen Drehungen und setzt zwei Drehungen über Quaternionen zusammen (Gegenprobe zur BCH-Reihe). Schritte 2 bis 4.
+kleinen Drehungen und setzt zwei Drehungen über Quaternionen zusammen (Gegenprobe zur BCH-Reihe). Schritte 3, 4 und 6.
 Keine Daten von außen.
 """
 import numpy as np
@@ -71,7 +71,7 @@ def angle(r):
     return float(np.degrees(np.arccos(np.clip((np.trace(r) - 1) / 2, -1, 1))))
 
 
-# ----- Schritt 2: Drehung aus dem Erzeuger -----
+# ----- Schritt 3: Drehung aus dem Erzeuger -----
 def facts(achse, grad):
     """Eine Drehung auf drei Wegen gebaut und an ihren Eigenschaften geprüft."""
     k, theta = generator(achse), np.radians(grad)
@@ -102,7 +102,7 @@ def order_text(grad):
             f"({', '.join(de(a + 0.0, '.2f') for a in np.round(achse, 2))}).")
 
 
-# ----- Schritt 3: die Lie-Algebra -----
+# ----- Schritt 4: die Lie-Algebra -----
 def loop(x, y, eps):
     """Vier kleine Bewegungen im Kreis: e^{εX} e^{εY} e^{−εX} e^{−εY}. Würden X und Y vertauschen, käme die
     Identität heraus."""
@@ -116,7 +116,7 @@ def loop_values(x, y, epsilons):
     return np.array(winkel), np.array(rest)
 
 
-# ----- Schritt 4: zwei Drehungen zusammensetzen -----
+# ----- Schritt 6: zwei Drehungen zusammensetzen -----
 def quaternion(vektor):
     """Drehvektor ↦ Quaternion (cos θ/2, sin θ/2 · Achse)."""
     theta = np.linalg.norm(vektor)

@@ -3,7 +3,7 @@
 Ein Gatter ist ein Exponential U = exp(−iGθ) eines hermiteschen Erzeugers G. Beim Oszillator sind die Erzeuger
 Polynome in Ort Q und Impuls P, und ihr Grad entscheidet, was das Gatter kann: Grad 1 verschiebt, Grad 2 dreht und
 quetscht, ab Grad 3 wird die Wirkung auf (Q, P) nichtlinear. Dieses Modul rechnet die Zeitentwicklung eines
-kohärenten Zustands (Schritt 6). Für die Leiter (Schritt 7) bestimmt es den Grad von Klammern: Polynome in x und p mit
+kohärenten Zustands (Schritt 8). Für die Leiter (Schritt 11) bestimmt es den Grad von Klammern: Polynome in x und p mit
 der Regel p·x = x·p − i (genau gerechnet). Keine Daten von außen.
 """
 import math
@@ -16,7 +16,7 @@ import oscillator
 from brackets import de
 
 
-# ----- Schritt 6: der Oszillator und seine Zeitentwicklung -----
+# ----- Schritt 8: der Oszillator und seine Zeitentwicklung -----
 def packet(alpha, n, r=0.0):
     """Wellenpaket D(α)S(r)|0⟩ mit den Mittelwerten (⟨Q⟩, ⟨P⟩) = √2·(Re α, Im α). Für r = 0 der kohärente Zustand;
     für r > 0 ist es im Ort um e^(−r) schmaler und im Impuls um e^r breiter."""
@@ -58,7 +58,7 @@ def oscillator_text(alpha, n):
             f"Nach der Viertelperiode ist er der kohärente Zustand zu e^(−iπ/2)·α = −i·α: Überlappung {de(treue, '.6f')}.")
 
 
-# ----- Schritt 7: Grad der Klammern und Wirkung ab Grad 3 -----
+# ----- Schritt 11: Grad der Klammern und Wirkung ab Grad 3 -----
 def nonlinear_text(alpha, n, gamma=0.05):
     """Ein Erzeuger vom Grad 3 wirkt nicht mehr linear auf (Q, P): exp(−iγQ³) gibt P → P − 3γQ²."""
     zustand = packet(alpha, n)
