@@ -13,7 +13,7 @@ Anfangswerten mit und ohne Rauschen. Eine PDE ∂u/∂t = L u bewegt stattdessen
 Wärmeleitung auf einem Stab [0, L] rechnet das Modul die Lösung zu einer Anfangskurve und zwei Randbedingungen
 (isolierte Enden, feste Enden) als Summe von Moden. Auf einem periodischen Gitter diagonalisiert die
 Fourier-Transformation den Laplace-Operator ∂²/∂x² → −k² und löst Transport, Wärmeleitung und Wellengleichung exakt
-im Vergleich. Schritte 1 bis 6 des Notebooks. Keine Daten von außen.
+im Vergleich. Schritte 1 bis 13 des Notebooks. Keine Daten von außen.
 """
 import functools
 
@@ -26,7 +26,7 @@ from scipy.special import ellipk
 from brackets import de                              # aus dem Ordner des Notebooks lie
 
 
-# ----- Schritt 1: ODEs am Pendel θ'' = −(g/L) sin θ − μ θ' (Zustand, Linearisierung, Fluss, Numerik) -----
+# ----- Schritte 1 bis 4: ODEs am Pendel θ'' = −(g/L) sin θ − μ θ' (Zustand, Linearisierung, Fluss, Numerik) -----
 def rk4(rhs, y0, ts):
     """Klassisches Runge-Kutta-Verfahren 4. Ordnung für y'(t) = rhs(y) auf dem Zeitgitter ts."""
     ys = np.empty((len(ts), len(y0)), dtype=float)
@@ -273,7 +273,7 @@ def numerics_text(h=0.05, start_grad=60.0, h_bild=0.6, t_lauf=20.0, t_fehler=10.
             + ", ".join(f"{name} {de(steigung[name], '.2f')}" for name in VERFAHREN) + ".")
 
 
-# ----- Schritt 2: Grenzzyklus (Van der Pol) und seltsamer Attraktor (Lorenz) -----
+# ----- Schritt 6: Grenzzyklus (Van der Pol) und seltsamer Attraktor (Lorenz) -----
 def van_der_pol_rhs(y, mu=1.0):
     """Van-der-Pol-Oszillator x'' − μ(1 − x²)x' + x = 0 als System für y = (x, x')."""
     return np.array([y[1], mu * (1.0 - y[0] ** 2) * y[1] - y[0]])
@@ -326,7 +326,7 @@ def attractor_text(abstand=1e-8, mu_vdp=1.0):
             f"Spur J = −(σ + 1 + β) = {de(spur, '.2f')}: Jedes Volumen im Zustandsraum schrumpft wie e^({de(spur, '.2f')}·t).")
 
 
-# ----- Schritt 3: Vektoranalysis (Gradient, Divergenz und Rotation an einfachen Feldern der Ebene) -----
+# ----- Schritt 7: Vektoranalysis (Gradient, Divergenz und Rotation an einfachen Feldern der Ebene) -----
 SOURCE = np.array([[1.0, 0.0], [0.0, 1.0]])          # Quelle v = (x, y) als Matrix A des linearen Felds v = A·x
 VORTEX = np.array([[0.0, -1.0], [1.0, 0.0]])         # Wirbel v = (−y, x)
 
@@ -442,7 +442,7 @@ def operators_text(punkt=(1.0, 0.5), zeit=0.5, radius=0.35, winkel_grad=30.0):
     return "\n".join(zeilen)
 
 
-# ----- Schritt 4: die drei Operatoren am Pendelfeld; das Vektorfeld als Differentialoperator -----
+# ----- Schritt 8: die drei Operatoren am Pendelfeld; das Vektorfeld als Differentialoperator -----
 QUARTER_TURN = np.array([[0.0, 1.0], [-1.0, 0.0]])   # Ω: Vierteldrehung im Uhrzeigersinn
 
 
@@ -509,7 +509,7 @@ def field_text(mu=0.25, start_grad=150, radius=0.42, zeit=0.8):
     ])
 
 
-# ----- Schritt 5: von der Bilanz zur PDE (Strom, Kontinuitätsgleichung, Satz von Gauß, Dichte von Anfangswerten) -----
+# ----- Schritt 9: von der Bilanz zur PDE (Strom, Kontinuitätsgleichung, Satz von Gauß, Dichte von Anfangswerten) -----
 def rod_flux(x, alpha, modes=None):
     """Wärmestrom j = −α ∂T/∂x der Anfangskurve auf dem Stab; j > 0 ist ein Strom nach rechts."""
     modes = ROD_MODES if modes is None else modes
@@ -600,7 +600,7 @@ def balance_text(breite=0.4, rauschen=0.012, alpha=0.15, modes=None, mu=0.25, me
     ])
 
 
-# ----- Schritt 6: Wärmeleitung auf dem Stab [0, L] (PDE, Randbedingung, Anfangsbedingung, Moden) -----
+# ----- Schritte 10 bis 12: Wärmeleitung auf dem Stab [0, L] (PDE, Randbedingung, Anfangsbedingung, Moden) -----
 ROD_L = np.pi                                        # Länge L des Stabs; mit L = π ist die Wellenzahl nπ/L = n
 ROD_MODES = {0: 0.50, 1: 0.30, 3: 0.22, 8: 0.10}     # Anfangskurve T(x, 0) = Σ aₙ cos(nπx/L), n ganzzahlig
 
@@ -707,7 +707,7 @@ def rod_text(alpha=0.15, modes=None):
     ])
 
 
-# ----- Schritt 6: PDEs auf [-π, π] periodisch (Transport, Wärmeleitung, Welle) -----
+# ----- Schritt 13: PDEs auf [-π, π] periodisch (Transport, Wärmeleitung, Welle) -----
 def initial_profile(x):
     """Anfangsprofil mit glattem Berg und feiner hochfrequenter Rippe (zeigt Glättung gegen starre Bewegung)."""
     return np.exp(-3.5 * x * x) + 0.25 * np.cos(8.0 * x) * np.exp(-2.0 * x * x)

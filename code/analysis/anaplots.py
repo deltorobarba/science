@@ -49,7 +49,7 @@ def _pfeil(ax, start, ende, farbe, breite=2.2, kopf=14, z=6, **kw):
                                  shrinkA=0, shrinkB=0, **kw))
 
 
-# ----- Schritt 1: ODEs am Pendel (Zustand und Lösung, Linearisierung, Fluss und Fläche, Schrittverfahren) -----
+# ----- Schritte 1 bis 4: ODEs am Pendel (Zustand und Lösung, Linearisierung, Fluss und Fläche, Schrittverfahren) -----
 PFEILFELD = "#c2ccd8"                                # Pfeile des Richtungsfelds
 STRICH = (0, (4, 2.5))                               # Strichmuster der Näherungen
 
@@ -354,7 +354,7 @@ def ode_numerics_figure(h=0.05, start_grad=60.0, h_bild=0.6, t_lauf=20.0, t_fehl
     plt.show()
 
 
-# ----- Notiz nach Schritt 1: Symmetrie einer ODE und Erhaltungsgröße -----
+# ----- Schritt 5: Symmetrie einer ODE und Erhaltungsgröße -----
 def galois_lie_figure(k=0.25):
     """3 Panels: Links Galois (3 diskrete Nullstellen von x³ − 2; gezeichnet sind die 120°-Sprünge, die Untergruppe C₃
     der Galois-Gruppe S₃). Mitte Lie 'vorher'
@@ -466,7 +466,7 @@ def noether_pendulum_figure():
     plt.show()
 
 
-# ----- Schritt 2: Grenzzyklus und seltsamer Attraktor -----
+# ----- Schritt 6: Grenzzyklus und seltsamer Attraktor -----
 def _zehner(wert):
     """Zahl als Zehnerpotenz mit hochgestelltem Exponenten, z. B. 10⁻⁸ oder 3·10⁻⁵."""
     exponent = int(np.floor(np.log10(wert)))
@@ -534,7 +534,7 @@ def attractor_figure(abstand=1e-8, mu_vdp=1.0):
     plt.show()
 
 
-# ----- Schritt 3: Gradient, Divergenz und Rotation an einfachen Feldern -----
+# ----- Schritt 7: Gradient, Divergenz und Rotation an einfachen Feldern -----
 def _kreis_im_feld(ax, start, ende, mitte_start, mitte_ende):
     """Ein Kreis von Punkten am Anfang (orange) und nach dem Fluss (blau), je mit der Marke vom Mittelpunkt zum ersten
     Punkt: An ihr sieht man die Drehung."""
@@ -604,7 +604,7 @@ def operators_figure(punkt=(1.0, 0.5), zeit=0.5, radius=0.35):
     plt.show()
 
 
-# ----- Schritt 4: die drei Operatoren am Pendelfeld -----
+# ----- Schritt 8: die drei Operatoren am Pendelfeld -----
 def field_figure(mu=0.25, start_grad=150, radius=0.42, zeit=0.8):
     """Links: Höhenlinien der Energie E mit grad E (orange) und dem um 90° gedrehten Gradienten Ω grad E (blau), dem
     Feld des ungedämpften Pendels. Mitte: rot f als Farbe, dazu je ein Kreis von Anfangswerten an der Ruhelage unten
@@ -663,7 +663,7 @@ def field_figure(mu=0.25, start_grad=150, radius=0.42, zeit=0.8):
     plt.show()
 
 
-# ----- Schritt 5: von der Bilanz zur PDE -----
+# ----- Schritt 9: von der Bilanz zur PDE -----
 def balance_figure(breite=0.4, rauschen=0.012, alpha=0.15, modes=None, mu=0.25, menge=(1.6, 0.0, 0.55), t_wolke=4.0):
     """Links: Anfangskurve T(x, 0) auf dem Stab und ihr Strom j = −α ∂T/∂x, mit einer Zelle der Breite breite und den
     Strömen an ihren Rändern. Mitte: Mittelwert der Temperatur über den Stab für isolierte und für feste Enden, für
@@ -725,7 +725,7 @@ def balance_figure(breite=0.4, rauschen=0.012, alpha=0.15, modes=None, mu=0.25, 
     plt.show()
 
 
-# ----- Schritt 6: PDEs als Flächen über Ort und Zeit -----
+# ----- Schritte 10 bis 13: PDEs als Flächen über Ort und Zeit -----
 KANTE = "#9fb2c8"                                    # Gitterlinien auf den Flächen
 
 
@@ -945,7 +945,7 @@ def pde_types_figure(alpha=0.15, c=1.0):
     plt.show()
 
 
-# ----- Schritt 7: Funktionen als Vektoren -----
+# ----- Schritt 14: Funktionen als Vektoren -----
 def _blautoene(n):
     """n Blautöne von hell nach dunkel."""
     return [plt.cm.Blues(w) for w in np.linspace(0.45, 0.95, n)]
@@ -998,7 +998,7 @@ def basis_figure(kasten=(0.3, 0.6), terme=16, punkte=24):
     plt.show()
 
 
-# ----- Schritt 8: Operatoren und ihr Spektrum -----
+# ----- Schritt 15: Operatoren und ihr Spektrum -----
 def spectrum_figure(gitter=(10, 50, 200), kasten=(0.3, 0.6), alpha=0.15, zeit=0.05, zellen=8):
     """Links: die Matrix von d²/dx² auf zellen Zellen mit isolierten Enden, in Einheiten 1/Δx². Mitte: Beträge der
     Eigenwerte für die Gitter in gitter und für den Operator. Rechts: e^(tA) auf dem Kasten zu drei Zeiten vorwärts
@@ -1049,7 +1049,7 @@ def spectrum_figure(gitter=(10, 50, 200), kasten=(0.3, 0.6), alpha=0.15, zeit=0.
     plt.show()
 
 
-# ----- Schritt 9: [Q, P] = i, Weyl-Relation, Clock und Shift -----
+# ----- Schritt 16: [Q, P] = i, Weyl-Relation, Clock und Shift -----
 def weyl_figure(stufen=6, a=0.9, b=0.7, n_norm=300, n_weyl=40):
     """Links: Diagonale von −i [Q, P] auf stufen Niveaus. Mitte: Norm des Orts Q auf N Niveaus gegen √(2N). Rechts:
     Abweichung von der Weyl-Relation auf N Niveaus (auf dem Grundzustand und als Operatornorm) und von ZX = ωXZ für
