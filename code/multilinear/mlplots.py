@@ -1,7 +1,8 @@
-"""Notebook multilinear: Abbildungen (ein Produkt in fünf Algebren, Tensorprodukt und Rang,
-Tensoren im Quantencomputer und in der Bra-Ket-Notation, geteilte Indizes in der Ebene, Vektor und Kovektor, Differential und Gradient,
+"""Notebook multilinear: Abbildungen (ein Produkt in fünf Algebren,
+Bra-Ket-Notation, Vektor und Kovektor, Differential und Gradient,
 Zerlegung nach Symmetrie, Linear-, Bilinear- und Multilinearformen, Pullback, Tensoralgebra mit ihren Quotienten, Form und Grad 2, Keilprodukt als
-Fläche, lineare Abbildungen, Differentialformen, geometrisches Produkt, Raumzeit).
+Fläche, lineare Abbildungen, Differentialformen, geometrisches Produkt, Raumzeit, Tabelle der Grundobjekte, symmetrische
+Algebra, Weyl-Algebra).
 
 Farben: Blau = erste Sorte (u, Vektor, Vorzeichen +, antikommutative Algebren), Orange = zweite Sorte (v, Kovektor,
 Vorzeichen −, kommutative Algebren), Grün = Hervorhebung (Ergebnis, die Form), Grau = Hilfslinien.
@@ -11,7 +12,7 @@ import math
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
-from matplotlib.patches import Arc, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
+from matplotlib.patches import Arc, FancyArrowPatch, FancyBboxPatch, Polygon
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 import bilinear
@@ -169,69 +170,7 @@ def _feld(ax, ecke, breite, hoehe, hell, rand, linie=1.3):
                                 linewidth=linie, zorder=2))
 
 
-# ----- Schritt 1 -----
-def tensor_figure(u, v):
-    """Links u ⊗ v als Tabelle aller Produkte, rechts eine Summe zweier Produkttensoren, die selbst kein Produkt ist."""
-    fig = plt.figure(figsize=(9.6, 3.5))
-    gs = fig.add_gridspec(1, 5, width_ratios=[1.25, 0.25, 0.9, 0.9, 0.9])
-    u, v = np.asarray(u), np.asarray(v)
-    produkt = tensors.outer(u, v)
-    ax = fig.add_subplot(gs[0])
-    _raster(ax, np.ones_like(produkt), [[_zahl(c) for c in zeile] for zeile in produkt], [f"u = {_zahl(c)}" for c in u],
-            [f"v = {_zahl(c)}" for c in v], "u ⊗ v: jedes Produkt uᵢ·vⱼ", [LEER, BLAU_HELL], schrift=11,
-            fuss="Rang 1: Zeilen sind Vielfache von v")
-    teile = [(produkt + produkt.T, "u ⊗ v + v ⊗ u"), (produkt, "= u ⊗ v"), (produkt.T, "+ v ⊗ u")]
-    for k, (m, name) in enumerate(teile):
-        ax = fig.add_subplot(gs[2 + k])
-        rang = np.linalg.matrix_rank(m)
-        _raster(ax, np.full_like(m, rang), [[_zahl(c) for c in zeile] for zeile in m], ["", ""], ["", ""], name,
-                [LEER, BLAU_HELL, GRUEN_HELL], schrift=11, fuss=f"Rang {rang}")
-    _titel(fig, "Tensorprodukt und Rang: ein einzelnes Produkt und eine Summe von zweien")
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
-    plt.show()
-
-
-def circuit_figure(zustaende):
-    """Oben das Schaltbild des Bell-Zustands als Tensornetz: Kästen sind Tensoren, Linien sind Indizes. Darunter der Zustand
-    nach jedem Schritt als 2×2-Matrix mit Rang. Rechts der Aufwand eines Gatters als Matrix und als Kontraktion."""
-    fig = plt.figure(figsize=(13.5, 5.0))
-    gs = fig.add_gridspec(2, 3, left=0.02, right=0.62, bottom=0.09, top=0.84, wspace=0, hspace=0.42, height_ratios=[1, 1.15])
-    ax = fig.add_subplot(gs[0, :])
-    for y in (1, 0):
-        ax.plot([0.12, 2.85], [y, y], color=TINTE, linewidth=1.6, zorder=1)
-        ax.add_patch(Polygon([(0.0, y), (0.17, y + 0.24), (0.17, y - 0.24)], closed=True, facecolor=LEER, edgecolor=TINTE, linewidth=1.3, zorder=3))
-        ax.text(0.115, y, "0", ha="center", va="center", fontsize=10, color=TINTE, zorder=4)
-    for x, y, hoehe, name in ((1.0, 1, 0.52, "H"), (2.0, 0.5, 1.52, "CNOT")):
-        _feld(ax, (x - 0.16, y - hoehe / 2), 0.32, hoehe, BLAU_HELL, BLAU)
-        ax.text(x, y, name, ha="center", va="center", fontsize=11, color=BLAU_DUNKEL, fontweight="bold", zorder=4)
-    for x, y, name, summiert in ((0.5, 1, "i", True), (0.5, 0, "j", True), (1.5, 1, "k", True), (1.5, 0, "j", True), (2.5, 1, "a", False), (2.5, 0, "b", False)):
-        ax.text(x, y + 0.13, name, ha="center", va="bottom", fontsize=12.5, fontstyle="italic", fontweight="bold",
-                color=ORANGE_DUNKEL if summiert else GRUEN_DUNKEL, zorder=4)
-    ax.set_xlim(0, 3), ax.set_ylim(-0.45, 1.5)
-    _leer(ax, "Schaltbild als Tensornetz: orange Indizes werden summiert, grüne bleiben")
-    namen = [("Start: |00⟩", "i", "j"), ("nach H", "k", "j"), ("nach CNOT: Bell-Zustand", "a", "b")]
-    for k, (psi, (titel, zeile, spalte)) in enumerate(zip(zustaende, namen)):
-        ax = fig.add_subplot(gs[1, k])
-        rang = np.linalg.matrix_rank(psi)
-        _raster(ax, np.where(np.abs(psi) < 1e-12, 0, 2 if rang > 1 else 1), [[_zahl(round(float(c), 2)) for c in z] for z in psi],
-                [f"{zeile} = 0", f"{zeile} = 1"], [f"{spalte} = 0", f"{spalte} = 1"], titel, [LEER, BLAU_HELL, GRUEN_HELL], schrift=10,
-                fuss=f"Rang {rang}: " + ("verschränkt" if rang > 1 else "Produktzustand"))
-    ax = fig.add_axes([0.7, 0.13, 0.28, 0.71])
-    n = np.arange(1, 31)
-    voll, kontraktion = tensors.gate_cost(n)
-    for werte, farbe, name, ort, rechts in ((voll, ORANGE_DUNKEL, r"Matrix $2^n \times 2^n$: $4^n$", (19, 3e12), True),
-                                            (kontraktion, BLAU_DUNKEL, r"Kontraktion: $2 \cdot 2^n$", (17.3, 2e4), False)):
-        ax.plot(n, werte, color=farbe, linewidth=2.2)
-        ax.plot(20, werte[19], "o", color=farbe, markersize=6)
-        mantisse, hoch = f"{werte[19]:.1e}".split("e+")
-        ax.text(*ort, f"{name}\nbei 20 Qubits: {mantisse.replace('.', ',')} $\\cdot 10^{{{int(hoch)}}}$", color=farbe, fontsize=9.5,
-                ha="right" if rechts else "left", va="bottom" if rechts else "top")
-    ax.set_yscale("log"), ax.set_xlim(0, 31), ax.set_ylim(1, 1e19)
-    _achse(ax, "Ein Gatter auf einem von n Qubits", "Zahl der Qubits n", "Multiplikationen")
-    _titel(fig, "Tensoren im Quantencomputer: Ein Gatter anwenden heißt über den gemeinsamen Index summieren")
-    plt.show()
-
-
+# ----- Schritt 8 -----
 def bra_ket_figure(psi, phi, m):
     """Sechs Größen der Bra-Ket-Notation mit ihrer Form: Ket, Bra, Skalarprodukt, äußeres und Tensorprodukt und die Anwendung
     eines Operators auf einen Ket. Die Form zeigt, ob die Größe schrumpft, wächst oder gleich bleibt."""
@@ -255,95 +194,6 @@ def bra_ket_figure(psi, phi, m):
                 schrift=11, fuss=f"{n} × {s}")
     _titel(fig, "Bra-Ket-Notation: Ket und Bra sind Tensoren mit einem Index; das Skalarprodukt wird eine Zahl, das äußere und das Tensorprodukt wachsen")
     fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=2.0)
-    plt.show()
-
-
-# ----- Schritt 13 -----
-def _scheibe(ax, matrix, x0, fuss):
-    """Eine 2×2-Scheibe eines Tensors als Raster ab der Stelle x0, Zeilen x und Spalten y."""
-    for i in range(2):
-        for j in range(2):
-            wert = matrix[i, j]
-            ax.add_patch(Rectangle((x0 + j, 1 - i), 1, 1, facecolor=BLAU_HELL if wert else LEER, edgecolor="white", linewidth=1.5))
-            ax.text(x0 + j + 0.5, 1.5 - i, _zahl(wert), ha="center", va="center", fontsize=11, color=TINTE if wert else GRAU)
-        ax.text(x0 - 0.15, 1.5 - i, f"$x_{i + 1}$", ha="right", va="center", fontsize=10, color=TINTE)
-        ax.text(x0 + i + 0.5, 2.12, f"$y_{i + 1}$", ha="center", va="bottom", fontsize=10, color=TINTE)
-    ax.text(x0 + 1, -0.15, fuss, ha="center", va="top", fontsize=9, color=GRAU)
-
-
-def _orte(ax, orte, namen):
-    """Eingänge als Punkte in der Ebene; der letzte von drei Namen steht über dem Punkt."""
-    for k, ((x, y), name) in enumerate(zip(orte, namen)):
-        oben = k == 2
-        ax.plot(x, y, "o", color=TINTE, markersize=8, zorder=5)
-        ax.text(x, y + (0.07 if oben else -0.12), name, ha="center", va="bottom" if oben else "top", fontsize=12, fontstyle="italic", color=TINTE)
-
-
-def sharing_figure(draht, dreieck, winkel=8.0):
-    """Oben ein Index an zwei Orten (Draht) und an drei Orten (Dreieck), jeweils mit dem Diagonaltensor. Unten links der
-    Schatten des Dreiecks in einer Richtung mit den Schnitten, die die Punkte trennen; rechts die Schattenlänge für jede
-    Richtung, deren Mittel mal π/2 die Kosten gibt."""
-    draht, dreieck = np.asarray(draht, float), np.asarray(dreieck, float)
-    fig = plt.figure(figsize=(13.5, 7.0))
-    gs = fig.add_gridspec(2, 4, height_ratios=[1, 1.05], hspace=0.38, wspace=0.22, left=0.03, right=0.98, top=0.9, bottom=0.08)
-    ax = fig.add_subplot(gs[0, 0])
-    ax.plot(*draht.T, color=BLAU, linewidth=3)
-    _orte(ax, draht, "xy")
-    ax.text(*(draht.mean(axis=0) + (0, 0.07)), "$j$", ha="center", fontsize=12, color=BLAU_DUNKEL)
-    ax.text(0.5, 0.62, "$x_1y_1 + x_2y_2$", ha="center", fontsize=12, color=TINTE)
-    ax.text(0.5, -0.45, f"Kosten = Länge = {_zahl(tensors.half_perimeter(draht))}", ha="center", fontsize=10.5, color=GRUEN_DUNKEL, fontweight="bold")
-    ax.set_xlim(-0.3, 1.3), ax.set_ylim(-0.6, 1.05), ax.set_aspect("equal")
-    _leer(ax, "Draht: Index $j$ an zwei Orten")
-    ax = fig.add_subplot(gs[0, 1])
-    _scheibe(ax, tensors.diagonal(2), 0, "Einheitsmatrix: Rang 2 = 1 Bit")
-    ax.set_xlim(-1.3, 3.3), ax.set_ylim(-1.3, 2.7), ax.set_aspect("equal")
-    _leer(ax, "Tensor dazu: $\\delta_{ab}$, Form 2 × 2")
-    ax = fig.add_subplot(gs[0, 2])
-    ax.add_patch(Polygon(dreieck, facecolor=ORANGE_HELL, edgecolor=ORANGE, linewidth=2, linestyle="--"))
-    _orte(ax, dreieck, "xyw")
-    ax.text(*(dreieck.mean(axis=0) - (0, 0.05)), "$j$", ha="center", fontsize=12, color=ORANGE_DUNKEL)
-    ax.text(1.0, 0.6, "$x_1w_1y_1$\n$+\\,x_2w_2y_2$", ha="left", fontsize=11, color=TINTE)
-    ax.text(0.5, -0.45, f"Kosten = halber Umfang = {_zahl(tensors.half_perimeter(dreieck))}", ha="center", fontsize=10.5, color=GRUEN_DUNKEL, fontweight="bold")
-    ax.set_xlim(-0.3, 1.75), ax.set_ylim(-0.6, 1.05), ax.set_aspect("equal")
-    _leer(ax, "Dreieck: Index $j$ an drei Orten")
-    ax = fig.add_subplot(gs[0, 3])
-    ghz = tensors.diagonal(3)
-    _scheibe(ax, ghz[:, :, 0], 0, "Scheibe $w_1$"), _scheibe(ax, ghz[:, :, 1], 3, "Scheibe $w_2$")
-    raenge = sorted(set(tensors.cut_ranks(ghz).values()))
-    ax.text(2.5, -0.75, f"GHZ-Tensor: Rang {_zahl(raenge[0])} über jeden Schnitt" if len(raenge) == 1 else "", ha="center", va="top", fontsize=9, color=GRAU)
-    ax.set_xlim(-0.8, 5.3), ax.set_ylim(-1.3, 2.7), ax.set_aspect("equal")
-    _leer(ax, "Tensor dazu: $\\delta_{abc}$, Form 2 × 2 × 2")
-
-    ax = fig.add_subplot(gs[1, 0:2])
-    w = np.deg2rad(winkel)
-    g, quer = np.array([np.cos(w), np.sin(w)]), np.array([-np.sin(w), np.cos(w)])
-    ax.add_patch(Polygon(dreieck, facecolor=ORANGE_HELL, edgecolor=ORANGE, linewidth=1.5))
-    werte, fuss = dreieck @ g, -0.75 * quer
-    ax.plot(*zip(fuss + (werte.min() - 0.3) * g, fuss + (werte.max() + 0.4) * g), color=GRAU, linewidth=1)
-    for p, t, name in zip(dreieck, werte, "xyw"):
-        q = fuss + t * g
-        ax.plot(*zip(p, q), color=HELL, linewidth=1, linestyle=":")
-        ax.plot(*p, "o", color=TINTE, markersize=7), ax.plot(*q, "o", color=BLAU, markersize=6, zorder=4)
-        ax.text(*(q - 0.11 * quer), name, ha="center", va="center", fontsize=10, fontstyle="italic", color=TINTE)
-    ax.plot(*zip(fuss + werte.min() * g, fuss + werte.max() * g), color=BLAU, linewidth=4, solid_capstyle="butt", zorder=3)
-    for t in np.linspace(werte.min() + 0.08, werte.max() - 0.08, 5):           # Schnitte, die die Punkte trennen
-        q = fuss + t * g
-        ax.plot(*zip(q - 0.12 * quer, q + 1.7 * quer), color=GRUEN, linewidth=1, alpha=0.8)
-    ax.text(1.5, 0.95, "Jede grüne Linie ist ein Schnitt,\nder die Orte in zwei Gruppen\ntrennt. Der geteilte Index muss\nüber jeden Schnitt: Rang 2 = 1 Bit.\n\n"
-            "Kosten = trennende Schnitte,\ngemittelt über alle Richtungen\n= mittlere Schattenlänge · π/2", fontsize=9.5, color=TINTE, va="top")
-    ax.set_xlim(-0.5, 3.3), ax.set_ylim(-1.05, 1.15), ax.set_aspect("equal"), ax.set_anchor("W")
-    _leer(ax, f"Warum der halbe Umfang? Schatten des Dreiecks in der Richtung {_zahl(winkel)}°")
-
-    ax = fig.add_subplot(gs[1, 2:4])
-    grad = np.linspace(0, 180, 1441)
-    for orte, farbe, name in ((draht, BLAU, "Draht"), (dreieck, ORANGE, "Dreieck")):
-        laenge = tensors.shadow(orte, np.deg2rad(grad))
-        ax.plot(grad, laenge, color=farbe, linewidth=2.2, label=f"{name}: Mittel · π/2 = {de(tensors.index_cost(orte), '.3f')}")
-        ax.axhline(laenge[:-1].mean(), color=farbe, linewidth=1, linestyle="--")
-    ax.set_xlim(0, 180), ax.set_ylim(0, 1.3), ax.set_xticks(range(0, 181, 30))
-    ax.legend(frameon=False, fontsize=9.5, loc="upper center", ncol=2)
-    _achse(ax, "Schattenlänge je Richtung (gestrichelt: das Mittel)", "Richtung in Grad", "Schattenlänge")
-    _titel(fig, "Arithmetic Tensor Geometry: Ein Index an drei Orten kostet den halben Umfang, im Einheitsdreieck 1,5 statt 1")
     plt.show()
 
 
@@ -493,7 +343,7 @@ def gradient_figure(alpha, a):
     plt.show()
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 7 -----
 def symmetry_figure(u, v, groessen):
     """Links u ⊗ v als Summe aus symmetrischem und antisymmetrischem Teil; rechts die Teile von V ⊗ V ⊗ V je Dimension."""
     fig = plt.figure(figsize=(13.5, 4.2))
@@ -606,7 +456,7 @@ def family_tree_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 12 -----
+# ----- Schritt 15 -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.
@@ -657,7 +507,7 @@ def overview_figure(moden=2):
     plt.show()
 
 
-# ----- Schritt 10 -----
+# ----- Schritt 11 -----
 def _flaeche(ax, ecken, farbe, alpha=0.55, rand=None):
     ax.add_collection3d(Poly3DCollection([ecken], facecolor=farbe, edgecolor=rand or farbe, alpha=alpha, linewidth=1.2))
 
@@ -729,7 +579,7 @@ def wedge_figure(u, v, w):
     plt.show()
 
 
-# ----- Schritt 7 -----
+# ----- Schritt 6 -----
 def maps_figure(u, v):
     """Links eine Fläche mit ihrer Normalen, in der Mitte nach einer Scherung: A bildet die Fläche richtig ab, die
     Normale nicht. Rechts, welches Produkt mit welcher Abbildung verträglich ist."""
@@ -849,7 +699,7 @@ def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0
     plt.show()
 
 
-# ----- Schritt 10 -----
+# ----- Schritt 12 -----
 def product_figure(u, v):
     """Links die beiden Teile des Produkts an den Vektoren: Projektion (Skalarprodukt) und Fläche (Keilprodukt). In der
     Mitte das Produkt uv als Punkt mit den Koordinaten (Zahl, Fläche). Rechts die Multiplikationstafel von Cl(3)."""
@@ -895,7 +745,7 @@ def product_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 11 -----
+# ----- Schritt 13 -----
 def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
     von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
@@ -1082,3 +932,153 @@ def _diagramm(ax, a):
     ax.text(0.5, 0.5, f"Aᵀ = {bilinear._matrix(a.T)}\nPullback eines Kovektors", ha="center", va="center", fontsize=9.5,
             color=BLAU_DUNKEL)
     ax.set_title("Diagramm des Pullbacks", fontsize=10.5, color=TINTE, loc="left")
+
+
+# ----- Schritt 1: die Tabelle der multilinearen Algebra -----
+def _tupel(werte):
+    return "(" + ", ".join(_zahl(w) for w in werte) + ")"
+
+
+def table_figure(u, v, raum, kovektor=(1, 1), matrix=((1, 2), (2, 1)), faktoren=(1, 2, 3)):
+    """Links die Tabelle: Zahl der Eingänge (Zeilen) mal Art des Ergebnisses (Spalten); je Feld Name, Abbildung, Beispiel
+    und Typ des Tensors. Rechts die Fläche ω(a·u, b·v) für Vielfache der beiden Eingänge: linear in jeder Zeile und
+    jeder Spalte, quadratisch auf der Diagonale."""
+    u3, v3, w3 = (np.array(x) for x in raum)
+    flaeche = bilinear.value(bilinear.FLAECHE, u, v)
+    felder = [
+        [("Vektor", "ein Element von V", f"u = {_tupel(u)}", "Typ (1, 0)"),
+         ("Skalar", "eine Zahl", f"etwa {_zahl(flaeche)}", "Typ (0, 0)")],
+        [("Lineare Map", "V → W", f"M·u = {_tupel(np.array(matrix) @ np.array(u))}", "Typ (1, 1)"),
+         ("Linearform = Kovektor", "V → ℝ", f"α(u) = {_zahl(np.dot(kovektor, u))}", "Typ (0, 1)")],
+        [("Bilineare Map", "V × V → W", f"u × v = {_tupel(np.cross(u3, v3))}", "Typ (1, 2)"),
+         ("Bilinearform", "V × V → ℝ", f"g(u, v) = {_zahl(np.dot(u, v))},   ω(u, v) = {_zahl(flaeche)}", "Typ (0, 2)")],
+        [("Multilineare Map", "V × … × V → W", f"u × (v × w) = {_tupel(np.cross(u3, np.cross(v3, w3)))}", "Typ (1, k)"),
+         ("Multilinearform", "V × … × V → ℝ", f"det(u, v, w) = {_zahl(round(np.linalg.det(np.array(raum, float))))}", "Typ (0, k)")],
+    ]
+    zeilen = [("0 Eingänge", ""), ("1 Eingang", "linear"), ("2 Eingänge", "bilinear"), ("k Eingänge", "multilinear")]
+    fig = plt.figure(figsize=(13.5, 4.9))
+    gs = fig.add_gridspec(1, 2, width_ratios=[3.0, 1], wspace=0.1, left=0.01, right=0.97, top=0.88, bottom=0.07)
+    ax = fig.add_subplot(gs[0])
+    breite, hoehe, links = 4.3, 1.0, (2.0, 6.6)
+    for x, kopf, farbe in zip(links, ["Ergebnis: ein Vektor (Map)", "Ergebnis: eine Zahl (Form)"], [BLAU_DUNKEL, ORANGE_DUNKEL]):
+        ax.text(x + breite / 2, 4.95, kopf, ha="center", va="center", fontsize=10.5, color=farbe, fontweight="bold")
+    for i, ((kopf, art), paar) in enumerate(zip(zeilen, felder)):
+        y = 3.6 - 1.2 * i
+        ax.text(0.95, y + hoehe / 2 + (0.14 if art else 0), kopf, ha="center", va="center", fontsize=10.5, color=TINTE, fontweight="bold")
+        ax.text(0.95, y + hoehe / 2 - 0.2, art, ha="center", va="center", fontsize=9.5, color=GRAU)
+        for x, (name, pfeil, beispiel, typ), hell, rand, dunkel in zip(links, paar, [BLAU_HELL, ORANGE_HELL], [BLAU, ORANGE], [BLAU_DUNKEL, ORANGE_DUNKEL]):
+            _feld(ax, (x, y), breite, hoehe, hell, rand)
+            ax.text(x + 0.18, y + 0.72, name, ha="left", va="center", fontsize=10.5, color=TINTE, fontweight="bold", zorder=4)
+            ax.text(x + breite - 0.18, y + 0.72, pfeil, ha="right", va="center", fontsize=9.5, color=dunkel, zorder=4)
+            ax.text(x + 0.18, y + 0.3, beispiel, ha="left", va="center", fontsize=10, color=TINTE, zorder=4)
+            ax.text(x + breite - 0.18, y + 0.3, typ, ha="right", va="center", fontsize=9, color=GRAU, zorder=4)
+    ax.text(0.1, -0.42, f"Ebene: u = {_tupel(u)}, v = {_tupel(v)}, α = {_tupel(kovektor)}, M = [{' '.join(_zahl(c) for c in matrix[0])}; "
+            f"{' '.join(_zahl(c) for c in matrix[1])}].   Raum: u = {_tupel(u3)}, v = {_tupel(v3)}, w = {_tupel(w3)}.   "
+            "Jedes Feld ist ein Tensor.", fontsize=9, color=GRAU, ha="left", va="center")
+    ax.set_xlim(0, 11.1), ax.set_ylim(-0.7, 5.3)
+    _leer(ax)
+    ax = fig.add_subplot(gs[1])
+    werte = np.array([[bilinear.value(bilinear.FLAECHE, a * np.array(u), b * np.array(v)) for b in faktoren] for a in faktoren])
+    nummern = np.where(np.eye(len(faktoren), dtype=bool), 2, 1)
+    namen = lambda x: [x if f == 1 else f"{f}{x}" for f in faktoren]
+    _raster(ax, nummern, [[_zahl(w) for w in zeile] for zeile in werte], namen("u"), namen("v"), "Bilinear: ω(a·u, b·v) = a·b·ω(u, v)",
+            [LEER, BLAU_HELL, GRUEN_HELL], schrift=11,
+            fuss="Zeile und Spalte: " + ", ".join(_zahl(w) for w in werte[0]) + " (linear)\nDiagonale: "
+                 + ", ".join(_zahl(w) for w in np.diag(werte)) + " (quadratisch)")
+    _titel(fig, "Vektoren, Kovektoren, Maps und Forms in einer Tabelle; rechts, was „in jedem Eingang linear“ heißt")
+    plt.show()
+
+
+# ----- Schritt 10: symmetrische Algebra -----
+def symmetric_figure(u, v, n=3, grade=range(7), groesse=4):
+    """Links die Monome aʲbˡ als Gitterpunkte der Exponenten (alle Punkte: S(V); Exponenten 0 und 1: Λ(V)), darüber die
+    Koeffizienten von u·v im Grad 2. In der Mitte die Dimension je Grad über n Basisvektoren. Rechts der symmetrische
+    Teil von u ⊗ v, dasselbe Element als Matrix."""
+    alg = quotients.symmetric(2, ("a", "b"))
+    produkt = alg.vektor(u) * alg.vektor(v)
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.5, 4.4), gridspec_kw=dict(width_ratios=[1.25, 1.25, 1]))
+    for k in range(1, groesse + 1):
+        ax1.plot([k, 0], [0, k], color=HELL, linewidth=1.2, zorder=1)
+        ax1.text(k + 0.12, -0.42, f"Grad {k}", fontsize=8.5, color=GRAU, ha="center", rotation=0)
+    for j in range(groesse + 1):
+        for l in range(groesse + 1 - j):
+            ax1.scatter([j], [l], s=150, color=ORANGE, zorder=3)
+            if j <= 1 and l <= 1:
+                ax1.scatter([j], [l], s=420, facecolors="none", edgecolors=BLAU, linewidths=2.2, zorder=4)
+            wort, koeffizient = alg.wort((0,) * j + (1,) * l), produkt.teile.get((0,) * j + (1,) * l)
+            if koeffizient:
+                ax1.text(j + 0.16, l + 0.2, f"{_zahl(koeffizient)}·{wort}", fontsize=10.5, color=GRUEN_DUNKEL, fontweight="bold", zorder=5)
+            else:
+                ax1.text(j + 0.16, l + 0.2, wort, fontsize=9.5, color=TINTE, zorder=5)
+    ax1.scatter([], [], s=90, color=ORANGE, label="S(V): alle Punkte")
+    ax1.scatter([], [], s=160, facecolors="none", edgecolors=BLAU, linewidths=2, label="Λ(V): nur Exponenten 0 und 1")
+    ax1.legend(fontsize=8.5, loc="upper right", frameon=False)
+    ax1.set_xlim(-0.6, groesse + 0.9), ax1.set_ylim(-0.75, groesse + 0.9)
+    ax1.set_xticks(range(groesse + 1)), ax1.set_yticks(range(groesse + 1))
+    _achse(ax1, "Monome aʲbˡ als Gitterpunkte; grün: u·v", "Exponent j von a", "Exponent l von b")
+    grade = list(grade)
+    tabelle = quotients.dimension_frame(n, grade)
+    obergrenze = tabelle.iloc[1].max() * 1.12
+    for zeile, farbe, name, stil in [(0, GRAU, "T(V)", "--"), (1, ORANGE, "S(V)", "-"), (2, BLAU, "Λ(V)", "-")]:
+        werte = tabelle.iloc[zeile].to_numpy()
+        ax2.plot(grade, werte, stil, color=farbe, marker="o", markersize=5.5, linewidth=1.8, label=name, clip_on=True)
+        for k, w in zip(grade, werte):
+            if zeile and w < obergrenze:
+                ax2.text(k, w + obergrenze * (0.035 if zeile == 1 else -0.075), str(w), ha="center", fontsize=9, color=farbe, fontweight="bold")
+    ax2.set_ylim(-obergrenze * 0.1, obergrenze), ax2.set_xticks(grade)
+    ax2.legend(fontsize=9, loc="upper left", frameon=False)
+    _achse(ax2, f"Dimension je Grad für n = {n}: T(V) wächst wie {n}ᵏ", "Grad k", "Dimension")
+    sym = tensors.split(tensors.outer(u, v))[0]
+    _raster(ax3, np.ones((2, 2), dtype=int), [[_zahl(c) for c in zeile] for zeile in sym], ["a", "b"], ["a", "b"],
+            "Symmetrischer Teil von u ⊗ v", [LEER, ORANGE_HELL], schrift=12, fuss=f"als Polynom: {produkt}")
+    _titel(fig, f"Symmetrische Algebra: Die Faktoren vertauschen, u·v = {produkt} ist ein Polynom")
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    plt.show()
+
+
+# ----- Schritt 14: Weyl-Algebra -----
+def weyl_figure(u, v, stufen=4, grad=4):
+    """Links a = d/dx und b = x auf den Monomen xᵏ. In der Mitte der Kommutator [aʲ, bᵏ] in symmetrischer Ordnung: orange,
+    wo er gleich der Poisson-Klammer ist, grün mit Korrektur. Rechts Clifford- und Weyl-Algebra an u und v."""
+    fig = plt.figure(figsize=(13.5, 4.8))
+    gs = fig.add_gridspec(1, 3, width_ratios=[0.8, 1.6, 1.5], wspace=0.16, left=0.02, right=0.99, top=0.8, bottom=0.13)
+    ax = fig.add_subplot(gs[0])
+    for k in range(stufen + 1):
+        ax.plot([0.32, 0.68], [k, k], color=TINTE, linewidth=2.2, zorder=3)
+        ax.text(0.5, k + 0.13, "1" if k == 0 else "x" + (str(k).translate(quotients.HOCH) if k > 1 else ""), ha="center", fontsize=11, color=TINTE, fontweight="bold")
+        if k < stufen:
+            _pfeil(ax, (0.2, k + 0.08), (0.2, k + 0.92), ORANGE, 1.8)
+            ax.text(0.14, k + 0.5, "·1", ha="right", va="center", fontsize=9.5, color=ORANGE_DUNKEL)
+            _pfeil(ax, (0.8, k + 0.92), (0.8, k + 0.08), BLAU, 1.8)
+            ax.text(0.86, k + 0.5, f"·{k + 1}", ha="left", va="center", fontsize=9.5, color=BLAU_DUNKEL)
+    ax.text(0.2, stufen + 0.35, "b = x", ha="center", fontsize=10, color=ORANGE_DUNKEL, fontweight="bold")
+    ax.text(0.8, stufen + 0.35, "a = d/dx", ha="center", fontsize=10, color=BLAU_DUNKEL, fontweight="bold")
+    ax.text(0.5, -0.62, "(a·b − b·a)·xᵏ = (k + 1)·xᵏ − k·xᵏ = xᵏ", ha="center", fontsize=9.5, color=TINTE)
+    ax.set_xlim(-0.1, 1.1), ax.set_ylim(-0.9, stufen + 0.7)
+    _leer(ax, "Zwei Operatoren auf Polynomen")
+    ax = fig.add_subplot(gs[1])
+    nummern, texte = np.ones((grad, grad), dtype=int), [[""] * grad for _ in range(grad)]
+    for j in range(1, grad + 1):
+        for k in range(1, grad + 1):
+            klassisch, korrektur = quotients.quantum_correction(j, k)
+            texte[j - 1][k - 1] = quotients.monomial_text(klassisch) + ("\n+ " + quotients.monomial_text(korrektur) if korrektur else "")
+            nummern[j - 1, k - 1] = 2 if korrektur else 1
+    hoch = lambda x: [x + (str(k).translate(quotients.HOCH) if k > 1 else "") for k in range(1, grad + 1)]
+    _raster(ax, nummern, texte, hoch("a"), hoch("b"), "Kommutator [aʲ, bᵏ], symmetrisch geordnet", [LEER, ORANGE_HELL, GRUEN_HELL], schrift=9.5,
+            fuss="orange: gleich der Poisson-Klammer j·k·aʲ⁻¹bᵏ⁻¹     grün: mit Korrektur")
+    ax.set_aspect("auto")
+    ax = fig.add_subplot(gs[2])
+    w, cl = quotients.heisenberg(), quotients.clifford([1, 1], ("a", "b"))
+    x, y, p, q = w.vektor(u), w.vektor(v), cl.vektor(u), cl.vektor(v)
+    halb = quotients.Fraction(1, 2)
+    _kasten(ax, (2.0, 3.45), "Clifford: symmetrische Form g",
+            [f"u·v + v·u = {p * q + q * p} = 2·g(u, v)", "es bleibt der antisymmetrische Teil", f"½(u·v − v·u) = {(p * q - q * p) * halb}"],
+            BLAU_HELL, BLAU, breite=3.7, hoehe=1.45)
+    _kasten(ax, (2.0, 1.6), "Weyl: antisymmetrische Form ω",
+            [f"u·v − v·u = {x * y - y * x} = ω(u, v)", "es bleibt der symmetrische Teil", f"½(u·v + v·u) = {(x * y + y * x) * halb}"],
+            ORANGE_HELL, ORANGE, breite=3.7, hoehe=1.45)
+    ax.text(2.0, 0.42, f"u = {_zwei(u)},  v = {_zwei(v)}", ha="center", fontsize=9.5, color=GRAU)
+    ax.set_xlim(0, 4.0), ax.set_ylim(0, 4.4)
+    _leer(ax, "Die Form macht einen Teil des Produkts zur Zahl")
+    _titel(fig, "Weyl-Algebra: a·b − b·a = 1. Bis Grad 2 ist der Kommutator die Poisson-Klammer, ab Grad 3 kommt eine Korrektur hinzu")
+    plt.show()

@@ -8,7 +8,9 @@ multipliziert wird durch Hintereinanderschreiben. Jeder Quotient fügt eine Rela
 mit s = −1 (antikommutativ) oder s = +1 (kommutativ). Ohne Rest sind das die äußere und die symmetrische Algebra, mit
 einer Zahl als Rest die Clifford-Algebra (symmetrische Form) und die Weyl-Algebra (antisymmetrische Form), mit einem
 Vektor als Rest die einhüllende Algebra einer Lie-Algebra. Das Modul sortiert die Faktoren jedes Monoms mit dieser
-Relation aufsteigend (Normalform) und rechnet damit Produkte. Schritte 9 und 12. Keine Daten von außen.
+Relation aufsteigend (Normalform) und rechnet damit Produkte. Es zählt außerdem die Monome je Grad (Dimensionen von T(V),
+S(V) und Λ(V)) und rechnet in der Weyl-Algebra über a = d/dx und b = x Kommutatoren in symmetrischer Ordnung.
+Schritte 9, 10, 14 und 15. Keine Daten von außen.
 """
 import itertools
 from fractions import Fraction
@@ -263,7 +265,7 @@ def family_frame(u, v):
     return pd.DataFrame(zeilen).T
 
 
-# ----- Schritt 12: der Grad 2 der Algebren mit Form -----
+# ----- Schritt 15: der Grad 2 der Algebren mit Form -----
 def quadratics(alg):
     """Der Teil vom Grad 2, den die Form nicht zu einer Zahl macht: ¼(e_i·e_j − e_j·e_i) mit i < j in der
     Clifford-Algebra (antisymmetrisch), ½(e_i·e_j + e_j·e_i) mit i ≤ j in der Weyl-Algebra (symmetrisch).
@@ -355,3 +357,83 @@ def _vielfaches(m):
     if np.allclose(m, c * np.eye(len(m))):
         return f"{de(c.real, 'g')} · 1 = −j(j + 1)"
     return "kein Vielfaches der 1"
+
+
+# ----- Schritt 10: symmetrische Algebra -----
+def dimension_frame(n, grade):
+    """Dimension je Grad über n Basisvektoren, gezählt an den Monomen in Normalform: Tensoralgebra, symmetrische und äußere Algebra."""
+    algebren = {"T(V): nᵏ": tensor(n), "S(V): C(n+k−1, k)": symmetric(n), "Λ(V): C(n, k)": exterior(n)}
+    tabelle = pd.DataFrame({name: [dimension(alg, k) for k in grade] for name, alg in algebren.items()}, index=list(grade))
+    tabelle.index.name = "Grad k"
+    return tabelle.T
+
+
+# ----- Schritt 14: Weyl-Algebra über a = d/dx und b = x -----
+def heisenberg():
+    """Weyl-Algebra über zwei Erzeugern mit a·b − b·a = 1: a wirkt als d/dx, b als Multiplikation mit x."""
+    return weyl([[0, 1], [-1, 0]], ("a", "b"))
+
+
+def symmetrized(alg, j, k):
+    """Das symmetrisch geordnete Monom {aʲbᵏ}: Mittel über alle Reihenfolgen der j + k Faktoren."""
+    worte = sorted(set(itertools.permutations((0,) * j + (1,) * k)))
+    summe = Element(alg, {})
+    for w in worte:
+        summe = summe + alg.e(*w)
+    return summe * Fraction(1, len(worte))
+
+
+def symmetric_order(alg, element):
+    """Schreibt ein Element in symmetrisch geordneten Monomen: {(j, k): Koeffizient} mit element = Σ c·{aʲbᵏ}."""
+    rest, teile = element, {}
+    while rest.teile:
+        wort = max(rest.teile, key=lambda w: (len(w), w))
+        j, c = wort.count(0), rest.teile[wort]
+        teile[(j, len(wort) - j)] = c
+        rest = rest - symmetrized(alg, j, len(wort) - j) * c
+    return teile
+
+
+def quantum_correction(j, k):
+    """Kommutator [aʲ, bᵏ] in der Weyl-Algebra, in symmetrischer Ordnung, getrennt in den klassischen Teil
+    (Poisson-Klammer {aʲ, bᵏ} = j·k·aʲ⁻¹bᵏ⁻¹) und die Korrektur: zwei Wörterbücher {(Exponent a, Exponent b): Koeffizient}."""
+    alg = heisenberg()
+    a, b = alg.e(*(0,) * j), alg.e(*(1,) * k)
+    teile = symmetric_order(alg, a * b - b * a)
+    klassisch = {(j - 1, k - 1): teile.pop((j - 1, k - 1), 0)}
+    return klassisch, teile
+
+
+def monomial_text(teile):
+    """Summe symmetrisch geordneter Monome als Text: 9·{a²b²} − 3/2."""
+    text = ""
+    for (j, k), c in sorted(teile.items(), key=lambda t: -(t[0][0] + t[0][1])):
+        name = "".join(buchstabe + (str(hoch).translate(HOCH) if hoch > 1 else "") for buchstabe, hoch in (("a", j), ("b", k)) if hoch)
+        name = f"{{{name}}}" if j and k else name
+        stueck = _zahl(c) if not name else name if _zahl(c) == "1" else f"{_zahl(c)}·{name}"
+        text += (("−" if c < 0 else "") + stueck) if not text else ((" − " if c < 0 else " + ") + stueck)
+    return text or "0"
+
+
+def polynomial_check(grade=range(7)):
+    """(a·b − b·a) auf den Monomen xᵏ, mit a = d/dx und b = Multiplikation mit x: größte Abweichung von xᵏ."""
+    x = np.polynomial.Polynomial([0, 1])
+    fehler = 0.0
+    for k in grade:
+        p = x ** k
+        q = (x * p).deriv() - x * p.deriv()
+        fehler = max(fehler, np.abs((q - p).coef).max())
+    return fehler
+
+
+def weyl_text(u, v):
+    """Die Relation an u und v, auf Polynomen und im Vergleich mit der Clifford-Algebra."""
+    w, cl = heisenberg(), clifford([1, 1], ("a", "b"))
+    x, y, p, q = w.vektor(u), w.vektor(v), cl.vektor(u), cl.vektor(v)
+    klassisch, korrektur = quantum_correction(3, 3)
+    return (f"Weyl-Algebra: u·v = {x * y}, v·u = {y * x}, also u·v − v·u = {x * y - y * x} = ω(u, v). "
+            f"Symmetrischer Teil ½(u·v + v·u) = {(x * y + y * x) * Fraction(1, 2)}.\n"
+            f"Clifford-Algebra zum Vergleich: u·v + v·u = {p * q + q * p} = 2·g(u, v). Antisymmetrischer Teil ½(u·v − v·u) = {(p * q - q * p) * Fraction(1, 2)}.\n"
+            f"Auf Polynomen (a = d/dx, b = x): (a·b − b·a)·xᵏ = xᵏ für k = 0 bis 6: {'ja' if polynomial_check() < 1e-12 else 'nein'}.\n"
+            f"[a³, b³] = {monomial_text({**klassisch, **korrektur})}: "
+            f"Der erste Teil ist die Poisson-Klammer, der zweite die Korrektur.")

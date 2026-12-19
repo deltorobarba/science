@@ -4,7 +4,7 @@ Die Reste modulo n kann man addieren und multiplizieren (ein Ring). Teilen kann 
 (ein Körper). Körper mit p^k Elementen entstehen anders: als Polynome über GF(p), gerechnet modulo einem Polynom
 vom Grad k, das sich nicht zerlegen lässt. Dieses Modul zählt Nullteiler, sucht unzerlegbare Polynome durch
 Probedivision, baut die Körper als Additions- und Multiplikationstafel und prüft sie durch Abzählen. Der Körper mit
-256 Elementen ist der, in dem die Verschlüsselung AES rechnet. Schritt 9 des Notebooks. Keine Daten von außen.
+256 Elementen ist der, in dem die Verschlüsselung AES rechnet. Schritte 9 und 10 des Notebooks. Keine Daten von außen.
 """
 import itertools
 from math import gcd
@@ -15,6 +15,7 @@ import pandas as pd
 import groups
 
 HOCH = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+TIEF = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
 
 
 # ----- Die Ringe Z_n -----
@@ -28,6 +29,32 @@ def zero_divisors(n):
     """Reste a ≠ 0, zu denen es ein b ≠ 0 mit a·b = 0 gibt."""
     t = mul_table(n)
     return [a for a in range(1, n) if (t[a, 1:] == 0).any()]
+
+
+def ideals_frame(n):
+    """Alle echten Ideale I = (d) in ℤ_n: Elemente, Zahl der Nebenklassen, Faktorring ℤ_n/I und ob dieser ein Körper
+    ist (genau dann, wenn I maximal, also d eine Primzahl ist)."""
+    zeilen = []
+    for d in range(2, n):
+        if n % d == 0:
+            elem = ", ".join(str(x) for x in range(0, n, d))
+            null = zero_divisors(d)
+            zeilen.append({
+                "Ideal I": f"({d}) = {{{elem}}}",
+                "Nebenklassen": d,
+                "Faktorring ℤₙ/I": f"≅ ℤ{str(d).translate(TIEF)}",
+                "Nullteiler in ℤₙ/I": ", ".join(map(str, null)) if null else "keine",
+                "Faktorring ist": "Körper (I maximal)" if not null else "Ring mit Nullteilern",
+            })
+    return pd.DataFrame(zeilen).set_index("Ideal I")
+
+
+def matrix_ring_text():
+    """Kleines Beispiel für einen nicht-kommutativen Ring mit Nullteilern: 2×2-Matrizen."""
+    a, b = np.array([[1, 0], [0, 0]]), np.array([[0, 0], [1, 0]])
+    ba = b @ a
+    return (f"Nicht-kommutativer Ring (2×2-Matrizen): A·B = 0 mit A ≠ 0 und B ≠ 0 (Nullteiler), "
+            f"aber B·A = [[{ba[0, 0]}, {ba[0, 1]}], [{ba[1, 0]}, {ba[1, 1]}]] ≠ 0.")
 
 
 def _faktoren(n):

@@ -1,10 +1,9 @@
 """Notebook multilinear: Tensoren als multilineare Abbildungen und als Zahlenfelder.
 
 Ein Tensor nimmt mehrere Vektoren und ist in jedem linear; seine Komponenten in einer Basis sind ein Zahlenfeld. Das
-Modul bildet Tensorprodukte, enthält Gatter als Tensoren und die Bra-Ket-Rechnung, berechnet die Kosten eines Index, den
-mehrere Eingänge an Orten der Ebene teilen (Schnittränge, halber Umfang, mittlerer Schatten),
+Modul bildet Tensorprodukte,
 rechnet Komponenten von Vektoren und Kovektoren in eine andere Basis um, macht aus dem Differential mit der Metrik den
-Gradienten und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie. Schritte 1, 2, 3, 8 und 13. Keine Daten von außen.
+Gradienten und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie. Schritte 2, 3, 7 und 8. Keine Daten von außen.
 """
 import itertools
 import math
@@ -14,26 +13,13 @@ import pandas as pd
 
 from quotients import de
 
-# ----- Schritt 1: Tensorprodukt und Rang -----
+# ----- Schritt 8: Tensorprodukt und Rang -----
 def outer(*vektoren):
     """Tensorprodukt von Vektoren: das Feld aller Produkte ihrer Komponenten."""
     ergebnis = np.asarray(vektoren[0])
     for v in vektoren[1:]:
         ergebnis = np.multiply.outer(ergebnis, np.asarray(v))
     return ergebnis
-
-
-# ----- Schritt 1: Tensoren im Quantencomputer -----
-NULL = np.array([1, 0])                                            # Zustand |0⟩: ein Index mit zwei Werten
-H = np.array([[1, 1], [1, -1]]) / math.sqrt(2)                     # Hadamard-Gatter: Indizes (Ausgang, Eingang)
-CNOT = np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]]).reshape(2, 2, 2, 2)      # zwei Ausgänge, zwei Eingänge
-
-
-def gate_cost(n):
-    """Multiplikationen für ein Gatter auf einem von n Qubits: als Matrix auf dem ganzen Zustand (2ⁿ × 2ⁿ) und als
-    Kontraktion über einen Index (zwei Produkte je Amplitude)."""
-    n = np.asarray(n, float)
-    return 4.0 ** n, 2 * 2.0 ** n
 
 
 # ----- Schritt 2: Vektoren und Kovektoren -----
@@ -72,7 +58,7 @@ def gradient(alpha, a):
     return df, g, grad, df @ grad / laenge(grad), df @ df / laenge(df)
 
 
-# ----- Schritt 8: Symmetrie -----
+# ----- Schritt 7: Symmetrie -----
 def split(t):
     """Symmetrischer und antisymmetrischer Teil eines Tensors mit zwei Indizes."""
     t = np.asarray(t, float)
@@ -121,62 +107,3 @@ def mixed_text(n=3):
     gemischt = round(np.trace(projectors(n)[2]))
     return (f"n = {n}: {n ** 3} = {math.comb(n + 2, 3)} + {gemischt // 2} + {gemischt // 2} + {math.comb(n, 3)}. "
             f"Der gemischte Teil besteht aus zwei Kopien eines Raums der Dimension {gemischt // 2}.")
-
-
-# ----- Schritt 13: Arithmetic Tensor Geometry, geteilte Indizes in der Ebene -----
-def diagonal(eingaenge, d=2):
-    """Diagonaltensor Σⱼ eⱼ ⊗ … ⊗ eⱼ: ein Index mit d Werten, den alle Eingänge teilen. Zwei Eingänge geben die
-    Einheitsmatrix (ein Draht), drei den GHZ-Tensor."""
-    t = np.zeros((d,) * eingaenge, dtype=int)
-    t[(np.arange(d),) * eingaenge] = 1
-    return t
-
-
-def cut_ranks(t):
-    """Rang von t über jeden Schnitt: Die Eingänge werden in zwei Gruppen geteilt, jede Gruppe zu einem Index
-    zusammengefasst, und die entstehende Matrix hat einen Rang. Schlüssel ist die linke Gruppe."""
-    n, raenge = t.ndim, {}
-    for k in range(1, n // 2 + 1):
-        for links in itertools.combinations(range(n), k):
-            if 2 * k == n and 0 not in links:              # jede Zerlegung nur einmal
-                continue
-            rechts = tuple(i for i in range(n) if i not in links)
-            matrix = np.transpose(t, links + rechts).reshape(int(np.prod([t.shape[i] for i in links])), -1)
-            raenge[links] = int(np.linalg.matrix_rank(matrix))
-    return raenge
-
-
-def half_perimeter(orte):
-    """Halber Umfang der konvexen Hülle von zwei oder drei Punkten; für zwei Punkte ist das ihr Abstand."""
-    orte = np.asarray(orte, float)
-    if len(orte) not in (2, 3):
-        raise ValueError("nur für zwei oder drei Punkte")
-    return sum(np.linalg.norm(p - q) for p, q in itertools.combinations(orte, 2)) / (len(orte) - 1)
-
-
-def shadow(orte, winkel):
-    """Länge des Schattens der Punkte auf einer Geraden mit dem gegebenen Winkel (Bogenmaß). So viele parallele
-    Schnitte je Längeneinheit trennen die Punkte in dieser Richtung."""
-    richtung = np.stack([np.cos(winkel), np.sin(winkel)], axis=-1)
-    werte = richtung @ np.asarray(orte, float).T
-    return werte.max(axis=-1) - werte.min(axis=-1)
-
-
-def index_cost(orte, d=2, stufen=3600):
-    """Kosten eines geteilten Index mit d Werten: mittlerer Schatten über alle Richtungen mal π/2, mal log₂ d Bit.
-    Für konvexe Figuren ist das nach Cauchy der halbe Umfang."""
-    winkel = np.linspace(0, np.pi, stufen, endpoint=False)
-    return float(np.pi / 2 * shadow(orte, winkel).mean() * math.log2(d))
-
-
-def sharing_frame(beispiele, d=2):
-    """Je Beispiel (Name → Orte der Eingänge): Form des Diagonaltensors, Rang über jeden Schnitt, halber Umfang und die
-    Kosten aus dem mittleren Schatten."""
-    zeilen = []
-    for name, orte in beispiele.items():
-        t = diagonal(len(orte), d)
-        zeilen.append({"geteilter Index": name, "Eingänge": len(orte), "Form": " × ".join(map(str, t.shape)),
-                       "Rang je Schnitt": ", ".join(map(str, cut_ranks(t).values())),
-                       "halber Umfang": de(half_perimeter(orte), ".3f"),
-                       "mittlerer Schatten · π/2": de(index_cost(orte, d), ".3f")})
-    return pd.DataFrame(zeilen).set_index("geteilter Index")

@@ -14,6 +14,8 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
+import characters
+import fields
 import groups
 import modular
 import molecules
@@ -69,18 +71,18 @@ def structure_figure(eine, zwei):
             (0, "Magma", "", kurz(eine, "Magma"), "", True),
             (1, "Halbgruppe", "+ assoziativ", kurz(eine, "Halbgruppe"), "", True),
             (2, "Monoid", "+ neutrales Element", kurz(eine, "Monoid"), "", True),
-            (3, "Gruppe", "+ Inverse", kurz(eine, "Gruppe"), "Schritte 2 bis 8", True),
-            (4, "abelsche Gruppe", "+ kommutativ", kurz(eine, "abelsche Gruppe"), "Schritte 4 und 10", True)]),
+            (3, "Gruppe", "+ Inverse", kurz(eine, "Gruppe"), "Schritte 2 bis 8, 12", True),
+            (4, "abelsche Gruppe", "+ kommutativ", kurz(eine, "abelsche Gruppe"), "Schritte 4 und 13", True)]),
         ("Zwei Verknüpfungen, + und ·", "mit + abelsche Gruppe, mit · Monoid, · distributiv über +", ORANGE, ORANGE_HELL, [
             (0, "Ring", "", kurz(zwei, "Ring"), "", True),
             (1, "kommutativer Ring", "+ · ist kommutativ", kurz(zwei, "kommutativer Ring"), "Schritt 9", True),
             (2, "Integritätsbereich", "+ keine Nullteiler", kurz(zwei, "Integritätsbereich"), "", True),
-            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 9 und 11", True)]),
+            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 10 und 11", True)]),
         ("Dazu Skalare, die Elemente strecken", "abelsche Gruppe mit Skalaren aus einem Ring", GRUEN, GRUEN_HELL, [
             (0, "Modul", "", "Z₆ über den ganzen Zahlen", "", True),
-            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritt 9", True),
+            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritte 10 und 11", True),
             (2, "Algebra", "+ Produkt zweier Vektoren", "Matrizen, Polynome", "", True),
-            (3, "Darstellung", "", "Gruppe wirkt auf einem Vektorraum", "Schritte 7 und 8", False)])]
+            (3, "Darstellung", "", "Gruppe wirkt auf einem Vektorraum", "Schritte 7, 8 und 12", False)])]
     fig, ax = plt.subplots(figsize=(13, 7.0))
     breite, hoehe = 0.86, 0.56
 
@@ -312,6 +314,43 @@ def coloring_figure(bahnen, farben=("white", BLAU, ORANGE)):
 
 
 # ----- Schritt 7 -----
+def representation_figure(g, basis, elemente=("e", "r", "r²", "s")):
+    """Oben die 4×4-Permutationsmatrizen P(g) auf den Ecken des Quadrats, unten dieselben Symmetrien nach demselben
+    Basiswechsel Uᵀ P(g) U: Alle zerfallen gleichzeitig in drei irreduzible Blöcke (1×1 blau, 1×1 orange, 2×2 grün)."""
+    ps, bs = characters.block_diagonalize(g, basis)
+    fig, achsen = plt.subplots(2, len(elemente), figsize=(13.2, 6.2))
+    ecken = ["E1", "E2", "E3", "E4"]
+    neu = ["v₁", "v₂", "v₃", "v₄"]
+    block_farben = np.zeros((4, 4), dtype=int)
+    block_farben[0, 0] = 1
+    block_farben[1, 1] = 2
+    block_farben[2:4, 2:4] = 3
+    labels = {"e": "e (0°)", "r": "r (90°)", "r²": "r² (180°)", "s": "s (Spiegelung)", "sr": "sr (Diagonale)"}
+    fmt = lambda v: "0" if abs(v) < 1e-9 else f"{int(round(v))}" if abs(v - round(v)) < 1e-9 else f"{v:.1f}"
+
+    for col, name in enumerate(elemente):
+        idx = g.names.index(name)
+        p, b = ps[idx], bs[idx]
+        ax_o, ax_u = achsen[0, col], achsen[1, col]
+        _tafel(ax_o, (np.abs(p) > 0.5).astype(int), [[fmt(x) for x in z] for z in p], ecken, ecken,
+               f"P({labels.get(name, name)})", "", "Eckenbasis" if col == 0 else "", ["#eef1f4", BLAU_HELL], schrift=10)
+        _tafel(ax_u, block_farben, [[fmt(x) for x in z] for z in b], neu, neu,
+               f"Uᵀ·P({name})·U", "", "Blockbasis" if col == 0 else "", ["#eef1f4", BLAU_HELL, ORANGE_HELL, GRUEN_HELL], schrift=10)
+        for (x0, y0, w, h, rand) in [(-0.48, -0.48, 0.96, 0.96, BLAU),
+                                     (0.52, 0.52, 0.96, 0.96, ORANGE),
+                                     (1.52, 1.52, 1.96, 1.96, GRUEN)]:
+            ax_u.add_patch(Rectangle((x0, y0), w, h, fill=False, edgecolor=rand, linewidth=1.8))
+        b1, b2, b3 = int(round(b[0, 0])), int(round(b[1, 1])), int(round(np.trace(b[2:4, 2:4])))
+        s_txt = f"Spur = {b1 + b2 + b3}  ({b1} + {b2} + {b3})".replace("+ -", "− ")
+        ax_u.set_xlabel(s_txt, fontsize=9, color=TINTE, labelpad=6)
+
+    fig.suptitle("Darstellung von D₄: Oben 4×4-Permutationen auf Ecken, unten nach Basiswechsel U als Blöcke 1 + 1 + 2 (χ₁ blau, χ₃ orange, χ₅ grün)",
+                 fontsize=10.8, color=TINTE, x=0.01, y=0.98, ha="left")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+# ----- Schritt 8 -----
 def degeneracy_figure(zufall, mittel, stufen_vorher, stufen_nachher, name):
     """Links eine zufällige symmetrische Matrix, in der Mitte ihr Mittel über die Gruppe (nur wenige verschiedene
     Zahlen), rechts die Eigenwerte davor und danach; an jedem Strich steht, wie oft der Eigenwert vorkommt."""
@@ -344,7 +383,7 @@ def degeneracy_figure(zufall, mittel, stufen_vorher, stufen_nachher, name):
     plt.show()
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 12 -----
 ACHSENFARBE = {2: GRAU, 3: ORANGE, 4: GRUEN, 5: "#8e5bd0", 6: BLAU}
 
 
@@ -559,6 +598,50 @@ def _formel(symbole):
 
 
 # ----- Schritt 9 -----
+def rings_figure(n=12, teiler=(3, 4)):
+    """Links und Mitte die Multiplikationstafeln der Ringe Z_6 und Z_8 (orange: Nullteiler, grün: Einheiten mit Produkt 1).
+    Rechts zwei Ideale (d) in Z_n und ihre Faktorringe Z_n/(d) ≅ Z_d: ein maximales Ideal gibt einen Körper, ein
+    nicht-maximales einen Ring mit Nullteilern."""
+    tief = lambda k: str(k).translate(fields.TIEF)
+    fig = plt.figure(figsize=(13.5, 4.7))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1.05, 1.65], wspace=0.28, left=0.04, right=0.98, top=0.77, bottom=0.07)
+    for idx, (name, m) in enumerate([("Z₆: Ring mit Nullteilern", 6), ("Z₈: Ring mit Nullteilern", 8)]):
+        ax = fig.add_subplot(gs[idx])
+        t = fields.mul_table(m)
+        innen = np.zeros_like(t)
+        innen[1:, 1:] = 1
+        farbe = np.where((t == 0) & (innen == 1), 1, np.where(t == 1, 2, 0))
+        _tafel(ax, farbe, t.astype(str), range(m), range(m), name, "b", "a", ["#eef1f4", ORANGE_HELL, GRUEN_HELL], schrift=8.5)
+
+    ax = fig.add_subplot(gs[2])
+    ax.set_xlim(0, 10), ax.set_ylim(0, 6.2), ax.axis("off")
+    ax.set_title(f"Ideale und Faktorringe in Z{tief(n)}", fontsize=10.5, color=TINTE, loc="left", pad=12)
+    for y0, d in zip((3.35, 0.25), teiler):
+        null = fields.zero_divisors(d)
+        elem = ", ".join(str(x) for x in range(0, n, d))
+        hell, rand = (GRUEN_HELL, GRUEN) if not null else (ORANGE_HELL, ORANGE)
+        kopf = f"Ideal I = ({d}) = {{{elem}}}  →  " + ("maximal" if not null else "nicht maximal")
+        fuss = (f"Faktorring Z{tief(n)}/({d}) ≅ Z{tief(d)}: "
+                + ("keine Nullteiler → Körper" if not null else f"Nullteiler {', '.join(map(str, null))} → kein Körper"))
+        ax.add_patch(FancyBboxPatch((0.05, y0), 9.9, 2.55, boxstyle="round,pad=0.05,rounding_size=0.18",
+                                    facecolor=hell, edgecolor=rand, linewidth=1.3))
+        ax.text(0.35, y0 + 2.22, kopf, fontsize=9.2, fontweight="bold", color=TINTE, va="center")
+        breit = 9.2 / d
+        for r in range(d):
+            klasse = ", ".join(str(x) for x in range(r, n, d))
+            x0 = 0.4 + r * breit
+            ax.add_patch(FancyBboxPatch((x0, y0 + 0.82), breit - 0.22, 1.05, boxstyle="round,pad=0.03,rounding_size=0.12",
+                                        facecolor="white", edgecolor=rand, linewidth=1.0))
+            ax.text(x0 + (breit - 0.22) / 2, y0 + 1.56, f"{r} + I", fontsize=8.8, fontweight="bold", color=TINTE, ha="center", va="center")
+            ax.text(x0 + (breit - 0.22) / 2, y0 + 1.08, f"{{{klasse}}}", fontsize=7.6, color=GRAU, ha="center", va="center")
+        ax.text(0.35, y0 + 0.34, fuss, fontsize=8.6, color=TINTE, va="center")
+
+    fig.suptitle("Ringe, Nullteiler und Faktorringe: orange = Nullteiler (a·b = 0), grün = Einheit (a·b = 1) / Körper",
+                 fontsize=11, color=TINTE, x=0.01, y=0.96, ha="left")
+    plt.show()
+
+
+# ----- Schritt 10 -----
 def ring_figure(tafeln):
     """Multiplikationstafeln nebeneinander. Orange: Produkt 0 aus zwei Faktoren ungleich 0 (Nullteiler). Grün:
     Produkt 1 (die beiden Faktoren sind zueinander invers). In einem Körper hat jede Zeile außer der ersten ein grünes
@@ -578,7 +661,7 @@ def ring_figure(tafeln):
     plt.show()
 
 
-# ----- Schritt 10 -----
+# ----- Schritt 13 -----
 def order_figure(a, n, t, erfolg):
     """Links die Folge a^x modulo n mit ihrer Periode, in der Mitte die Verteilung der Messwerte nach der
     Fourier-Transformation (Spitzen bei Vielfachen von Q/r), rechts der Anteil der a, mit denen die Zerlegung

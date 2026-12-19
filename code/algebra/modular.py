@@ -4,7 +4,7 @@ Die Reste 0 … n-1 bilden mit der Addition die zyklische Gruppe Z_n. Die Reste,
 der Multiplikation die Einheitengruppe (Z/n)^×. Dieses Modul bestimmt Ordnungen und Erzeuger durch Ausprobieren,
 rechnet ein kleines RSA-Beispiel und zerlegt eine Zahl N über die Ordnung eines Elements (der klassische Teil von
 Shors Algorithmus; die Ordnung wird hier durch Ausprobieren gefunden, ein Quantenrechner fände sie schnell).
-Schritte 4 und 10 des Notebooks. Keine Daten von außen.
+Schritte 4 und 13 des Notebooks. Keine Daten von außen.
 """
 from fractions import Fraction
 from math import gcd

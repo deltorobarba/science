@@ -3,7 +3,7 @@
 Die Geometrien der Moleküle entstehen aus Bindungslängen und Winkeln der Lehrbücher. PySCF erkennt die Punktgruppe
 und rechnet Hartree-Fock; dieses Modul sucht dazu alle Symmetrieoperationen als 3×3-Matrizen, baut daraus die Gruppe
 als Tafel (Modul groups), ordnet jedes Energieniveau einer irreduziblen Darstellung zu (Modul characters) und sucht
-bei ebenen Molekülen die π-Orbitale. Schritt 8 des Notebooks. Keine Daten von außen.
+bei ebenen Molekülen die π-Orbitale. Schritt 12 des Notebooks. Keine Daten von außen.
 """
 import itertools
 
@@ -254,7 +254,7 @@ def _komma(x, stellen=2):
 
 def fock_text(mol, rechnung, g, ops):
     """Vorhersage gegen Rechnung. Hartree-Fock liefert die Fock-Matrix; ihre Eigenwerte sind die Orbitalenergien.
-    Sie vertauscht mit jeder Symmetrieoperation, also kommt nach Schritt 7 jede Energie so oft vor, wie die
+    Sie vertauscht mit jeder Symmetrieoperation, also kommt nach Schritt 8 jede Energie so oft vor, wie die
     irreduzible Darstellung ihres Orbitals groß ist. Die Vorhersage folgt allein aus der Gruppe: Die Basisfunktionen
     zerfallen in irreduzible Darstellungen, je Vorkommen ein Niveau."""
     d, f = ao_matrices(mol, ops), rechnung.get_fock()
