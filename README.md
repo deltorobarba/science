@@ -11,10 +11,10 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 *Machine Learning and Quantum Research Engineer at Google Cloud*
 
 **Maths & Science**
-* [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Tensor algebra, geometric algebra, differential forms
 * [Abstract Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, molecular symmetry, finite fields, Galois
+* [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Tensor algebra, geometric algebra, differential forms
 * [Lie Algebra](https://github.com/deltorobarba/science/blob/main/code/lie.ipynb): Exponential map, rotations, BCH, SU(2), clock and shift
-* [Analysis](https://github.com/deltorobarba/science/blob/main/code/analysis.ipynb): ODE, vector calculus, PDE, functional analysis, calculus of variations, neural operators
+* [Analysis](https://github.com/deltorobarba/science/blob/main/code/analysis.ipynb): ODE, vector calculus, PDE, functional analysis, calculus of variations
 * [Galaxies & Nebulae](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51, M16, Hubble mosaic, spiral arms, warp, rotation curves
 
 **Quantum Computing**
