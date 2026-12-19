@@ -10,7 +10,8 @@ einer Zahl als Rest die Clifford-Algebra (symmetrische Form) und die Weyl-Algebr
 Vektor als Rest die einhüllende Algebra einer Lie-Algebra. Das Modul sortiert die Faktoren jedes Monoms mit dieser
 Relation aufsteigend (Normalform) und rechnet damit Produkte. Es zählt außerdem die Monome je Grad (Dimensionen von T(V),
 S(V) und Λ(V)) und rechnet in der Weyl-Algebra über a = d/dx und b = x Kommutatoren in symmetrischer Ordnung.
-Schritte 9, 10, 14 und 15. Keine Daten von außen.
+Für U(so(3)) stellt es die Darstellungen Spin j auf und wertet das Casimir-Element aus.
+Schritte 9, 10, 15, 16 und 17. Keine Daten von außen.
 """
 import itertools
 from fractions import Fraction
@@ -265,7 +266,7 @@ def family_frame(u, v):
     return pd.DataFrame(zeilen).T
 
 
-# ----- Schritt 15: der Grad 2 der Algebren mit Form -----
+# ----- Schritt 17: der Grad 2 der Algebren mit Form -----
 def quadratics(alg):
     """Der Teil vom Grad 2, den die Form nicht zu einer Zahl macht: ¼(e_i·e_j − e_j·e_i) mit i < j in der
     Clifford-Algebra (antisymmetrisch), ½(e_i·e_j + e_j·e_i) mit i ≤ j in der Weyl-Algebra (symmetrisch).
@@ -275,7 +276,7 @@ def quadratics(alg):
     return {(i, j): Fraction(1, 2) * (alg.e(i, j) + alg.e(j, i)) for i, j in itertools.combinations_with_replacement(range(alg.n), 2)}
 
 
-# ----- Schritt 9: einhüllende Algebra -----
+# ----- Schritte 9 und 16: einhüllende Algebra -----
 def so3_brackets():
     """Strukturkonstanten der Drehungen: [e_i, e_j] = ε_ijk e_k."""
     c = np.zeros((3, 3, 3), dtype=int)
@@ -368,7 +369,7 @@ def dimension_frame(n, grade):
     return tabelle.T
 
 
-# ----- Schritt 14: Weyl-Algebra über a = d/dx und b = x -----
+# ----- Schritt 15: Weyl-Algebra über a = d/dx und b = x -----
 def heisenberg():
     """Weyl-Algebra über zwei Erzeugern mit a·b − b·a = 1: a wirkt als d/dx, b als Multiplikation mit x."""
     return weyl([[0, 1], [-1, 0]], ("a", "b"))
@@ -437,3 +438,84 @@ def weyl_text(u, v):
             f"Auf Polynomen (a = d/dx, b = x): (a·b − b·a)·xᵏ = xᵏ für k = 0 bis 6: {'ja' if polynomial_check() < 1e-12 else 'nein'}.\n"
             f"[a³, b³] = {monomial_text({**klassisch, **korrektur})}: "
             f"Der erste Teil ist die Poisson-Klammer, der zweite die Korrektur.")
+
+
+# ----- Schritt 16: einhüllende Algebra von so(3) -----
+def so3(namen=("x", "y", "z")):
+    """U(so(3)) mit [x, y] = z, [y, z] = x, [z, x] = y: Die Klammer zweier Vektoren ist ihr Kreuzprodukt."""
+    return enveloping(so3_brackets(), list(namen))
+
+
+def _raum(vektor):
+    """Vektor der Ebene als Vektor des Raums (dritte Komponente 0)."""
+    return list(vektor) + [0] * (3 - len(vektor))
+
+
+def spin_matrices(j):
+    """Darstellung Spin j von so(3): Matrizen X, Y, Z der Größe 2j + 1 mit [X, Y] = Z (X = −i·J_x und so weiter)."""
+    m = np.arange(j, -j - 1, -1)
+    hebt = np.diag(np.sqrt(j * (j + 1) - m[1:] * (m[1:] + 1)), 1)          # J₊: von m nach m + 1
+    jx, jy, jz = (hebt + hebt.T) / 2, (hebt - hebt.T) / 2j, np.diag(m).astype(complex)
+    return [-1j * jx, -1j * jy, -1j * jz]
+
+
+def spin_text(j):
+    """Spin als Text: 0, 1/2, 1, 3/2."""
+    bruch = Fraction(j).limit_denominator(2)
+    return str(bruch.numerator) if bruch.denominator == 1 else f"{bruch.numerator}/{bruch.denominator}"
+
+
+def casimir_values(spins=(0, 0.5, 1, 1.5, 2)):
+    """C = x² + y² + z² in der Darstellung Spin j: Größe der Matrizen, Wert c mit C = c·1, Abweichung von c·1 und
+    größte Abweichung der drei Klammern [X, Y] = Z, [Y, Z] = X, [Z, X] = Y."""
+    alg = so3()
+    x, y, z = alg.e(0), alg.e(1), alg.e(2)
+    casimir, zeilen = x * x + y * y + z * z, []
+    for j in spins:
+        m = spin_matrices(j)
+        c = evaluate(casimir, m)
+        wert = float(c[0, 0].real)
+        klammer = max(float(np.abs(m[a] @ m[b] - m[b] @ m[a] - m[k]).max()) for a, b, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)))
+        zeilen.append({"j": j, "dimension": len(c), "wert": wert, "rest": float(np.abs(c - wert * np.eye(len(c))).max()), "klammer": klammer})
+    return zeilen
+
+
+def orderings():
+    """Die sechs Reihenfolgen von x, y, z in Normalform: [(Reihenfolge als Text, {Monom als Text: Koeffizient})]."""
+    alg = so3()
+    return [("·".join(alg.namen[i] for i in folge), {alg.wort(w): c for w, c in alg.e(*folge).teile.items()})
+            for folge in itertools.permutations(range(3))]
+
+
+def rest_rows(u, v):
+    """Dasselbe Produkt u·v mit drei Arten von Rest in der Relation y·x = x·y − Rest: 0, eine Zahl, ein Vektor."""
+    zeilen = []
+    for alg, kurz, rest, relation in ((symmetric(2, ("x", "y")), "Symmetrische Algebra S(V)", "Rest 0", "y·x = x·y"),
+                                      (weyl([[0, 1], [-1, 0]], ("x", "y")), "Weyl-Algebra W(V, ω)", "Rest ist eine Zahl", "y·x = x·y − 1"),
+                                      (so3(), "Einhüllende Algebra U(so(3))", "Rest ist ein Vektor", "y·x = x·y − z")):
+        a, b = alg.vektor(list(u) + [0] * (alg.n - len(u))), alg.vektor(list(v) + [0] * (alg.n - len(v)))
+        zeilen.append({"name": kurz, "rest": rest, "relation": relation, "produkt": str(a * b), "kommutator": str(a * b - b * a)})
+    return zeilen
+
+
+def enveloping_text(u, v, spins=(0.5, 1, 1.5, 2)):
+    """Vier Sätze zu U(so(3)): das Produkt u·v mit seinem Kommutator, Umordnen und Dimensionen, das Zentrum bis Grad 2
+    und der Wert des Casimir-Elements in den Darstellungen Spin j."""
+    alg = so3()
+    x, y, z = alg.e(0), alg.e(1), alg.e(2)
+    a, b = alg.vektor(_raum(u)), alg.vektor(_raum(v))
+    kreuz = np.cross(_raum(u), _raum(v))
+    casimir = x * x + y * y + z * z
+    zentrum, groesse = center(alg, 2)
+    vertauscht = all((casimir * e - e * casimir).betrag() == 0 for e in (x, y, z))
+    allein = len(zentrum) == 2 and _parallel([e for e in zentrum if e.grade() != [0]], casimir)
+    werte = casimir_values(spins)
+    treu = max(max(w["rest"], w["klammer"]) for w in werte) < 1e-12
+    return (f"U(so(3)) mit [x, y] = z, [y, z] = x, [z, x] = y: u·v = {a * b}, v·u = {b * a}, also u·v − v·u = {a * b - b * a} = [u, v], "
+            f"das Kreuzprodukt u × v = ({', '.join(de(k, 'g') for k in kreuz)}).\n"
+            f"Umordnen: z·y·x = {z * y * x}. Dimension je Grad 0 bis 4: {', '.join(str(dimension(alg, k)) for k in range(5))}, "
+            f"wie bei den Polynomen in x, y, z.\n"
+            f"C = x² + y² + z² vertauscht mit x, y und z: {'ja' if vertauscht else 'nein'}. Unter den {groesse} Monomen bis Grad 2 "
+            f"vertauschen nur 1 und C mit allem: {'ja' if allein else 'nein'}.\n"
+            f"In der Darstellung Spin j ist C = −j(j + 1)·1: " + ", ".join(f"j = {spin_text(w['j'])}: {de(w['wert'], 'g')}" for w in werte)
+            + f". Die Matrizen erfüllen die drei Klammern: {'ja' if treu else 'nein'}.")
