@@ -1,9 +1,9 @@
 """Notebook qubits: Abbildungen (Karte eines Chips, Ketten, Zerfallskurven, Umkehrpulse, Auslesen, Gatterfehler,
-3-Qubit-QFT auf Bloch-Kugeln, Verschränkung als Rang).
+3-Qubit-QFT auf Bloch-Kugeln, Verschränkung als Rang, Bloch-Kugel mit den Zuständen auf den Achsen als Bild zur Einführung).
 
 Farben: Blau = Messung auf dem IBM-Prozessor (Simulation oder Hardware), Orange = Wert aus den Kalibrierdaten bzw.
 Vorhersage, Grün = Google Willow, Grau gestrichelt = Rechnung ohne Fehler. In der Abbildung zur Verschränkung: Blau = Grundzustand der
-Ising-Kette, Orange = Zufallszustand.
+Ising-Kette, Orange = Zufallszustand. In der Bloch-Kugel der Einführung: Blau = Zustand, Orange = Polarwinkel θ, Grün = Azimut φ.
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -349,4 +349,106 @@ def entanglement_figure(feld, fehler, n=12, groessen=(4, 6, 8, 10, 12, 14)):
     fig.suptitle("Verschränkung als Rang: Ein Produktzustand hat Rang 1; der Grundzustand einer Kette braucht einen kleinen Rang, ein Zufallszustand den vollen",
                  fontsize=11, color=TINTE, x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0, 1, 0.94))
+    plt.show()
+
+
+# ----- Bild zur Einführung: Bloch-Kugel -----
+ACHSENZUSTAENDE = [      # Achse, Richtung, Winkel, Name, Zerlegung in |0⟩ und |1⟩
+    ("+z", (0, 0, 1), "θ = 0", "|0⟩", ""),
+    ("−z", (0, 0, -1), "θ = π", "|1⟩", ""),
+    ("+x", (1, 0, 0), "θ = π/2,  φ = 0", "|+⟩", "(|0⟩ + |1⟩)/√2"),
+    ("−x", (-1, 0, 0), "θ = π/2,  φ = π", "|−⟩", "(|0⟩ − |1⟩)/√2"),
+    ("+y", (0, 1, 0), "θ = π/2,  φ = π/2", "|+i⟩", "(|0⟩ + i|1⟩)/√2"),
+    ("−y", (0, -1, 0), "θ = π/2,  φ = −π/2", "|−i⟩", "(|0⟩ − i|1⟩)/√2"),
+]
+
+
+def _minus(text):
+    return text.replace("-", "−")
+
+
+def _komplex(z):
+    """Komplexe Zahl als Text mit Dezimalkomma: 0,87 oder 0,35i oder (0,35 + 0,35i)."""
+    if abs(z.imag) < 5e-3:
+        return _minus(de(z.real))
+    if abs(z.real) < 5e-3:
+        return _minus(de(z.imag)) + "i"
+    return f"({_minus(de(z.real))} {'+' if z.imag >= 0 else '−'} {de(abs(z.imag))}i)"
+
+
+def bloch_figure(theta=60, phi=45):
+    """Bloch-Kugel mit den sechs Zuständen auf den Achsen und einem Beispielzustand mit Polarwinkel theta und Azimut phi
+    (in Grad). Blau: der Zustand |ψ⟩, Orange: θ, Grün: φ. Rechts die Tabelle der Achsenzustände, die Formel und die
+    Amplituden und Messwahrscheinlichkeiten des Beispiels."""
+    th, ph = np.radians(theta), np.radians(phi)
+    psi = np.array([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th)])
+    a0, a1 = np.cos(th / 2), np.exp(1j * ph) * np.sin(th / 2)
+    fig = plt.figure(figsize=(13, 5.8))
+    raster = fig.add_gridspec(1, 2, width_ratios=[1.1, 1], wspace=0.0)
+    ax = fig.add_subplot(raster[0], projection="3d", computed_zorder=False)
+    u, v = np.linspace(0, 2 * np.pi, 60), np.linspace(0, np.pi, 30)
+    ax.plot_surface(np.outer(np.cos(u), np.sin(v)), np.outer(np.sin(u), np.sin(v)), np.outer(np.ones_like(u), np.cos(v)),
+                    color="#dce6f2", alpha=0.16, linewidth=0, shade=True, antialiased=True, zorder=0)
+    radius, winkel = np.meshgrid([0, 1], u)
+    ax.plot_surface(radius * np.cos(winkel), radius * np.sin(winkel), np.zeros_like(radius), color="#c4ccd6", alpha=0.35,
+                    linewidth=0, shade=False, zorder=1)                                    # Äquatorebene
+    t = np.linspace(0, 2 * np.pi, 160)
+    c, s, null = np.cos(t), np.sin(t), np.zeros_like(t)
+    ax.plot(c, s, null, color=GRAU, linewidth=1.0, zorder=2)
+    ax.plot(c, null, s, color=HELL, linewidth=0.8, linestyle="--", zorder=2)
+    ax.plot(null, c, s, color=HELL, linewidth=0.8, linestyle="--", zorder=2)
+    for k, name in enumerate("xyz"):
+        e = np.eye(3)[k]
+        ax.plot(*zip(-1.0 * e, 1.0 * e), color="#aab4c0", linewidth=0.9, zorder=2)
+        ax.quiver(*e, *(0.3 * e), color=TINTE, linewidth=1.3, arrow_length_ratio=0.34, zorder=3)
+        ax.text(*(1.42 * e), name, color=TINTE, fontsize=12, fontweight="bold", ha="center", va="center", zorder=4)
+    versatz = {"+z": (0.14, 0.17, 1.09), "−z": (0.14, 0.17, -1.1), "+x": (1.0, 0, -0.18), "−x": (-1.0, 0, 0.17),
+               "+y": (0, 1.27, -0.17), "−y": (0, -1.0, -0.18)}                      # Ort der Beschriftung neben dem Punkt
+    for achse, richtung, _, name, _ in ACHSENZUSTAENDE:
+        ax.scatter(*richtung, color="white", edgecolors=TINTE, s=46, linewidths=1.3, depthshade=False, zorder=6)
+        ax.text(*versatz[achse], name, color=TINTE, fontsize=11.5, ha="center", va="center", zorder=7)
+    fuss = np.array([psi[0], psi[1], 0.0])
+    ax.plot(*zip(psi, fuss), color=GRAU, linewidth=1.0, linestyle=":", zorder=4)
+    ax.plot(*zip(np.zeros(3), fuss), color=GRAU, linewidth=1.0, linestyle=":", zorder=4)
+    tt = np.linspace(0, th, 40)
+    ax.plot(0.5 * np.sin(tt) * np.cos(ph), 0.5 * np.sin(tt) * np.sin(ph), 0.5 * np.cos(tt), color=ORANGE, linewidth=2.2, zorder=5)
+    ax.text(0.64 * np.sin(th / 2) * np.cos(ph), 0.64 * np.sin(th / 2) * np.sin(ph), 0.64 * np.cos(th / 2), "θ", color=ORANGE,
+            fontsize=13, fontweight="bold", ha="center", va="center", zorder=7)
+    pp = np.linspace(0, ph, 40)
+    ax.plot(0.45 * np.cos(pp), 0.45 * np.sin(pp), np.zeros_like(pp), color=GRUEN, linewidth=2.2, zorder=5)
+    ax.text(0.6 * np.cos(ph / 2), 0.6 * np.sin(ph / 2), -0.02, "φ", color=GRUEN, fontsize=13, fontweight="bold", ha="center",
+            va="center", zorder=7)
+    ax.quiver(0, 0, 0, *psi, color=BLAU, linewidth=2.8, arrow_length_ratio=0.12, zorder=8)
+    ax.scatter(*psi, color=BLAU, s=42, depthshade=False, zorder=9)
+    ax.text(*(1.2 * psi), "|ψ⟩", color=BLAU, fontsize=13, fontweight="bold", ha="center", va="center", zorder=9)
+    ax.set_xlim(-1.1, 1.1), ax.set_ylim(-1.1, 1.1), ax.set_zlim(-1.1, 1.1)
+    ax.set_box_aspect((1, 1, 1), zoom=1.22), ax.set_axis_off(), ax.view_init(elev=20, azim=-40)      # Blick wie in Schritt 9
+    griffe = [Line2D([], [], color=BLAU, linewidth=2.8, label="Zustand |ψ⟩"),
+              Line2D([], [], color=ORANGE, linewidth=2.2, label="Polarwinkel θ, von der z-Achse"),
+              Line2D([], [], color=GRUEN, linewidth=2.2, label="Azimut φ, in der Äquatorebene von der x-Achse")]
+    ax.legend(handles=griffe, loc="lower center", ncol=3, fontsize=8.6, frameon=False, bbox_to_anchor=(0.5, -0.04),
+              columnspacing=1.2, handlelength=1.6)
+
+    tafel = fig.add_subplot(raster[1])
+    tafel.set_xlim(0, 1), tafel.set_ylim(0, 1), tafel.axis("off")
+    tafel.text(0.0, 0.965, "Die sechs Zustände auf den Achsen", fontsize=10.5, color=TINTE, va="center")
+    for x, kopf in ((0.02, "Achse"), (0.15, "Winkel"), (0.5, "Zustand")):
+        tafel.text(x, 0.885, kopf, fontsize=9.5, color=GRAU, va="center")
+    for i, (achse, _, winkel_text, name, zerlegung) in enumerate(ACHSENZUSTAENDE):
+        y = 0.81 - 0.072 * i
+        if i % 2 == 0:
+            tafel.add_patch(plt.Rectangle((0, y - 0.036), 1, 0.072, color="#f4f6f9", zorder=0))
+        tafel.text(0.02, y, achse, fontsize=10.5, color=TINTE, fontweight="bold", va="center")
+        tafel.text(0.15, y, winkel_text, fontsize=10.5, color=TINTE, va="center")
+        tafel.text(0.5, y, name + (f" = {zerlegung}" if zerlegung else ""), fontsize=10.5, color=TINTE, va="center")
+    tafel.text(0.5, 0.275, r"$|\psi\rangle \;=\; \cos\frac{\theta}{2}\,|0\rangle \;+\; e^{i\varphi}\,\sin\frac{\theta}{2}\,|1\rangle$",
+               fontsize=16, color=TINTE, ha="center", va="center",
+               bbox={"facecolor": "#f4f6f9", "edgecolor": HELL, "linewidth": 0.9, "boxstyle": "round,pad=0.5"})
+    tafel.text(0.0, 0.13, f"Beispiel θ = {de(theta, 'g')}°, φ = {de(phi, 'g')}°:   |ψ⟩ = {_komplex(complex(a0))}·|0⟩ + {_komplex(a1)}·|1⟩",
+               fontsize=10.5, color=BLAU, va="center")
+    tafel.text(0.0, 0.055, f"Messung:   P(0) = cos²(θ/2) = {de(np.cos(th / 2) ** 2)},   P(1) = sin²(θ/2) = {de(np.sin(th / 2) ** 2)}",
+               fontsize=10.5, color=TINTE, va="center")
+    fig.suptitle("Bloch-Kugel: Zwei Winkel legen den Zustand eines Qubits fest. Pole: |0⟩ und |1⟩, Äquator: Superpositionen mit gleichen Anteilen",
+                 fontsize=11, color=TINTE, x=0.015, ha="left", y=0.985)
+    plt.subplots_adjust(left=0.0, right=0.98, top=0.93, bottom=0.06)
     plt.show()
