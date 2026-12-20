@@ -1,11 +1,12 @@
 """Notebook algebra: Abbildungen (Landkarte der Strukturen, Symmetrien des Quadrats, Untergruppen, Potenzen,
 Nebenklassen, Färbungen, Eigenwerte vor und nach dem Mitteln, Molekül mit Achsen und Orbitalen,
-Multiplikationstafeln, Periode und Fourier-Spektrum, Galois-Theorie).
+Multiplikationstafeln, Verband der Ideale, Periode und Fourier-Spektrum, Galois-Theorie).
 
 Farben: Blau = erste Sorte (Drehungen, Normalteiler, zyklisch, besetzt), Orange = zweite Sorte (Spiegelungen, kein
 Normalteiler, nicht zyklisch, Nullteiler), Grün = Hervorhebung (Produkt 1, π-Niveaus), Grau = Hilfslinien.
 """
 import itertools
+from math import gcd
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -638,6 +639,91 @@ def rings_figure(n=12, teiler=(3, 4)):
 
     fig.suptitle("Ringe, Nullteiler und Faktorringe: orange = Nullteiler (a·b = 0), grün = Einheit (a·b = 1) / Körper",
                  fontsize=11, color=TINTE, x=0.01, y=0.96, ha="left")
+    plt.show()
+
+
+def ideal_lattice_figure(n=12, paar=(4, 6)):
+    """Links das Hasse-Diagramm der Ideale von ℤ, die (n) enthalten: eines je Teiler, eine Linie heißt "liegt direkt
+    darin". Grün: maximale Ideale. Blau: Summe und Schnitt des Paars. Rechts dieselben Ideale als Punkte auf der
+    Zahlengeraden: k liegt in (d), wenn d ein Teiler von k ist; darunter Summe und Schnitt des Paars. Die Anordnung
+    ist für n mit zwei Primteilern gedacht (12, 18, 20); bei drei Primteilern rücken die Kästen eng zusammen."""
+    teiler, stufe, kanten = fields.ideal_lattice(n)
+    prim = [d for d in teiler if stufe[d] == 1]
+    a, b = paar
+    g, k = gcd(a, b), a * b // gcd(a, b)
+    richtung = {p: 1.6 * (-1 + 2 * i / (len(prim) - 1) if len(prim) > 1 else 0.0) for i, p in enumerate(prim)}
+
+    def hoch(d, p):
+        return 0 if d % p else 1 + hoch(d // p, p)
+    lage = {d: (sum(richtung[p] * hoch(d, p) for p in prim), -stufe[d]) for d in teiler}
+    farbe = {d: ("white", GRAU) if d == 1 else (GRUEN_HELL, GRUEN) if d in prim else (ORANGE_HELL, ORANGE) for d in teiler}
+    fig, (li, re) = plt.subplots(1, 2, figsize=(13.5, 5.8), width_ratios=[1.15, 1.4])
+
+    # links: Hasse-Diagramm
+    blau = {(g, a), (g, b), (a, k), (b, k)}
+    for u, v in kanten:
+        (x0, y0), (x1, y1) = lage[u], lage[v]
+        li.plot([x0, x1], [y0, y1], color=BLAU if (u, v) in blau else GRAU, linewidth=2.2 if (u, v) in blau else 1.0, zorder=1)
+        li.text((x0 + x1) / 2 + 0.3 * (1 if x1 >= x0 else -1), (y0 + y1) / 2 + 0.03, f"× {v // u}", fontsize=8, color=GRAU,
+                ha="center", va="center")
+    tief = max(stufe.values())
+    xn = lage[n][0]
+    li.plot([xn, xn], [-tief, -tief - 1.05], color=GRAU, linewidth=1.0, linestyle=(0, (4, 3)), zorder=1)
+    li.text(xn + 0.15, -tief - 0.52, f"dazwischen ({2 * n}), ({3 * n}), …", fontsize=8, color=GRAU, ha="left", va="center")
+    for d, (x, y) in list(lage.items()) + [(0, (xn, -tief - 1.05))]:
+        hell, rand = farbe.get(d, ("white", GRAU))
+        li.add_patch(FancyBboxPatch((x - 0.85, y - 0.25), 1.7, 0.5, boxstyle="round,pad=0.02,rounding_size=0.08",
+                                    facecolor=hell, edgecolor=rand, linewidth=1.3, zorder=2))
+        name = "(1) = ℤ" if d == 1 else f"({d})"
+        menge = "{0}" if d == 0 else f"{{0, ±{d}, ±{2 * d}, …}}"
+        li.text(x, y + 0.09, name, fontsize=10, fontweight="bold", color=TINTE, ha="center", va="center", zorder=3)
+        li.text(x, y - 0.12, menge, fontsize=7.6, color=GRAU, ha="center", va="center", zorder=3)
+    xm, ym = (lage[a][0] + lage[b][0]) / 2, (lage[a][1] + lage[b][1]) / 2
+    li.text(xm, ym + 0.2, f"↑ Summe\n({a}) + ({b}) = ({g})", fontsize=8.3, color=BLAU, ha="center", va="center", linespacing=1.25)
+    li.text(xm, ym - 0.2, f"({a}) ∩ ({b}) = ({k})\n↓ Schnitt", fontsize=8.3, color=BLAU, ha="center", va="center", linespacing=1.25)
+    rechts = max(x for x, _ in lage.values())
+    links = min(x for x, _ in lage.values()) - 1.3
+    li.annotate("", (links, -tief + 0.1), (links, -0.1), arrowprops={"arrowstyle": "-|>", "color": TINTE, "linewidth": 1.2})
+    li.text(links - 0.22, -tief / 2, "oben teilt unten  =  oben enthält unten", rotation=90, fontsize=8.8, color=TINTE,
+            ha="center", va="center")
+    li.plot([], [], "s", color=GRUEN_HELL, markeredgecolor=GRUEN, label="maximal, wie jedes (p) mit Primzahl p: ℤ/(p) ist ein Körper")
+    li.plot([], [], "s", color=ORANGE_HELL, markeredgecolor=ORANGE, label="nicht maximal: Faktorring mit Nullteilern")
+    li.legend(frameon=False, fontsize=8, loc="lower left", bbox_to_anchor=(-0.02, -0.05))
+    li.set_xlim(links - 0.5, rechts + 1.15), li.set_ylim(-tief - 2.0, 0.42)
+    li.axis("off")
+    li.set_title(f"Hasse-Diagramm der Ideale über ({n}): Linie = liegt direkt darin", fontsize=10.5, color=TINTE, loc="left")
+
+    # rechts: die Ideale als Punkte auf der Zahlengeraden
+    zahlen = np.arange(0, 2 * n + 1)
+    zeilen = [(f"({d})", d, farbe[d][1]) for d in teiler]
+    unten = [(f"({a}) + ({b})", g, BLAU, f"= ({g}): ggT({a}, {b}) = {g}"), (f"({a}) ∩ ({b})", k, BLAU, f"= ({k}): kgV({a}, {b}) = {k}")]
+    re.add_patch(Rectangle((b - 0.45, -len(teiler) + 0.55), 0.9, len(teiler) - 0.1, facecolor=BLAU_HELL, edgecolor="none", zorder=0))
+    re.text(b, 0.62, f"{b} liegt in (d) genau für die Teiler d von {b}", fontsize=8.3, color=BLAU, ha="left", va="bottom")
+    for i, (name, d, rand) in enumerate(zeilen):
+        re.scatter(zahlen, np.full(len(zahlen), -i), s=7, color=HELL, zorder=1)
+        drin = zahlen[zahlen % d == 0]
+        re.scatter(drin, np.full(len(drin), -i), s=62, color=rand, zorder=2)
+        re.text(-1.1, -i, name, fontsize=9.5, fontweight="bold", color=TINTE, ha="right", va="center")
+    for j, (name, d, rand, text) in enumerate(unten):
+        y = -len(zeilen) - 0.9 - 1.25 * j
+        re.scatter(zahlen, np.full(len(zahlen), y), s=7, color=HELL, zorder=1)
+        drin = zahlen[zahlen % d == 0]
+        re.scatter(drin, np.full(len(drin), y), s=62, color=rand, zorder=2)
+        re.text(-1.1, y, name, fontsize=9.5, fontweight="bold", color=TINTE, ha="right", va="center")
+        re.text(2 * n + 1.1, y, text, fontsize=9, color=BLAU, ha="left", va="center")
+    y = -len(zeilen) - 0.9
+    for wert, text in ((g, fields.bezout(a, b)), (a + b, f"{a + b} = {a} + {b}"), (2 * a + b, f"{2 * a + b} = 2·{a} + {b}")):
+        re.text(wert, y - 0.42, text, fontsize=7.6, color=GRAU, ha="center", va="center")
+    re.axhline(-len(zeilen) + 0.05, color=HELL, linewidth=1.0)
+    re.set_xticks(zahlen[::2]), re.set_yticks([])
+    re.set_xlim(-4.6, 2 * n + 11.5), re.set_ylim(-len(zeilen) - 2.75, 1.25)
+    re.tick_params(length=0, labelsize=8)
+    for seite in re.spines.values():
+        seite.set_visible(False)
+    re.set_title("Dieselben Ideale als Punkte: Die Zahl k liegt in (d), wenn d ein Teiler von k ist", fontsize=10.5, color=TINTE, loc="left")
+    fig.suptitle("Ideale von ℤ: a teilt b genau dann, wenn (b) in (a) liegt; die Summe gehört zum ggT, der Schnitt zum kgV",
+                 fontsize=11, color=TINTE, x=0.01, y=0.985, ha="left")
+    plt.tight_layout(rect=(0, 0, 1, 0.96))
     plt.show()
 
 

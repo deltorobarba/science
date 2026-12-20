@@ -3,7 +3,7 @@ Bra-Ket-Notation, Vektor und Kovektor, Differential und Gradient,
 Zerlegung nach Symmetrie, Linear-, Bilinear- und Multilinearformen, Pullback, Tensoralgebra mit ihren Quotienten, Form und Grad 2, Keilprodukt als
 Fläche, lineare Abbildungen, Differentialformen, geometrisches Produkt, Raumzeit, Tabelle der Grundobjekte, symmetrische
 Algebra, Weyl-Algebra, Clifford-Algebra nach Signatur, einhüllende Algebra, Basis der Tensoralgebra als Baum, Schema des
-Basiswechsels mit Zahlen und als Skizze mit Symbolen).
+Basiswechsels mit Zahlen und als Skizze mit Symbolen, Ideal in den ganzen Zahlen und in der Tensoralgebra).
 
 Farben: Blau = erste Sorte (u, Vektor, Vorzeichen +, antikommutative Algebren), Orange = zweite Sorte (v, Kovektor,
 Vorzeichen −, kommutative Algebren), Grün = Hervorhebung (Ergebnis, die Form), Grau = Hilfslinien.
@@ -457,7 +457,7 @@ def family_tree_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 17 -----
+# ----- Schritt 18 -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.
@@ -508,7 +508,7 @@ def overview_figure(moden=2):
     plt.show()
 
 
-# ----- Schritt 11 -----
+# ----- Schritt 12 -----
 def _flaeche(ax, ecken, farbe, alpha=0.55, rand=None):
     ax.add_collection3d(Poly3DCollection([ecken], facecolor=farbe, edgecolor=rand or farbe, alpha=alpha, linewidth=1.2))
 
@@ -700,7 +700,7 @@ def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0
     plt.show()
 
 
-# ----- Schritt 13 -----
+# ----- Schritt 14 -----
 def product_figure(u, v):
     """Links die beiden Teile des Produkts an den Vektoren: Projektion (Skalarprodukt) und Fläche (Keilprodukt). In der
     Mitte das Produkt uv als Punkt mit den Koordinaten (Zahl, Fläche). Rechts die Multiplikationstafel von Cl(3)."""
@@ -746,7 +746,7 @@ def product_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 14 -----
+# ----- Schritt 15 -----
 def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
     von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
@@ -990,7 +990,7 @@ def table_figure(u, v, raum, kovektor=(1, 1), matrix=((1, 2), (2, 1)), faktoren=
     plt.show()
 
 
-# ----- Schritt 10: symmetrische Algebra -----
+# ----- Schritt 11: symmetrische Algebra -----
 def symmetric_figure(u, v, n=3, grade=range(7), groesse=4):
     """Links die Monome aʲbˡ als Gitterpunkte der Exponenten (alle Punkte: S(V); Exponenten 0 und 1: Λ(V)), darüber die
     Koeffizienten von u·v im Grad 2. In der Mitte die Dimension je Grad über n Basisvektoren. Rechts der symmetrische
@@ -1037,7 +1037,7 @@ def symmetric_figure(u, v, n=3, grade=range(7), groesse=4):
     plt.show()
 
 
-# ----- Schritt 15: Weyl-Algebra -----
+# ----- Schritt 16: Weyl-Algebra -----
 def weyl_figure(u, v, stufen=4, grad=4):
     """Links a = d/dx und b = x auf den Monomen xᵏ. In der Mitte der Kommutator [aʲ, bᵏ] in symmetrischer Ordnung: orange,
     wo er gleich der Poisson-Klammer ist, grün mit Korrektur. Rechts Clifford- und Weyl-Algebra an u und v."""
@@ -1085,7 +1085,7 @@ def weyl_figure(u, v, stufen=4, grad=4):
     plt.show()
 
 
-# ----- Schritt 12: Clifford-Algebra nach Signatur -----
+# ----- Schritt 13: Clifford-Algebra nach Signatur -----
 def clifford_figure(u, v, groesse=4, namen=(((0, 1), ""), ((0, 2), ""), ((2, 0), "Ebene"), ((3, 0), "Raum"), ((1, 3), "Raumzeit"),
                                             ((3, 1), ""), ((4, 1), "konform"))):
     """Links das Produkt u·v in den drei Signaturen der Ebene: Die Zahl folgt der Form, der Bivektor bleibt. In der Mitte
@@ -1135,7 +1135,7 @@ def clifford_figure(u, v, groesse=4, namen=(((0, 1), ""), ((0, 2), ""), ((2, 0),
     plt.show()
 
 
-# ----- Schritt 16: einhüllende Algebra -----
+# ----- Schritt 17: einhüllende Algebra -----
 def enveloping_figure(u, v, spins=(0, 0.5, 1, 1.5, 2)):
     """Links dasselbe Produkt u·v mit drei Arten von Rest in der Relation: 0, eine Zahl, ein Vektor. In der Mitte die sechs
     Reihenfolgen von x, y, z in Normalform. Rechts der Wert des Casimir-Elements in den Darstellungen Spin j."""
@@ -1429,4 +1429,98 @@ def basis_sketch_figure():
                     (8.06, r"$\tilde{g}_{ij} = F^k{}_i\,F^l{}_j\,g_{kl}$    (bilinear form in the new basis)")):
         wort(7.75, y, text, SKIZZE_VIOLETT, 11.5, ha="left")
     _titel(fig, "Basiswechsel als Skizze: forward mit F für alles Kovariante, backward mit B = F⁻¹ für alles Kontravariante")
+    plt.show()
+
+
+# ----- Schritt 10: Ideal -----
+def _bogen(ax, x0, x1, y, hoehe, farbe):
+    """Bogen von (x0, y) nach (x1, y) mit Pfeilspitze; hoehe < 0 führt unten herum."""
+    t = np.linspace(0, 1, 60)
+    xs, ys = x0 + (x1 - x0) * t, y + 4 * hoehe * t * (1 - t)
+    ax.plot(xs[:-3], ys[:-3], color=farbe, linewidth=1.8, zorder=4)
+    _pfeil(ax, (xs[-4], ys[-4]), (xs[-1], ys[-1]), farbe, breite=1.8, z=4)
+
+
+def ideal_figure(u, v, modul=2):
+    """Links ein Ideal in den ganzen Zahlen (die Vielfachen von modul): Summe und Vielfaches bleiben darin, jede Zahl ist
+    Rest plus Element des Ideals. In der Mitte das Ideal der äußeren Algebra über a, b in der Tensoralgebra, je Grad.
+    Rechts u ⊗ v in vier Quotienten als Rest plus Teil im Ideal. Grau: liegt im Ideal und wird im Quotienten 0."""
+    m = int(modul)
+    minus = lambda zahl: str(zahl).replace("-", "−")
+    fig = plt.figure(figsize=(13.5, 5.6))
+    links, mitte, rechts = (fig.add_axes(lage) for lage in ([0.008, 0.1, 0.285, 0.74], [0.315, 0.1, 0.29, 0.74], [0.625, 0.1, 0.37, 0.74]))
+    # ----- links: I = mℤ in ℤ -----
+    ax, unten, oben = links, -m, 6 * m
+    ax.set_xlim(unten - 0.9, oben + 0.9), ax.set_ylim(-5.0, 5.3)
+    _leer(ax, f"Ideal in ℤ: I = {m}ℤ, alle Vielfachen von {m}")
+    schrift = 9 if oben - unten < 16 else 7.5
+    for zahl in range(unten, oben + 1):
+        drin = zahl % m == 0
+        ax.add_patch(plt.Rectangle((zahl - 0.45, -0.5), 0.9, 1.0, facecolor=HELL if drin else BLAU_HELL, edgecolor="white", linewidth=0.8, zorder=2))
+        ax.text(zahl, 0, minus(zahl), fontsize=schrift, ha="center", va="center", color=TINTE if drin else BLAU_DUNKEL,
+                fontweight="bold" if drin else "normal", zorder=5)
+    a, b, r = 2 * m, 3 * m, 3 if m % 3 else 2                     # zwei Elemente von I und ein Faktor r, der nicht in I liegt
+    mitte_x = (unten + oben) / 2
+    _bogen(ax, a, a + b, 0.6, 1.25, TINTE)
+    ax.text((2 * a + b) / 2, 1.1, f"{a} + {b} = {a + b}", fontsize=9.5, color=TINTE, fontweight="bold", ha="center", va="center")
+    _bogen(ax, a, r * a, 0.6, 2.7, TINTE)
+    ax.text((a + r * a) / 2 + 0.3, 2.55, f"{r} · {a} = {r * a}", fontsize=9.5, color=TINTE, fontweight="bold", ha="center", va="center")
+    ax.text(mitte_x, 4.75, "Summe und jedes Vielfache bleiben in I.", fontsize=9, color=TINTE, ha="center", va="center")
+    ax.text(mitte_x, 4.1, f"Absorption: auch mit dem Faktor {r}" + ("" if r % m == 0 else ", der nicht in I liegt"), fontsize=9, color=TINTE,
+            ha="center", va="center")
+    c, d = m + 1, 2 * m + 1                                       # zwei Zahlen mit Rest 1
+    _bogen(ax, c, c + d, -0.6, -1.25, BLAU)
+    ax.text((2 * c + d) / 2, -1.1, f"{c} + {d} = {c + d}", fontsize=9.5, color=BLAU_DUNKEL, fontweight="bold", ha="center", va="center")
+    ax.text(mitte_x, -2.6, "Die Zahlen mit Rest 1" + (" (ungerade)" if m == 2 else "") + " sind kein Ideal:", fontsize=9, color=BLAU_DUNKEL,
+            ha="center", va="center")
+    ax.text(mitte_x, -3.2, f"Die Summe hat den Rest {(c + d) % m}.", fontsize=9, color=BLAU_DUNKEL, ha="center", va="center")
+    zahl = 3 * m + 1
+    ax.text(mitte_x, -4.1, f"Quotient ℤ/{m}ℤ: Zahl = Rest + Element von I", fontsize=9.5, color=TINTE, fontweight="bold", ha="center", va="center")
+    ax.text(mitte_x, -4.7, f"{zahl} = {zahl % m} + {zahl - zahl % m}, also hat {zahl} den Rest {zahl % m}", fontsize=9, color=TINTE, ha="center", va="center")
+    # ----- Mitte: das Ideal der äußeren Algebra in T(V), je Grad -----
+    ax, aussen, frei = mitte, quotients.exterior(2, ["a", "b"]), quotients.tensor(2, ["a", "b"])
+    zeilen = quotients.ideal_dimensions(aussen, range(4))
+    ax.set_xlim(-0.1, 9.6), ax.set_ylim(-1.75, 4.2)
+    _leer(ax, "Ideal in T(V): Λ(V) über a, b setzt v ⊗ v = 0")
+    ort = {}
+    for k, gesamt, rang, rest in zeilen:
+        y, woerter = 3.35 - 1.15 * k, frei.basis(k)
+        ax.text(0, y + 0.3, f"Grad {k}", fontsize=9, color=TINTE, fontweight="bold", va="center")
+        ax.text(0, y, f"im Ideal: {rang} von {gesamt}", fontsize=8, color=GRAU, va="center")
+        ax.text(0, y - 0.3, f"es bleiben {rest}", fontsize=8, color=BLAU_DUNKEL, fontweight="bold", va="center")
+        for nr, w in enumerate(woerter):
+            x = 2.95 + nr * 0.86
+            normal = aussen.ordne(w)                            # leer: das Monom liegt im Ideal; sonst ± ein Monom in Normalform
+            vorzeichen = next(iter(normal.values()), 0)
+            farbe, rand = (HELL, GRAU) if not normal else (BLAU_HELL, BLAU) if vorzeichen > 0 else (ORANGE_HELL, ORANGE)
+            _feld(ax, (x - 0.37, y - 0.27), 0.74, 0.54, farbe, rand, linie=0.9)
+            ax.text(x, y, frei.wort(w), fontsize=9, ha="center", va="center", color=TINTE, zorder=5)
+            ort[frei.wort(w)] = (x, y)
+    (x1, y1), (x2, y2), (x3, _) = ort["ab"], ort["ba"], ort["bb"]
+    ax.plot([x1, x1, x2, x2], [y1 + 0.3, y1 + 0.42, y1 + 0.42, y2 + 0.3], color=GRAU, linewidth=1.1, zorder=4)
+    ax.text(x3 + 0.6, y1 + 0.17, "ab + ba liegt im Ideal,", fontsize=8.5, color=GRAU, va="center")
+    ax.text(x3 + 0.6, y1 - 0.17, "also ba = −ab", fontsize=8.5, color=ORANGE_DUNKEL, va="center")
+    for ziel in ("aab", "baa"):                                 # Absorption: aa mal b, von rechts und von links
+        _pfeil(ax, (ort["aa"][0], ort["aa"][1] - 0.3), (ort[ziel][0], ort[ziel][1] + 0.3), GRAU, breite=1.1, z=4)
+    ax.text(4.75, -1.0, "Absorption: aa liegt im Ideal, also auch aa·b und b·aa.", fontsize=9, color=TINTE, fontweight="bold", ha="center", va="center")
+    ax.text(4.75, -1.5, "Erzeuger: aa, bb und ab + ba; dazu alle Produkte und Summen damit", fontsize=8.5, color=GRAU, ha="center", va="center")
+    # ----- rechts: u ⊗ v = Rest + Teil im Ideal -----
+    ax = rechts
+    ax.set_xlim(0, 10), ax.set_ylim(-0.6, 9.6)
+    _leer(ax, "Die Rechnung: u ⊗ v = Rest + Teil im Ideal")
+    alle = quotients.family()
+    ax.text(0.1, 8.9, f"u ⊗ v = {alle[0].vektor(u) * alle[0].vektor(v)}", fontsize=10.5, color=TINTE, fontweight="bold", va="center")
+    ax.text(0.25, 7.95, "Rest: bleibt", fontsize=9, color=BLAU_DUNKEL, fontweight="bold", va="center")
+    ax.text(4.35, 7.95, "Teil im Ideal: wird 0", fontsize=9, color=GRAU, fontweight="bold", va="center")
+    for nr, alg in enumerate(alle[1:]):
+        y, teile = 7.1 - 2.0 * nr, quotients.split(alg, u, v)
+        ax.text(0.1, y, alg.name, fontsize=9, color=TINTE, va="center")
+        ax.text(0.25, y - 0.82, str(teile["rest"]), fontsize=9, color=TINTE, va="center", zorder=5,
+                bbox=dict(boxstyle="round,pad=0.35", facecolor=BLAU_HELL, edgecolor=BLAU, linewidth=0.9))
+        ax.text(3.95, y - 0.82, "+", fontsize=11, color=TINTE, ha="center", va="center")
+        ax.text(4.35, y - 0.82, quotients.multiples_text(teile["glieder"]), fontsize=9, color=TINTE, va="center", zorder=5,
+                bbox=dict(boxstyle="round,pad=0.35", facecolor=HELL, edgecolor=GRAU, linewidth=0.9))
+    fig.text(0.012, 0.03, "grau: liegt im Ideal und wird im Quotienten 0     blau: liegt nicht im Ideal, bleibt     orange: bleibt mit Vorzeichen −     "
+             "Steht im Erzeuger eine Zahl (aa − 1), bleibt auch im Rest eine Zahl.", fontsize=9, color=GRAU, ha="left")
+    _titel(fig, "Ideal: Summen und alle Vielfachen bleiben darin; der Quotient setzt es gleich 0 und behält von jedem Element den Rest")
     plt.show()
