@@ -1,4 +1,5 @@
-"""Notebook galaxies: Abfragen der Datenbanken SIMBAD (CDS Straßburg, Spiegel am CfA Harvard) und NED (NASA/IPAC) und des Katalogdienstes VizieR, mit Cache (Schritte 1, 2 und 8).
+"""Notebook galaxies: Abfragen der Datenbanken SIMBAD (CDS Straßburg, Spiegel am CfA Harvard) und NED (NASA/IPAC) und des Katalogdienstes VizieR, mit Cache (Schritte 1, 2 und 8;
+SIMBAD und Cache auch für das Notebook nebulae).
 
 SIMBAD liefert die Liste der Galaxien mit Größe, Typ, Rotverschiebung und Entfernungsmessungen. NED liefert zu einer
 Galaxie die Zahl der gespeicherten Messungen und alle Flussdichten von Radio bis Röntgen. VizieR liefert den Katalog

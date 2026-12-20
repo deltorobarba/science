@@ -1,4 +1,5 @@
-"""Notebook galaxies: Bilder einer Galaxie aus den Himmelsdurchmusterungen bei SkyView (NASA Goddard), mit Cache (Schritte 3 und 4).
+"""Notebook galaxies: Bilder einer Galaxie aus den Himmelsdurchmusterungen bei SkyView (NASA Goddard), mit Cache (Schritte 3 und 4;
+auch für das Notebook nebulae).
 
 SkyView schneidet aus jeder Durchmusterung ein Bild mit demselben Mittelpunkt, Bildfeld und Pixelgitter aus. Die
 Bilder liegen danach als FITS-Dateien im Ordner data/galaxies/ und werden beim nächsten Lauf von dort gelesen.

@@ -1,9 +1,10 @@
-"""Notebook galaxies, Schritte 9 bis 11: Gasnebel der Milchstraße, ihre Bilder in Emissionslinien und die Ionisation.
+"""Notebook nebulae, Schritte 1 bis 3: Gasnebel der Milchstraße, ihre Bilder in Emissionslinien und die Ionisation.
 
 Quellen: SIMBAD (Nebel mit Messier- oder NGC-Nummer, O-Sterne mit Spektraltyp), der Dienst hips2fits des CDS
 (Himmelskarte des neutralen Wasserstoffs aus HI4PI, Weitfeld aus VPHAS+, DSS2 und WISE), das Hubble Legacy Archive
 bei MAST (Dienst fitscut: Mosaike des Hubble-Teleskops verkleinert als FITS) und die Kalibration der O-Sterne von
-Martins, Schaerer & Hillier (2005, A&A 436, 1049). Abfragen und Cache laufen über das Modul catalog.
+Martins, Schaerer & Hillier (2005, A&A 436, 1049). Abfragen und Cache laufen über das Modul catalog aus dem Notebook galaxies; der Cache data/galaxies/ ist
+derselbe wie dort.
 """
 import re
 
@@ -50,7 +51,7 @@ LINIEN = {
 }
 
 
-# ------------------------------------------------------------------------------------------- Schritt 9: Auswahl
+# ------------------------------------------------------------------------------------------- Schritt 1: Auswahl
 
 def _kurz(kennung):
     return re.sub(r"\s+", " ", kennung).strip()
@@ -220,7 +221,7 @@ def wide(nebel, feld, pixel=1200):
     return {"feld": feld, "quelle": quelle, "bilder": bilder}
 
 
-# ------------------------------------------------------------------------------ Schritt 10: Bilder in Emissionslinien
+# ------------------------------------------------------------------------------ Schritt 2: Bilder in Emissionslinien
 
 def narrowband(vorlage, verkleinerung=0.25):
     """Mosaik des Hubble-Teleskops in drei Schmalbandfiltern: {"bilder": {Filter: Bild}, "wcs": WCS, "skala": Bogensekunden je Pixel}.
@@ -304,7 +305,7 @@ def normal(bild, weiss=99.7, himmel=20):
     return (bild - unten) / (np.nanpercentile(bild, weiss) - unten)
 
 
-# --------------------------------------------------------------------- Schritt 11: Sterne, Strömgren-Kugel, Front
+# --------------------------------------------------------------------- Schritt 3: Sterne, Strömgren-Kugel, Front
 
 def _photonen(typ):
     """Ionisierende Photonen je Sekunde aus einem Spektraltyp wie O4V((f+))+O7.5V: Summe über alle O-Sterne darin."""

@@ -1,4 +1,7 @@
-"""Notebook galaxies, Schritte 9 bis 11: Abbildungen zu den Gasnebeln (Karte, Weitfeld, Schmalbandbild, Ionisation)."""
+"""Notebook nebulae, Schritte 1 bis 3: Abbildungen zu den Gasnebeln (Karte, Weitfeld, Schmalbandbild, Ionisation).
+
+Farben, Auflösung und Hilfen für Himmelsbilder kommen aus galplots.py im Notebook galaxies.
+"""
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.gridspec import GridSpec
@@ -16,7 +19,7 @@ KANAL = {"rot": (1.0, 0.25, 0.2), "grün": (0.3, 1.0, 0.4), "blau": (0.35, 0.6, 
 _zehner = nebulae._zehner
 
 
-# --------------------------------------------------------------------------------------------- Schritt 9: Auswahl
+# --------------------------------------------------------------------------------------------- Schritt 1: Auswahl
 
 def sample_figure(katalog, wasserstoff=None, namen=("M 1", "M 16", "M 42", "M 57")):
     """Links die Nebel am Himmel in galaktischen Koordinaten über der Karte des neutralen Wasserstoffs, rechts ihre Durchmesser.
@@ -73,7 +76,7 @@ def sample_figure(katalog, wasserstoff=None, namen=("M 1", "M 16", "M 42", "M 57
     _foto(fig)
 
 
-# ---------------------------------------------------------------------------- Schritt 10: Weitfeld und Schmalbandbild
+# ---------------------------------------------------------------------------- Schritt 2: Weitfeld und Schmalbandbild
 
 def _pc_balken(ax, pc_je_einheit, einheit="′", farbe="white"):
     """Maßstabsbalken unten links in Parsec; die Achsen stehen in Bogenminuten oder Pixeln (pc_je_einheit rechnet um)."""
@@ -203,7 +206,7 @@ def pillars_figure(nebel, daten):
     _foto(fig)
 
 
-# ----------------------------------------------------------------------- Schritt 11: Strömgren-Kugel und Front
+# ----------------------------------------------------------------------- Schritt 3: Strömgren-Kugel und Front
 
 def ionisation_figure(nebel, sterne, radius, weit, daten=None, schnitt=None, rand=140):
     """Oben: die O-Sterne im Weitfeld und der Radius der Strömgren-Kugel gegen die Dichte. Unten: der Schnitt durch die Ionisationsfront.

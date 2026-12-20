@@ -1,4 +1,5 @@
 """Abbildungen des Notebooks galaxies: Katalog, Steckbrief, Bilder je Band, Farbbilder, Hubble-Mosaik, Profil, Spiralarme, Seitenansicht, Rotationskurven.
+Farben, Auflösung und Hilfen für Himmelsbilder nutzt auch nebplots.py im Notebook nebulae.
 
 Die Funktionen zeichnen nur. Abfragen stehen in catalog.py und images.py, Rechnungen in structure.py.
 """
