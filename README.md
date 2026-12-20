@@ -8,7 +8,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 
 <br>
 
-*Machine Learning and Quantum Research Engineer at Google Cloud*
+*Machine Learning and Quantum Engineer at Google Cloud*
 
 **Maths & Science**
 * [Abstract Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, molecular symmetry, finite fields, Galois
