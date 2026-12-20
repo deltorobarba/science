@@ -2,7 +2,8 @@
 
 Ein Tensor nimmt mehrere Vektoren und ist in jedem linear; seine Komponenten in einer Basis sind ein Zahlenfeld. Das
 Modul bildet Tensorprodukte,
-rechnet Komponenten von Vektoren und Kovektoren in eine andere Basis um, macht aus dem Differential mit der Metrik den
+rechnet Komponenten von Vektoren, Kovektoren, linearen Abbildungen und Bilinearformen in eine andere Basis um, macht aus
+dem Differential mit der Metrik den
 Gradienten und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie. Schritte 2, 3, 7 und 8. Keine Daten von außen.
 """
 import itertools
@@ -33,6 +34,19 @@ def basis_change_frame(v, alpha, a):
         "neue Basis": [zeile(v_neu), zeile(alpha_neu), de(alpha_neu @ v_neu, "g"), de((np.linalg.solve(a, alpha)) @ v_neu, "g")],
         "Umrechnung": ["A⁻¹ · v", "Aᵀ · α", "bleibt", "ändert sich"],
     }, index=["Vektor v", "Kovektor α", "α(v) = Σ αᵢ vⁱ", "falsch: α wie einen Vektor umrechnen"])
+
+
+def basis_change(v, alpha, a, m, g=((1, 0), (0, 1))):
+    """Alles, was sich bei einem Basiswechsel umrechnet. f = A hat die neuen Basisvektoren als Spalten (forward),
+    b = A⁻¹ die neue Dualbasis als Zeilen (backward). Komponenten in der neuen Basis: Vektor b·v, Kovektor α·f, lineare
+    Abbildung b·m·f, Bilinearform fᵀ·g·f. Dazu je in alter und neuer Basis, was gleich bleibt (Paarung α(v), Spur von
+    m, g(v, v)), und die Summe der Diagonale von g, die nicht gleich bleibt."""
+    v, alpha, f, m, g = (np.asarray(x, float) for x in (v, alpha, a, m, g))
+    b = np.linalg.inv(f)
+    neu = dict(v=b @ v, alpha=alpha @ f, m=b @ m @ f, g=f.T @ g @ f)
+    return dict(f=f, b=b, v=v, alpha=alpha, m=m, g=g, neu=neu,
+                paarung=(alpha @ v, neu["alpha"] @ neu["v"]), spur=(np.trace(m), np.trace(neu["m"])),
+                quadrat=(v @ g @ v, neu["v"] @ neu["g"] @ neu["v"]), diagonale=(np.trace(g), np.trace(neu["g"])))
 
 
 def descent(h, b, start, a, rate, metrik=False):
