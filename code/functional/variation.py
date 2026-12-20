@@ -1,4 +1,4 @@
-"""Notebook analysis: Variationsrechnung an vier Aufgaben.
+"""Notebook functional: Variationsrechnung an vier Aufgaben.
 
 Ein Funktional ordnet einer ganzen Funktion eine Zahl zu, J[y] = ∫ L(x, y, y′) dx. Gesucht ist die Funktion, an der
 J stationär ist: Dort verschwindet die erste Variation für jede zulässige Richtung η, und daraus folgt die
@@ -7,7 +7,7 @@ und Zykloide, Variation um eine Kurve, Funktionalableitung als Gradient auf eine
 Zykloide), das Prinzip der kleinsten Wirkung am Pendel (Wirkung einer Bahn, erste und zweite Variation, Energie als
 Legendre-Transformierte, diskrete Euler-Lagrange-Gleichung), Extrema unter einer Nebenbedingung (Kettenlinie,
 Kreisbogen größter Fläche, Dichte größter Entropie) und die Dirichlet-Energie auf dem Stab (Ritz-Verfahren mit
-Sinus-Moden, Gradientenabstieg, natürliche Randbedingung). Schritte 17 bis 20 des Notebooks. Keine Daten von außen.
+Sinus-Moden, Gradientenabstieg, natürliche Randbedingung). Schritte 4 bis 7 des Notebooks. Keine Daten von außen.
 """
 import numpy as np
 from scipy.integrate import trapezoid
@@ -26,7 +26,7 @@ def _klein(wert):
     return "unter 1e-12" if wert < 1e-12 else de(wert, ".0e")
 
 
-# ----- Schritt 17: Brachistochrone (Funktional Fallzeit, Variation, Funktionalableitung, Beltrami-Identität) -----
+# ----- Schritt 4: Brachistochrone (Funktional Fallzeit, Variation, Funktionalableitung, Beltrami-Identität) -----
 def cycloid(ziel, n=400):
     """Zykloide x = R(φ − sin φ), y = R(1 − cos φ) vom Ursprung zum Punkt ziel = (X, Y), y nach unten gemessen:
     Radius R, Endwinkel φ₁ und n + 1 Punkte zu gleichmäßig verteilten Winkeln (am Start dicht)."""
@@ -144,10 +144,10 @@ def brachistochrone_text(ziel=(2.0, 1.0), punkte=40):
     ])
 
 
-# ----- Schritt 18: Prinzip der kleinsten Wirkung am Pendel (Wirkung, zweite Variation, Legendre, diskret) -----
+# ----- Schritt 5: Prinzip der kleinsten Wirkung am Pendel (Wirkung, zweite Variation, Legendre, diskret) -----
 def pendulum_path(theta0_grad, dauer, n=2000):
     """Bahn des ungedämpften Pendels aus der Ruhe bei theta0_grad über die Zeit dauer: Zeiten, Winkel θ und
-    Geschwindigkeit θ̇ aus der ODE (Vergleichslösung, Schritt 1)."""
+    Geschwindigkeit θ̇ aus der ODE (Vergleichslösung, differential, Schritt 1)."""
     ts = np.linspace(0.0, dauer, n + 1)
     ys = reference(pendulum_rhs, (np.radians(theta0_grad), 0.0), ts)
     return ts, ys[:, 0], ys[:, 1]
@@ -208,7 +208,7 @@ def path_energies(theta, omega):
 
 def discrete_residual(theta0_grad, h=0.05, n=400):
     """Größter Rest der diskreten Euler-Lagrange-Gleichung θₖ₊₁ − 2θₖ + θₖ₋₁ + h² sin θₖ = 0 auf der Bahn des
-    symplektischen Euler-Verfahrens (Schritt 4)."""
+    symplektischen Euler-Verfahrens (differential, Schritt 4)."""
     theta = steps("symplektischer Euler", np.array([np.radians(theta0_grad), 0.0]), h, n)[:, 0]
     return float(np.abs(theta[2:] - 2.0 * theta[1:-1] + theta[:-2] + h * h * np.sin(theta[1:-1])).max())
 
@@ -245,7 +245,7 @@ def action_text(theta0_grad=60, t_kurz=2.0, t_lang=5.0, eps=0.3):
     ])
 
 
-# ----- Schritt 19: Extrema unter einer Nebenbedingung (Kettenlinie, größte Fläche, größte Entropie) -----
+# ----- Schritt 6: Extrema unter einer Nebenbedingung (Kettenlinie, größte Fläche, größte Entropie) -----
 def curve_length(x, y):
     """Länge des Streckenzugs."""
     return float(np.sum(np.hypot(np.diff(x), np.diff(y))))
@@ -361,9 +361,9 @@ def constraint_text(halb=1.0, laenge=2.6, sigma=1.0, punkte=40):
     ])
 
 
-# ----- Schritt 20: Dirichlet-Energie auf dem Stab (Ritz-Verfahren, Gradientenabstieg, natürliche Randbedingung) -----
+# ----- Schritt 7: Dirichlet-Energie auf dem Stab (Ritz-Verfahren, Gradientenabstieg, natürliche Randbedingung) -----
 def source(x, kasten):
-    """Quelle f = 1 zwischen a·L und b·L, sonst 0 (der Kasten aus Schritt 14 als Heizung)."""
+    """Quelle f = 1 zwischen a·L und b·L, sonst 0 (der Kasten aus Schritt 1 als Heizung)."""
     x = np.asarray(x, dtype=float)
     return ((x >= kasten[0] * ROD_L) & (x <= kasten[1] * ROD_L)).astype(float)
 
@@ -453,7 +453,7 @@ def grid_descent(kasten, n=50, faktor=0.9, schritte=4000):
 
 def grid_minimum(kasten, n=50, frei=False):
     """Minimum der Energie auf einem Gitter mit n Abschnitten und stückweise linearem Ansatz (Hutfunktionen): Das
-    Gleichungssystem K u = b hat die Matrix (−1, 2, −1)/h aus Schritt 15. u(0) = 0 ist vorgegeben; bei frei = True
+    Gleichungssystem K u = b hat die Matrix (−1, 2, −1)/h aus Schritt 2. u(0) = 0 ist vorgegeben; bei frei = True
     ist der Wert am rechten Ende eine Variable wie alle anderen, sonst u(L) = 0."""
     x = np.linspace(0.0, ROD_L, n + 1)
     h = ROD_L / n

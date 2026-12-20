@@ -1,4 +1,4 @@
-"""Notebook analysis: Gewöhnliche (ODE) und partielle (PDE) Differentialgleichungen als Flüsse.
+"""Notebook differential: Gewöhnliche (ODE) und partielle (PDE) Differentialgleichungen als Flüsse.
 
 Eine ODE y'(t) = f(y) bewegt einen Zustand in einem endlichdimensionalen Phasenraum entlang eines Vektorfelds; für
 lineare Gleichungen y' = Ay ist der Fluss direkt das Matrixexponential e^(tA) (Notebook lie). Dieses Modul
@@ -13,7 +13,7 @@ Anfangswerten mit und ohne Rauschen. Eine PDE ∂u/∂t = L u bewegt stattdessen
 Wärmeleitung auf einem Stab [0, L] rechnet das Modul die Lösung zu einer Anfangskurve und zwei Randbedingungen
 (isolierte Enden, feste Enden) als Summe von Moden. Auf einem periodischen Gitter diagonalisiert die
 Fourier-Transformation den Laplace-Operator ∂²/∂x² → −k² und löst Transport, Wärmeleitung und Wellengleichung exakt
-im Vergleich. Schritte 1 bis 13 des Notebooks. Keine Daten von außen.
+im Vergleich. Schritte 1 bis 13 des Notebooks; ROD_L und das Pendel brauchen auch die Notebooks functional und nonlinear. Keine Daten von außen.
 """
 import functools
 

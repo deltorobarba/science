@@ -1,4 +1,4 @@
-"""Notebook analysis: gelernte Lösungen und gelernte Operatoren, nur mit numpy.
+"""Notebook nonlinear: gelernte Lösungen und gelernte Operatoren, nur mit numpy.
 
 Zwei Aufgaben. Die erste ersetzt den Ansatz des Ritz-Verfahrens durch ein kleines neuronales Netz: u = x(L − x)·N(x)
 mit einer verdeckten Schicht aus tanh-Neuronen löst −u″ = f auf dem Stab, einmal mit der Energie als Loss (Deep
@@ -7,7 +7,7 @@ als Formeln im Code, trainiert wird mit Adam. Die zweite lernt den Lösungsopera
 Anfangskurve auf die Lösung zur Zeit T abbildet: aus Paaren von Funktionen, als Fourier-Layer (punktweise Kanäle
 u und u², je Kanal ein Multiplikator je Wellenzahl), dessen Gewichte eine lineare Ausgleichsrechnung liefert.
 Verglichen wird mit einem linearen Multiplikator, mit einer Faltung auf dem Gitter, auf feinerem Gitter und
-außerhalb des Trainingsbereichs. Schritte 23 und 24 des Notebooks. Die Daten erzeugt der Löser aus nonlinear.
+außerhalb des Trainingsbereichs. Schritte 3 und 4 des Notebooks. Die Daten erzeugt der Löser aus nonlinear.
 """
 import functools
 
@@ -24,7 +24,7 @@ def _prozent(wert, stellen=1):
     return de(100.0 * wert, f".{stellen}f") + " %"
 
 
-# ----- Schritt 23: Deep Ritz und PINN für −u″ = f auf dem Stab -----
+# ----- Schritt 3: Deep Ritz und PINN für −u″ = f auf dem Stab -----
 def initial_parameters(breite=16, saat=0):
     """Startwerte des Netzes N(x) = Σ aₖ tanh(wₖ x + bₖ) + c: Gewichte w zufällig, die Mitten −b/w der Neuronen
     gleichmäßig auf dem Stab verteilt. Reihenfolge im Vektor: a, w, b, c."""
@@ -96,7 +96,7 @@ def train(kasten, art, breite=16, schritte=3000, rate=1e-2, punkte=200, saat=0, 
 
 
 def ritz_error(kasten, n):
-    """Relativer Fehler der Ritz-Näherung aus n Sinus-Moden (Schritt 20) als Vergleich."""
+    """Relativer Fehler der Ritz-Näherung aus n Sinus-Moden (functional, Schritt 7) als Vergleich."""
     fein = np.linspace(0.0, ROD_L, 401)
     _, _, koeff = variation.ritz(kasten, n)
     return relative_error(koeff @ variation.sine_modes(n, fein), variation.poisson_fixed(fein, kasten))
@@ -139,7 +139,7 @@ def network_text(kasten=(0.3, 0.6), breite=16, schritte=3000):
     ])
 
 
-# ----- Schritt 24: der Lösungsoperator der Burgers-Gleichung, gelernt aus Paaren von Funktionen -----
+# ----- Schritt 4: der Lösungsoperator der Burgers-Gleichung, gelernt aus Paaren von Funktionen -----
 def random_fields(anzahl, n, moden=4, staerke=0.5, saat=1):
     """Zufällige Anfangskurven auf [0, 2π): Summe der Moden k = 1 … moden mit normalverteilten Koeffizienten der
     Größe 1/k, jede Kurve auf den Effektivwert staerke gebracht. Mittelwert 0."""
@@ -152,7 +152,7 @@ def random_fields(anzahl, n, moden=4, staerke=0.5, saat=1):
 @functools.lru_cache(maxsize=4)
 def operator_data(nu=0.05, dauer=0.5, lagen=8, moden=4, staerke=0.5, n_fein=256, training=200, test=100):
     """Daten: Lösungen der Burgers-Gleichung zu den Zeiten 0, T/lagen, …, T auf n_fein Punkten (pseudospektraler
-    Löser aus Schritt 21). Training und Test aus derselben Verteilung, dazu die Testkurven mit doppelter Amplitude.
+    Löser aus Schritt 1). Training und Test aus derselben Verteilung, dazu die Testkurven mit doppelter Amplitude.
     Jedes Feld hat die Form (Kurven, Zeiten, Punkte)."""
     zeiten = tuple(np.linspace(0.0, dauer, lagen + 1))
     loese = lambda u0: np.moveaxis(nonlinear.burgers_solve(u0, nu, zeiten, dt=2.5e-3), 0, 1)

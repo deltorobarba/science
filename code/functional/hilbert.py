@@ -1,4 +1,4 @@
-"""Notebook analysis: Funktionalanalysis am Stab und am Oszillator.
+"""Notebook functional: Funktionalanalysis am Stab und am Oszillator.
 
 Funktionen auf dem Stab [0, L] sind Vektoren eines Hilbertraums: Das Skalarprodukt ist ⟨f, g⟩ = ∫ f g dx, die Moden
 der Wärmeleitung mit isolierten Enden bilden eine Orthonormalbasis e₀ = 1/√L, eₙ = √(2/L) cos(nπx/L). Dieses Modul
@@ -6,7 +6,7 @@ zerlegt eine Kastenfunktion in dieser Basis (Koeffizienten, Satz von Parseval, T
 Überschwingen am Sprung), baut den Operator d²/dx² als Matrix auf einem Gitter (Spektrum, größter Eigenwert,
 Randterm der partiellen Integration, e^(tA) vorwärts und rückwärts) und prüft die Vertauschungsrelation [Q, P] = i:
 an abgeschnittenen Matrizen des Oszillators, als Weyl-Relation der Exponentiale und an Clock und Shift.
-Schritte 14 bis 16 des Notebooks. Keine Daten von außen.
+Schritte 1 bis 3 des Notebooks. Keine Daten von außen.
 """
 import numpy as np
 import pandas as pd
@@ -35,7 +35,7 @@ def _fach(wert):
     return de(wert / 10.0 ** exponent, ".1f") + "·10" + str(exponent).translate(HOCH)
 
 
-# ----- Schritt 14: Funktionen als Vektoren (Skalarprodukt, Orthonormalbasis, Parseval, beste Näherung) -----
+# ----- Schritt 1: Funktionen als Vektoren (Skalarprodukt, Orthonormalbasis, Parseval, beste Näherung) -----
 def box(x, kasten):
     """Kastenfunktion auf dem Stab: f = 1 zwischen a·L und b·L, sonst 0; kasten = (a, b) als Anteile der Länge L."""
     x = np.asarray(x, dtype=float)
@@ -135,7 +135,7 @@ def basis_text(kasten=(0.3, 0.6), terme=16):
     ])
 
 
-# ----- Schritt 15: Operatoren (Matrix von d²/dx², Spektrum, Randterm, e^(tA) vorwärts und rückwärts) -----
+# ----- Schritt 2: Operatoren (Matrix von d²/dx², Spektrum, Randterm, e^(tA) vorwärts und rückwärts) -----
 def grid_laplacian(n, rand="isoliert"):
     """Matrix von d²/dx² auf n Zellen der Breite Δx = L/n, Werte in den Zellmitten: (T_{j+1} − 2T_j + T_{j−1})/Δx².
     Die Randbedingung steht in der ersten und letzten Zeile: 'isoliert' (kein Strom durch den Rand, Eckeintrag −1)
@@ -219,7 +219,7 @@ def spectrum_text(kasten=(0.3, 0.6), alpha=0.15, zeit=0.05, moden=(8, 16, 32, 64
     ])
 
 
-# ----- Schritt 16: [Q, P] = i (abgeschnittene Matrizen, Weyl-Relation, Clock und Shift) -----
+# ----- Schritt 3: [Q, P] = i (abgeschnittene Matrizen, Weyl-Relation, Clock und Shift) -----
 def truncated_commutator(n):
     """Diagonale von −i [Q, P] für die Matrizen des Oszillators auf n Niveaus: (1, …, 1, −(n − 1)) statt (1, …, 1)."""
     q, p = oscillator.quadratures(n)

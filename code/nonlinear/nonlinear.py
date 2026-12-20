@@ -1,4 +1,4 @@
-"""Notebook analysis: zwei nichtlineare PDEs auf periodischen Gebieten.
+"""Notebook nonlinear: zwei nichtlineare PDEs auf periodischen Gebieten.
 
 In einer nichtlinearen PDE gilt das Superpositionsprinzip nicht mehr: Die Moden koppeln, eine Basis aus
 Eigenfunktionen löst die Gleichung nicht. Dieses Modul rechnet die Burgers-Gleichung ∂ₜu + u ∂ₓu = ν ∂ₓ²u auf
@@ -7,7 +7,7 @@ Cole-Hopf-Transformation, Energie im Grenzfall ν → 0, Spektrum) und die Navie
 in der Wirbelform ∂ₜω + v·∇ω = ν Δω auf [0, 2π)² (zwei Scherschichten, die sich zu Wirbeln aufrollen, Energie und
 Enstrophie, Spektrum, Probe am Taylor-Green-Wirbel). Beide Löser rechnen die Ableitungen im Fourier-Raum, das
 Produkt im Ortsraum und die Zeit mit einem Runge-Kutta-Verfahren 4. Ordnung, das den linearen Teil exakt behandelt.
-Schritte 21 und 22 des Notebooks. Keine Daten von außen.
+Schritte 1 und 2 des Notebooks. Keine Daten von außen.
 """
 import functools
 
@@ -50,7 +50,7 @@ def _schritte(nichtlinear, daempfung, start, zeiten, dt):
     return ausgabe
 
 
-# ----- Schritt 21: Burgers-Gleichung ∂ₜu + u ∂ₓu = ν ∂ₓ²u auf [0, 2π) -----
+# ----- Schritt 1: Burgers-Gleichung ∂ₜu + u ∂ₓu = ν ∂ₓ²u auf [0, 2π) -----
 def periodic_grid(n):
     """Periodisches Gitter auf [0, 2π) und die Wellenzahlen k = 0, 1, …, n/2 der reellen Fourier-Transformation."""
     return 2.0 * np.pi * np.arange(n) / n, fft.rfftfreq(n, 1.0 / n)
@@ -161,7 +161,7 @@ def burgers_text(nu=0.02, t_ende=2.0, versatz=0.5, n=1024):
     ])
 
 
-# ----- Schritt 22: Navier-Stokes in zwei Dimensionen, Wirbelform ∂ₜω + v·∇ω = ν Δω auf [0, 2π)² -----
+# ----- Schritt 2: Navier-Stokes in zwei Dimensionen, Wirbelform ∂ₜω + v·∇ω = ν Δω auf [0, 2π)² -----
 def _wellenzahlen(n):
     kx, ky = np.meshgrid(fft.fftfreq(n, 1.0 / n), fft.rfftfreq(n, 1.0 / n), indexing="ij")
     k2 = kx ** 2 + ky ** 2

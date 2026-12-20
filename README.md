@@ -10,12 +10,18 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 
 *Machine Learning and Quantum Engineer at Google Cloud*
 
-**Maths & Science**
+**Algebra**
 * [Abstract Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, molecular symmetry, finite fields, Galois
 * [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Vectors and covectors, change of basis, forms, differential forms, tensor algebra
 * [Quotient Algebras](https://github.com/deltorobarba/science/blob/main/code/quotients.ipynb): Symmetric, exterior, Clifford, Weyl and enveloping algebras, geometric and spacetime algebra
 * [Lie Algebra](https://github.com/deltorobarba/science/blob/main/code/lie.ipynb): Exponential map, rotations, BCH, SU(2), clock and shift
-* [Analysis](https://github.com/deltorobarba/science/blob/main/code/analysis.ipynb): ODE, vector calculus, PDE, functional analysis, calculus of variations
+
+**Analysis**
+* [Differential Equations](https://github.com/deltorobarba/science/blob/main/code/differential.ipynb): ODE, phase space, numerical schemes, chaos, vector calculus, linear PDE
+* [Functional Analysis](https://github.com/deltorobarba/science/blob/main/code/functional.ipynb): Hilbert space, operators and spectrum, Stone's theorem, calculus of variations
+* [Nonlinear PDEs](https://github.com/deltorobarba/science/blob/main/code/nonlinear.ipynb): Burgers, Navier-Stokes, Deep Ritz, PINN, neural operators
+
+**Astronomy**
 * [Galaxies & Nebulae](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51, M16, Hubble mosaic, spiral arms, warp, rotation curves
 
 **Quantum Computing**
