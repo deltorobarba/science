@@ -20,6 +20,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * [Differential Equations](https://github.com/deltorobarba/science/blob/main/code/differential.ipynb): ODE, phase space, numerical schemes, chaos, vector calculus, linear PDE
 * [Functional Analysis](https://github.com/deltorobarba/science/blob/main/code/functional.ipynb): Hilbert space, operators and spectrum, Stone's theorem, calculus of variations
 * [Nonlinear PDEs](https://github.com/deltorobarba/science/blob/main/code/nonlinear.ipynb): Burgers, Navier-Stokes, Deep Ritz, PINN, neural operators
+* [Complex Analysis](https://github.com/deltorobarba/science/blob/main/code/complex.ipynb): Holomorphic functions, Cauchy-Riemann, harmonic functions, residues, Laurent series, conformal maps, potential flow
 
 **Astronomy**
 * [Galaxies](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51 in ten wavebands, Hubble mosaic, surface brightness, spiral arms, warp, rotation curves

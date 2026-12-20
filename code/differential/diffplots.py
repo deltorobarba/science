@@ -1,8 +1,8 @@
 """Notebook differential: Abbildungen (ODEs am Pendel: Zustand und Lösung, Linearisierung an den Ruhelagen, Fluss
 und Fläche, Schrittverfahren; Symmetrie einer ODE und Erhaltungsgröße; Grenzzyklus und Lorenz-Attraktor; Gradient,
 Divergenz und Rotation an einfachen Feldern und am Pendelfeld; Bilanz aus Strom und Kontinuitätsgleichung; Lösungen
-von PDEs als Flächen über Ort und Zeit). Farben und Hilfen für Achsen nutzen auch funcplots.py im Notebook functional
-und nlplots.py im Notebook nonlinear.
+von PDEs als Flächen über Ort und Zeit). Farben und Hilfen für Achsen nutzen auch funcplots.py im Notebook functional,
+nlplots.py im Notebook nonlinear und cxplots.py im Notebook complex.
 
 Farben wie im Notebook lie: Blau und Orange für die beiden Sorten einer Abbildung, Grün = Hervorhebung, Grau =
 Hilfslinien. In den Bildern zu ODEs und PDEs: Orange = Anfangswert oder Anfangsbedingung, Violett = Randbedingung,
