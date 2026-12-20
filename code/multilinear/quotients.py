@@ -11,9 +11,9 @@ Vektor als Rest die einhüllende Algebra einer Lie-Algebra. Das Modul sortiert d
 Relation aufsteigend (Normalform) und rechnet damit Produkte. Es zählt außerdem die Monome je Grad (Dimensionen von T(V),
 S(V) und Λ(V)) und rechnet in der Weyl-Algebra über a = d/dx und b = x Kommutatoren in symmetrischer Ordnung.
 Für U(so(3)) stellt es die Darstellungen Spin j auf und wertet das Casimir-Element aus.
-Für Schritt 10 stellt es die Erzeuger des Ideals jeder Algebra auf, zerlegt ein Produkt in Rest und Teil im Ideal und
+Für Schritt 11 stellt es die Erzeuger des Ideals jeder Algebra auf, zerlegt ein Produkt in Rest und Teil im Ideal und
 zählt die Dimension des Ideals je Grad.
-Schritte 9, 10, 11, 16, 17 und 18. Keine Daten von außen.
+Schritte 10, 11, 12, 17, 18 und 19. Keine Daten von außen.
 """
 import itertools
 from fractions import Fraction
@@ -257,7 +257,7 @@ def dimension(alg, grad):
     return len(alg.basis(grad))
 
 
-# ----- Schritt 9: die fünf Algebren über zwei Basisvektoren -----
+# ----- Schritt 10: die fünf Algebren über zwei Basisvektoren -----
 def family(namen=("a", "b")):
     """Die Tensoralgebra und ihre vier Quotienten über zwei Basisvektoren (Form: a·a = b·b = 1 bzw. ω(a, b) = 1)."""
     return [tensor(2, namen), exterior(2, namen), symmetric(2, namen), clifford([1, 1], namen), weyl([[0, 1], [-1, 0]], namen)]
@@ -272,7 +272,7 @@ def family_frame(u, v):
     return pd.DataFrame(zeilen).T
 
 
-# ----- Schritt 18: der Grad 2 der Algebren mit Form -----
+# ----- Schritt 19: der Grad 2 der Algebren mit Form -----
 def quadratics(alg):
     """Der Teil vom Grad 2, den die Form nicht zu einer Zahl macht: ¼(e_i·e_j − e_j·e_i) mit i < j in der
     Clifford-Algebra (antisymmetrisch), ½(e_i·e_j + e_j·e_i) mit i ≤ j in der Weyl-Algebra (symmetrisch).
@@ -282,7 +282,7 @@ def quadratics(alg):
     return {(i, j): Fraction(1, 2) * (alg.e(i, j) + alg.e(j, i)) for i, j in itertools.combinations_with_replacement(range(alg.n), 2)}
 
 
-# ----- Schritte 9 und 17: einhüllende Algebra -----
+# ----- Schritte 10 und 18: einhüllende Algebra -----
 def so3_brackets():
     """Strukturkonstanten der Drehungen: [e_i, e_j] = ε_ijk e_k."""
     c = np.zeros((3, 3, 3), dtype=int)
@@ -366,7 +366,7 @@ def _vielfaches(m):
     return "kein Vielfaches der 1"
 
 
-# ----- Schritt 10: Ideale -----
+# ----- Schritt 11: Ideale -----
 def generators(alg):
     """Die Erzeuger des Ideals von alg als Elemente der Tensoralgebra über denselben Basisvektoren: die Relation, auf
     eine Seite gebracht. Je Paar i < j das Element e_i e_j − s·e_j e_i mit dem Rest der Relation, bei s = −1 dazu
@@ -469,7 +469,7 @@ def ideal_text(u, v, grade=range(5)):
     return "\n".join(zeilen)
 
 
-# ----- Schritt 11: symmetrische Algebra -----
+# ----- Schritt 12: symmetrische Algebra -----
 def dimension_frame(n, grade):
     """Dimension je Grad über n Basisvektoren, gezählt an den Monomen in Normalform: Tensoralgebra, symmetrische und äußere Algebra."""
     algebren = {"T(V): nᵏ": tensor(n), "S(V): C(n+k−1, k)": symmetric(n), "Λ(V): C(n, k)": exterior(n)}
@@ -478,7 +478,7 @@ def dimension_frame(n, grade):
     return tabelle.T
 
 
-# ----- Schritt 16: Weyl-Algebra über a = d/dx und b = x -----
+# ----- Schritt 17: Weyl-Algebra über a = d/dx und b = x -----
 def heisenberg():
     """Weyl-Algebra über zwei Erzeugern mit a·b − b·a = 1: a wirkt als d/dx, b als Multiplikation mit x."""
     return weyl([[0, 1], [-1, 0]], ("a", "b"))
@@ -549,7 +549,7 @@ def weyl_text(u, v):
             f"Der erste Teil ist die Poisson-Klammer, der zweite die Korrektur.")
 
 
-# ----- Schritt 17: einhüllende Algebra von so(3) -----
+# ----- Schritt 18: einhüllende Algebra von so(3) -----
 def so3(namen=("x", "y", "z")):
     """U(so(3)) mit [x, y] = z, [y, z] = x, [z, x] = y: Die Klammer zweier Vektoren ist ihr Kreuzprodukt."""
     return enveloping(so3_brackets(), list(namen))

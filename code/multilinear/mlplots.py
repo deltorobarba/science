@@ -81,7 +81,7 @@ def _pfeil(ax, start, ende, farbe, breite=2.2, stil="-|>", z=5, **kw):
                                  shrinkA=0, shrinkB=0, **kw))
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 10 -----
 def _glied(c, name):
     """Ein Glied wie 2a, b oder −b (die 1 fällt weg)."""
     return name if c == 1 else f"−{name}" if c == -1 else f"{_zahl(c)}{name}"
@@ -141,7 +141,7 @@ def example_figure(u, v):
     plt.show()
 
 
-# ----- Kästen mit Text, für Schritt 9 -----
+# ----- Kästen mit Text, für Schritt 10 -----
 def _gemischt(ax, x, y, stuecke, schrift=10.0, ha="center"):
     """Eine Textzeile aus Stücken (Text, fett, Farbe), als Ganzes an x ausgerichtet ('center' oder 'left').
     Die Achse braucht vorher feste Grenzen und eine feste Lage (danach kein tight_layout)."""
@@ -171,7 +171,7 @@ def _feld(ax, ecke, breite, hoehe, hell, rand, linie=1.3):
                                 linewidth=linie, zorder=2))
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 9 -----
 def bra_ket_figure(psi, phi, m):
     """Sechs Größen der Bra-Ket-Notation mit ihrer Form: Ket, Bra, Skalarprodukt, äußeres und Tensorprodukt und die Anwendung
     eines Operators auf einen Ket. Die Form zeigt, ob die Größe schrumpft, wächst oder gleich bleibt."""
@@ -267,7 +267,7 @@ def dual_figure(v, alpha, a, h, b, start, rate=0.1):
     plt.show()
 
 
-# ----- Schritt 3 -----
+# ----- Schritt 4 -----
 GRAUSTUFEN = LinearSegmentedColormap.from_list("grau", ["#ffffff", "#5b6470"])      # hell = kleiner Wert, dunkel = großer
 
 
@@ -344,7 +344,7 @@ def gradient_figure(alpha, a):
     plt.show()
 
 
-# ----- Schritt 7 -----
+# ----- Schritt 8 -----
 def symmetry_figure(u, v, groessen):
     """Links u ⊗ v als Summe aus symmetrischem und antisymmetrischem Teil; rechts die Teile von V ⊗ V ⊗ V je Dimension."""
     fig = plt.figure(figsize=(13.5, 4.2))
@@ -376,7 +376,7 @@ def symmetry_figure(u, v, groessen):
     plt.show()
 
 
-# ----- Schritt 9: die Tensoralgebra und ihre Quotienten -----
+# ----- Schritt 10: die Tensoralgebra und ihre Quotienten -----
 def family_tree_figure(u, v):
     """Oben die Tensoralgebra, darunter ihre vier Quotienten als Quadrant. Spalten: Vorzeichen beim Vertauschen zweier
     Faktoren (blau antikommutativ, orange kommutativ). Zeilen: ohne Form und mit Form; grün ist der Term, den die Form
@@ -457,7 +457,7 @@ def family_tree_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 18 -----
+# ----- Schritt 19 -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.
@@ -508,7 +508,7 @@ def overview_figure(moden=2):
     plt.show()
 
 
-# ----- Schritt 12 -----
+# ----- Schritt 13 -----
 def _flaeche(ax, ecken, farbe, alpha=0.55, rand=None):
     ax.add_collection3d(Poly3DCollection([ecken], facecolor=farbe, edgecolor=rand or farbe, alpha=alpha, linewidth=1.2))
 
@@ -580,7 +580,7 @@ def wedge_figure(u, v, w):
     plt.show()
 
 
-# ----- Schritt 6 -----
+# ----- Schritt 7 -----
 def maps_figure(u, v):
     """Links eine Fläche mit ihrer Normalen, in der Mitte nach einer Scherung: A bildet die Fläche richtig ab, die
     Normale nicht. Rechts, welches Produkt mit welcher Abbildung verträglich ist."""
@@ -625,7 +625,7 @@ def maps_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 5 -----
+# ----- Schritt 6 -----
 def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0, 0.3))):
     """Links eine 1-Form: die Höhenlinien von f und derselbe Vektor w an zwei Punkten; df(w) ist die Ableitung von f
     in Richtung w und hängt vom Punkt ab. In der Mitte eine 2-Form: dx∧dy gibt die orientierte Fläche des
@@ -700,7 +700,7 @@ def forms_figure(u, v, halbachsen, richtung=(1.0, 0.5), punkte=((0.0, 0.3), (2.0
     plt.show()
 
 
-# ----- Schritt 14 -----
+# ----- Schritt 15 -----
 def product_figure(u, v):
     """Links die beiden Teile des Produkts an den Vektoren: Projektion (Skalarprodukt) und Fläche (Keilprodukt). In der
     Mitte das Produkt uv als Punkt mit den Koordinaten (Zahl, Fläche). Rechts die Multiplikationstafel von Cl(3)."""
@@ -746,7 +746,7 @@ def product_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 15 -----
+# ----- Schritt 16 -----
 def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
     von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
@@ -801,7 +801,7 @@ def _kasten(ax, mitte, titel, zeilen, farbe, rand, breite=2.5, hoehe=1.25):
         ax.text(x, y + hoehe / 2 - 0.58 - 0.27 * k, zeile, ha="center", va="center", fontsize=8.8, color=TINTE, zorder=4)
 
 
-# ----- Schritt 4 -----
+# ----- Schritt 5 -----
 WERTE = LinearSegmentedColormap.from_list("werte", ["#f7a57d", "#fde0d1", "#ffffff", "#d6e6f9", "#8dbcf0"])
 
 
@@ -885,7 +885,7 @@ def multilinear_figure(alpha, u, v, raum, matrix):
     plt.show()
 
 
-# ----- Schritt 6 -----
+# ----- Schritt 7 -----
 def pullback_figure(a, v, alpha):
     """Links vor, rechts nach der Abbildung A: Der Vektor v geht nach vorn (Av), der Kovektor α zurück (Aᵀα); beide Pfeile
     kreuzen gleich viele Linien."""
@@ -990,7 +990,7 @@ def table_figure(u, v, raum, kovektor=(1, 1), matrix=((1, 2), (2, 1)), faktoren=
     plt.show()
 
 
-# ----- Schritt 11: symmetrische Algebra -----
+# ----- Schritt 12: symmetrische Algebra -----
 def symmetric_figure(u, v, n=3, grade=range(7), groesse=4):
     """Links die Monome aʲbˡ als Gitterpunkte der Exponenten (alle Punkte: S(V); Exponenten 0 und 1: Λ(V)), darüber die
     Koeffizienten von u·v im Grad 2. In der Mitte die Dimension je Grad über n Basisvektoren. Rechts der symmetrische
@@ -1037,7 +1037,7 @@ def symmetric_figure(u, v, n=3, grade=range(7), groesse=4):
     plt.show()
 
 
-# ----- Schritt 16: Weyl-Algebra -----
+# ----- Schritt 17: Weyl-Algebra -----
 def weyl_figure(u, v, stufen=4, grad=4):
     """Links a = d/dx und b = x auf den Monomen xᵏ. In der Mitte der Kommutator [aʲ, bᵏ] in symmetrischer Ordnung: orange,
     wo er gleich der Poisson-Klammer ist, grün mit Korrektur. Rechts Clifford- und Weyl-Algebra an u und v."""
@@ -1085,7 +1085,7 @@ def weyl_figure(u, v, stufen=4, grad=4):
     plt.show()
 
 
-# ----- Schritt 13: Clifford-Algebra nach Signatur -----
+# ----- Schritt 14: Clifford-Algebra nach Signatur -----
 def clifford_figure(u, v, groesse=4, namen=(((0, 1), ""), ((0, 2), ""), ((2, 0), "Ebene"), ((3, 0), "Raum"), ((1, 3), "Raumzeit"),
                                             ((3, 1), ""), ((4, 1), "konform"))):
     """Links das Produkt u·v in den drei Signaturen der Ebene: Die Zahl folgt der Form, der Bivektor bleibt. In der Mitte
@@ -1135,7 +1135,7 @@ def clifford_figure(u, v, groesse=4, namen=(((0, 1), ""), ((0, 2), ""), ((2, 0),
     plt.show()
 
 
-# ----- Schritt 17: einhüllende Algebra -----
+# ----- Schritt 18: einhüllende Algebra -----
 def enveloping_figure(u, v, spins=(0, 0.5, 1, 1.5, 2)):
     """Links dasselbe Produkt u·v mit drei Arten von Rest in der Relation: 0, eine Zahl, ein Vektor. In der Mitte die sechs
     Reihenfolgen von x, y, z in Normalform. Rechts der Wert des Casimir-Elements in den Darstellungen Spin j."""
@@ -1175,7 +1175,7 @@ def enveloping_figure(u, v, spins=(0, 0.5, 1, 1.5, 2)):
     plt.show()
 
 
-# ----- Schritt 8: Tensoralgebra -----
+# ----- Schritt 9: Tensoralgebra -----
 def tensor_algebra_figure(u, v, grad=3):
     """Links die Basis von T(V) über der Ebene als Baum: Jede Zeile ist ein Grad, jeder Ast hängt einen Basisvektor an
     (blau a, orange b); grün sind die Koeffizienten von u ⊗ v im Grad 2. Rechts u ⊗ v als Zahlenfeld Tᵢⱼ = uᵢ·vⱼ mit dem
@@ -1225,7 +1225,7 @@ def tensor_algebra_figure(u, v, grad=3):
     plt.show()
 
 
-# ----- Schritt 2: Basiswechsel -----
+# ----- Schritt 3: Basiswechsel -----
 def _z(c):
     """Zahl mit Dezimalkomma, drei geltenden Stellen und echtem Minuszeichen; −0 wird 0."""
     return de(round(float(c), 10) + 0.0, ".3g").replace("-", "−")
@@ -1432,7 +1432,7 @@ def basis_sketch_figure():
     plt.show()
 
 
-# ----- Schritt 10: Ideal -----
+# ----- Schritt 11: Ideal -----
 def _bogen(ax, x0, x1, y, hoehe, farbe):
     """Bogen von (x0, y) nach (x1, y) mit Pfeilspitze; hoehe < 0 führt unten herum."""
     t = np.linspace(0, 1, 60)

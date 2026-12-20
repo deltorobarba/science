@@ -3,7 +3,7 @@
 Die Geometrien der Moleküle entstehen aus Bindungslängen und Winkeln der Lehrbücher. PySCF erkennt die Punktgruppe
 und rechnet Hartree-Fock; dieses Modul sucht dazu alle Symmetrieoperationen als 3×3-Matrizen, baut daraus die Gruppe
 als Tafel (Modul groups), ordnet jedes Energieniveau einer irreduziblen Darstellung zu (Modul characters) und sucht
-bei ebenen Molekülen die π-Orbitale. Schritt 12 des Notebooks. Keine Daten von außen.
+bei ebenen Molekülen die π-Orbitale. Derzeit von keinem Schritt des Notebooks aufgerufen. Keine Daten von außen.
 """
 import itertools
 

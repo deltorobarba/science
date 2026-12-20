@@ -4,7 +4,7 @@ Ein Tensor nimmt mehrere Vektoren und ist in jedem linear; seine Komponenten in 
 Modul bildet Tensorprodukte,
 rechnet Komponenten von Vektoren, Kovektoren, linearen Abbildungen und Bilinearformen in eine andere Basis um, macht aus
 dem Differential mit der Metrik den
-Gradienten und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie. Schritte 2, 3, 7 und 8. Keine Daten von außen.
+Gradienten und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie. Schritte 2, 4, 8 und 9. Keine Daten von außen.
 """
 import itertools
 import math
@@ -14,7 +14,7 @@ import pandas as pd
 
 from quotients import de
 
-# ----- Schritt 8: Tensorprodukt und Rang -----
+# ----- Schritt 9: Tensorprodukt und Rang -----
 def outer(*vektoren):
     """Tensorprodukt von Vektoren: das Feld aller Produkte ihrer Komponenten."""
     ergebnis = np.asarray(vektoren[0])
@@ -60,7 +60,7 @@ def descent(h, b, start, a, rate, metrik=False):
     return a @ (np.linalg.solve(a, start) - rate * schritt)
 
 
-# ----- Schritt 3: Differential und Gradient -----
+# ----- Schritt 4: Differential und Gradient -----
 def gradient(alpha, a):
     """Differential und Gradient der linearen Funktion f(x) = α(x) in der Basis aus den Spalten von A: die Komponenten
     Aᵀα von df (die partiellen Ableitungen), die Metrik g = AᵀA (das Skalarprodukt in dieser Basis), der Gradient g⁻¹ df
@@ -72,7 +72,7 @@ def gradient(alpha, a):
     return df, g, grad, df @ grad / laenge(grad), df @ df / laenge(df)
 
 
-# ----- Schritt 7: Symmetrie -----
+# ----- Schritt 8: Symmetrie -----
 def split(t):
     """Symmetrischer und antisymmetrischer Teil eines Tensors mit zwei Indizes."""
     t = np.asarray(t, float)

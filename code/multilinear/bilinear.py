@@ -2,7 +2,7 @@
 
 Eine k-lineare Form nimmt k Vektoren und gibt eine Zahl, eine lineare Abbildung nimmt einen Vektor und gibt einen Vektor.
 Beide stehen in einer Basis als Matrix, rechnen sich beim Basiswechsel aber verschieden um. Das Modul wertet Formen aus,
-zählt die Signatur einer symmetrischen Form und stellt beides nebeneinander. Schritt 4. Keine Daten von außen.
+zählt die Signatur einer symmetrischen Form und stellt beides nebeneinander. Schritt 5. Keine Daten von außen.
 """
 import numpy as np
 import pandas as pd
