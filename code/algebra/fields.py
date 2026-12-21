@@ -4,7 +4,7 @@ Die Reste modulo n kann man addieren und multiplizieren (ein Ring). Teilen kann 
 (ein Körper). Körper mit p^k Elementen entstehen anders: als Polynome über GF(p), gerechnet modulo einem Polynom
 vom Grad k, das sich nicht zerlegen lässt. Dieses Modul zählt Nullteiler, sucht unzerlegbare Polynome durch
 Probedivision, baut die Körper als Additions- und Multiplikationstafel und prüft sie durch Abzählen. Der Körper mit
-256 Elementen ist der, in dem die Verschlüsselung AES rechnet. Schritte 9, 10, 13 und 14 des Notebooks. Keine Daten von außen.
+256 Elementen ist der, in dem die Verschlüsselung AES rechnet. Schritte 10, 11, 14 und 15 des Notebooks. Keine Daten von außen.
 """
 import itertools
 from math import gcd

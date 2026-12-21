@@ -2,7 +2,7 @@
 
 Die Reste 0 … n-1 bilden mit der Addition die zyklische Gruppe Z_n. Die Reste, die zu n teilerfremd sind, bilden mit
 der Multiplikation die Einheitengruppe (Z/n)^×. Dieses Modul bestimmt Ordnungen und Erzeuger durch Ausprobieren
-und prüft den Satz von Euler. Schritt 4 des Notebooks. Keine Daten von außen.
+und prüft den Satz von Euler. Schritt 3 des Notebooks. Keine Daten von außen.
 """
 from math import gcd
 

@@ -4,7 +4,7 @@ Ein Verband ist eine Halbordnung, in der je zwei Elemente ein Infimum a ∧ b (g
 a ∨ b (kleinste obere Schranke) haben. Dieses Modul baut drei Verbände als Elemente mit einer Ordnung: die Teilmengen
 einer Menge (∩ und ∪), die Teiler einer Zahl (ggT und kgV) und die Untergruppen einer Gruppe (Schnitt und erzeugte
 Untergruppe, Modul groups). ∧ und ∨ werden aus der Ordnung abgelesen; Absorption, Distributivgesetz und Komplemente
-werden durch Abzählen geprüft. Schritt 12 des Notebooks. Keine Daten von außen.
+werden durch Abzählen geprüft. Schritt 13 des Notebooks. Keine Daten von außen.
 """
 import itertools
 

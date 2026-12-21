@@ -70,18 +70,18 @@ def structure_figure(eine, zwei):
             (0, "Magma", "", kurz(eine, "Magma"), "", True),
             (1, "Halbgruppe", "+ assoziativ", kurz(eine, "Halbgruppe"), "", True),
             (2, "Monoid", "+ neutrales Element", kurz(eine, "Monoid"), "", True),
-            (3, "Gruppe", "+ Inverse", kurz(eine, "Gruppe"), "Schritte 2 bis 8", True),
-            (4, "abelsche Gruppe", "+ kommutativ", kurz(eine, "abelsche Gruppe"), "Schritt 4", True)]),
+            (3, "Gruppe", "+ Inverse", kurz(eine, "Gruppe"), "Schritte 2 bis 9", True),
+            (4, "abelsche Gruppe", "+ kommutativ", kurz(eine, "abelsche Gruppe"), "Schritt 3", True)]),
         ("Zwei Verknüpfungen, + und ·", "mit + abelsche Gruppe, mit · Monoid, · distributiv über +", ORANGE, ORANGE_HELL, [
             (0, "Ring", "", kurz(zwei, "Ring"), "", True),
-            (1, "kommutativer Ring", "+ · ist kommutativ", kurz(zwei, "kommutativer Ring"), "Schritte 9 bis 11", True),
+            (1, "kommutativer Ring", "+ · ist kommutativ", kurz(zwei, "kommutativer Ring"), "Schritte 10 bis 12", True),
             (2, "Integritätsbereich", "+ keine Nullteiler", kurz(zwei, "Integritätsbereich"), "", True),
-            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 14 und 15", True)]),
+            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 15 und 16", True)]),
         ("Dazu Skalare, die Elemente strecken", "abelsche Gruppe mit Skalaren aus einem Ring", GRUEN, GRUEN_HELL, [
             (0, "Modul", "", "Z₆ über den ganzen Zahlen", "", True),
-            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritte 14 und 15", True),
+            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritte 15 und 16", True),
             (2, "Algebra", "+ Produkt zweier Vektoren", "Matrizen, Polynome", "", True),
-            (3, "Darstellung", "", "Gruppe wirkt auf einem Vektorraum", "Schritte 7 und 8", False)])]
+            (3, "Darstellung", "", "Gruppe wirkt auf einem Vektorraum", "Schritte 8 und 9", False)])]
     fig, ax = plt.subplots(figsize=(13, 7.0))
     breite, hoehe = 0.86, 0.56
 
@@ -178,7 +178,7 @@ def square_figure(g):
     plt.show()
 
 
-# ----- Schritt 3 -----
+# ----- Schritt 4 -----
 def lattice_figure(g, andere):
     """Links alle Untergruppen von g, nach Größe gestapelt; eine Linie heißt "liegt direkt darin". Blau gefüllt:
     Normalteiler. Rechts für die Gruppe andere: wie viele Untergruppen es zu jedem Teiler der Gruppenordnung gibt."""
@@ -234,7 +234,7 @@ def lattice_figure(g, andere):
     plt.show()
 
 
-# ----- Schritt 4 -----
+# ----- Schritt 3 -----
 def power_figure(n_zyklisch, n_nicht, uebersicht):
     """Links und Mitte die Potenzen a^k modulo n für jede Einheit a: Eine Zeile, in der alle Einheiten vorkommen,
     gehört zu einem Erzeuger (grün markiert). Rechts φ(n) für alle n der Übersicht, nach zyklisch oder nicht."""
@@ -281,7 +281,7 @@ def coset_figure(g, normal, nicht_normal):
     plt.show()
 
 
-# ----- Schritt 6 -----
+# ----- Schritt 7 -----
 def coloring_figure(bahnen, farben=("white", BLAU, ORANGE)):
     """Alle Färbungen der vier Ecken, nach Bahnen gruppiert: Färbungen in einem Kasten gehen durch Drehen oder
     Spiegeln ineinander über."""
@@ -312,7 +312,7 @@ def coloring_figure(bahnen, farben=("white", BLAU, ORANGE)):
     plt.show()
 
 
-# ----- Schritt 7 -----
+# ----- Schritt 8 -----
 def representation_figure(g, basis, elemente=("e", "r", "r²", "s")):
     """Oben die 4×4-Permutationsmatrizen P(g) auf den Ecken des Quadrats, unten dieselben Symmetrien nach demselben
     Basiswechsel Uᵀ P(g) U: Alle zerfallen gleichzeitig in drei irreduzible Blöcke (1×1 blau, 1×1 orange, 2×2 grün)."""
@@ -349,7 +349,7 @@ def representation_figure(g, basis, elemente=("e", "r", "r²", "s")):
     plt.show()
 
 
-# ----- Schritt 8 -----
+# ----- Schritt 9 -----
 def degeneracy_figure(zufall, mittel, stufen_vorher, stufen_nachher, name):
     """Links eine zufällige symmetrische Matrix, in der Mitte ihr Mittel über die Gruppe (nur wenige verschiedene
     Zahlen), rechts die Eigenwerte davor und danach; an jedem Strich steht, wie oft der Eigenwert vorkommt."""
@@ -382,7 +382,7 @@ def degeneracy_figure(zufall, mittel, stufen_vorher, stufen_nachher, name):
     plt.show()
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 10 -----
 def rings_figure(n=12, teiler=(3, 4)):
     """Links und Mitte die Multiplikationstafeln der Ringe Z_6 und Z_8 (orange: Nullteiler, grün: Einheiten mit Produkt 1).
     Rechts zwei Ideale (d) in Z_n und ihre Faktorringe Z_n/(d) ≅ Z_d: ein maximales Ideal gibt einen Körper, ein
@@ -426,7 +426,7 @@ def rings_figure(n=12, teiler=(3, 4)):
     plt.show()
 
 
-# ----- Schritt 11 -----
+# ----- Schritt 12 -----
 def ideal_concept_figure():
     """Links die Schluck-Regel r·a für 2ℤ (Ideal) vs. ungerade Zahlen (kein Ideal). In der Mitte der Homomorphiesatz
     f(x) = x mod 2 von ℤ₆ nach ℤ₂ (Kern = Ideal landet wortwörtlich auf 0). Rechts die Abgrenzung Ideal (2ℤ ⊂ ℤ) gegen
@@ -502,7 +502,7 @@ def ideal_concept_figure():
     plt.show()
 
 
-# ----- Schritt 12 -----
+# ----- Schritt 13 -----
 def _hasse_lage(v):
     """Lage der Elemente im Hasse-Diagramm: y = Stufe, x = Platz in der Stufe. Die Reihenfolge je Stufe ist die mit den
     wenigsten Kreuzungen zwischen benachbarten Stufen (alle Reihenfolgen probiert; die Verbände sind klein)."""
@@ -573,7 +573,7 @@ def hasse_figure(verbaende):
     plt.show()
 
 
-# ----- Schritt 13 -----
+# ----- Schritt 14 -----
 def ideal_lattice_figure(n=12, paar=(4, 6)):
     """Links das Hasse-Diagramm der Ideale von ℤ, die (n) enthalten: eines je Teiler, eine Linie heißt "liegt direkt
     darin". Grün: maximale Ideale. Blau: Summe und Schnitt des Paars. Rechts dieselben Ideale als Punkte auf der
@@ -659,7 +659,7 @@ def ideal_lattice_figure(n=12, paar=(4, 6)):
     plt.show()
 
 
-# ----- Schritt 14 -----
+# ----- Schritt 15 -----
 def ring_figure(tafeln):
     """Multiplikationstafeln nebeneinander. Orange: Produkt 0 aus zwei Faktoren ungleich 0 (Nullteiler). Grün:
     Produkt 1 (die beiden Faktoren sind zueinander invers). In einem Körper hat jede Zeile außer der ersten ein grünes
@@ -679,7 +679,7 @@ def ring_figure(tafeln):
     plt.show()
 
 
-# ----- Schritt 15 -----
+# ----- Schritt 16 -----
 def _galois_box(ax, x, y, w, h, titel, unter, farbe, hell):
     ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.03,rounding_size=0.08",
                                 facecolor=hell, edgecolor=farbe, linewidth=1.4, zorder=3))
