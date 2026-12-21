@@ -1,5 +1,5 @@
 """Notebook algebra: Abbildungen (Landkarte der Strukturen, Symmetrien des Quadrats, Untergruppen, Potenzen,
-Nebenklassen, Färbungen, Eigenwerte vor und nach dem Mitteln, Multiplikationstafeln, Hasse-Diagramme von Verbänden,
+Färbungen, Eigenwerte vor und nach dem Mitteln, Multiplikationstafeln, Hasse-Diagramme von Verbänden,
 Verband der Ideale, Galois-Theorie).
 
 Farben: Blau = erste Sorte (Drehungen, Normalteiler, zyklisch, besetzt), Orange = zweite Sorte (Spiegelungen, kein
@@ -255,28 +255,6 @@ def power_figure(n_zyklisch, n_nicht, uebersicht):
     ax.legend(frameon=False, fontsize=8.5, loc="upper left")
     fig.suptitle("Potenzen der Einheiten: orange = 1 erreicht, grün = Zeile eines Erzeugers (alle Einheiten kommen vor)",
                  fontsize=11, color=TINTE, x=0.01, ha="left")
-    plt.tight_layout()
-    plt.show()
-
-
-# ----- Schritt 5 -----
-def coset_figure(g, normal, nicht_normal):
-    """Die Verknüpfungstafel, die Elemente nach Nebenklassen einer Untergruppe sortiert und jedes Produkt nach seiner
-    Nebenklasse gefärbt. Bei einem Normalteiler entstehen einfarbige Blöcke (die Tafel der Faktorgruppe), sonst nicht."""
-    fig, achsen = plt.subplots(1, 2, figsize=(11.5, 5.0))
-    for ax, h in zip(achsen, (normal, nicht_normal)):
-        klassen = g.cosets(h)
-        folge = [x for k in klassen for x in sorted(k)]
-        wo = {x: i for i, k in enumerate(klassen) for x in k}
-        teil = g.table[np.ix_(folge, folge)]
-        namen = [g.names[x] for x in folge]
-        art = "Normalteiler: Blöcke" if g.is_normal(h) else "kein Normalteiler: keine Blöcke"
-        _tafel(ax, np.vectorize(wo.get)(teil), np.array(g.names)[teil], namen, namen,
-               f"Nebenklassen von {g.text(h)}\n{art}", "b", "a")
-        for i in range(1, len(klassen)):
-            ax.axhline(i * len(h) - 0.5, color=TINTE, linewidth=1.1), ax.axvline(i * len(h) - 0.5, color=TINTE, linewidth=1.1)
-    fig.suptitle(f"Tafel von {g.name}, sortiert nach Nebenklassen; Farbe = Nebenklasse des Produkts a·b", fontsize=11,
-                 color=TINTE, x=0.01, ha="left")
     plt.tight_layout()
     plt.show()
 
