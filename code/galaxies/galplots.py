@@ -18,8 +18,8 @@ FARBE = {"Gammastrahlung": "#5b3c88", "Röntgen": "#8e44ad", "UV": "#2f6fd0", "s
          "Staub": "#c8443c", "Radio": "#5f6b76"}
 KLASSEN = {"Spirale": "#2f6fd0", "elliptisch": "#c8443c", "linsenförmig": "#e08a1e", "irregulär": "#2e9e5b", "ohne Angabe": "#9aa3ab"}
 DUNKEL = "#1d2733"
-DPI = 110         # Auflösung der Abbildungen mit Himmelsbildern; das Notebook zeigt sie als JPEG (siehe _foto)
-DPI_FOTO = 140    # Auflösung der großen Farbbilder in Schritt 4
+DPI = 200         # Auflösung der Abbildungen mit Himmelsbildern; das Notebook zeigt sie als JPEG (siehe _foto)
+DPI_FOTO = 200    # Auflösung der großen Farbbilder in Schritt 4 (200 dpi: etwa so fein wie die Daten, 2026-12-21)
 # Wellenlängenbereiche in µm: Name, untere und obere Grenze, Farbe, was dort leuchtet, was man daraus bestimmt
 SPEKTRUM = [
     ("Röntgen", 1e-4, 1e-2, FARBE["Röntgen"], "heißes Gas (10⁶ bis 10⁷ K),\nNeutronensterne und\nSchwarze Löcher mit Begleiter", "Supernovae,\naktiver Kern"),
