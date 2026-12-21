@@ -12,15 +12,15 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 
 **Algebra**
 * [Abstract Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, molecular symmetry, finite fields, Galois
-* [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Vectors and covectors, change of basis, forms, differential forms, tensor algebra
-* [Quotient Algebras](https://github.com/deltorobarba/science/blob/main/code/quotients.ipynb): Symmetric, exterior, Clifford, Weyl and enveloping algebras, geometric and spacetime algebra
+* [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Vectors and covectors, forms, maps, tensor algebra
+* [Quotient Algebras](https://github.com/deltorobarba/science/blob/main/code/quotients.ipynb): Symmetric, exterior, Clifford, Weyl algebras, geometric and spacetime algebra
 * [Lie Algebra](https://github.com/deltorobarba/science/blob/main/code/lie.ipynb): Exponential map, rotations, BCH, SU(2), clock and shift
 
 **Analysis**
-* [Differential Equations](https://github.com/deltorobarba/science/blob/main/code/differential.ipynb): ODE, phase space, numerical schemes, chaos, vector calculus, linear PDE
-* [Functional Analysis](https://github.com/deltorobarba/science/blob/main/code/functional.ipynb): Hilbert space, operators and spectrum, Stone's theorem, calculus of variations
+* [Differential Equations](https://github.com/deltorobarba/science/blob/main/code/differential.ipynb): ODE, phase space, chaos, vector calculus, linear PDE
+* [Functional Analysis](https://github.com/deltorobarba/science/blob/main/code/functional.ipynb): Hilbert space, operators, Stone's theorem, calculus of variations
 * [Nonlinear PDEs](https://github.com/deltorobarba/science/blob/main/code/nonlinear.ipynb): Burgers, Navier-Stokes, Deep Ritz, PINN, neural operators
-* [Complex Analysis](https://github.com/deltorobarba/science/blob/main/code/complex.ipynb): Holomorphic functions, Cauchy-Riemann, harmonic functions, residues, Laurent series, conformal maps, potential flow
+* [Complex Analysis](https://github.com/deltorobarba/science/blob/main/code/complex.ipynb): Holomorphic functions, Cauchy-Riemann, harmonic functions, Laurent series, conformal maps
 
 **Astronomy**
 * [Galaxies](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51 in ten wavebands, Hubble mosaic, surface brightness, spiral arms, warp, rotation curves
