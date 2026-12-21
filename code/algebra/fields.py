@@ -138,16 +138,6 @@ def poly_trim(a):
     return tuple(a)
 
 
-def poly_mul(a, b, p):
-    if not a or not b:
-        return ()
-    c = [0] * (len(a) + len(b) - 1)
-    for i, x in enumerate(a):
-        for j, y in enumerate(b):
-            c[i + j] = (c[i + j] + x * y) % p
-    return poly_trim(c)
-
-
 def poly_mod(a, m, p):
     """Rest von a bei Division durch m."""
     a, inv = list(a), pow(m[-1], -1, p)
@@ -268,30 +258,6 @@ class Field:
                            "Inverses": "" if a == 0 else self.text(self.inverse(a)),
                            "Ordnung": "" if a == 0 else self.element_order(a)})
         return pd.DataFrame(zeilen).set_index("Nummer")
-
-
-def order_counts(feld):
-    """Wie viele Elemente ≠ 0 welche Ordnung haben. In einem Körper ist diese Gruppe zyklisch: Zu jedem Teiler d von
-    q - 1 gibt es genau φ(d) Elemente der Ordnung d."""
-    ordnungen = pd.Series([feld.element_order(a) for a in range(1, feld.q)]).value_counts().sort_index()
-    phi = [sum(gcd(a, d) == 1 for a in range(1, d + 1)) for d in ordnungen.index]
-    return pd.DataFrame({"Elemente": ordnungen.values, "φ(Ordnung)": phi}, index=pd.Index(ordnungen.index, name="Ordnung")).T
-
-
-def facts(feld):
-    """Was das Abzählen über den Körper sagt: Axiome, die beiden Gruppen, primitive Elemente."""
-    werte = dict(feld.axioms())
-    if feld.q <= 64:                                             # die Isomorphie-Suche lohnt nur für kleine Körper
-        zp = groups.cyclic(feld.p)
-        produkt = zp
-        for _ in range(feld.k - 1):
-            produkt = groups.direct_product(produkt, zp)
-        werte[f"Addition isomorph zu {produkt.name}"] = "ja" if groups.isomorphism(feld.additive_group(), produkt) else "nein"
-        zyklisch = groups.cyclic(feld.q - 1)
-        werte[f"Multiplikation ohne 0 isomorph zu {zyklisch.name}"] = \
-            "ja" if groups.isomorphism(feld.multiplicative_group(), zyklisch) else "nein"
-    werte["primitive Elemente"] = len(feld.primitive_elements())
-    return pd.Series(werte, name=feld.name)
 
 
 def aes_text():

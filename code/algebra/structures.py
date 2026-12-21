@@ -14,7 +14,6 @@ import groups
 
 TIEF = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
 LEITER_EINE = ["Magma", "Halbgruppe", "Monoid", "Gruppe", "abelsche Gruppe"]
-LEITER_ZWEI = ["Ring", "kommutativer Ring", "Integritätsbereich", "Körper"]
 
 
 # ----- Regeln einer Verknüpfung -----

@@ -1,8 +1,7 @@
 """Notebook algebra: Gruppen, die auf etwas wirken (Ecken, Flächen, Färbungen).
 
-Eine Gruppe wirkt auf einer Menge von Punkten, wenn jedes Element die Punkte vertauscht. Dieses Modul bestimmt
-Bahnen und Stabilisatoren durch Abzählen, zählt Färbungen bis auf Symmetrie einmal direkt (alle Färbungen in Bahnen
-sortieren) und einmal mit dem Lemma von Burnside (Fixpunkte mitteln) und baut die 24 Drehungen des Würfels als
+Eine Gruppe wirkt auf einer Menge von Punkten, wenn jedes Element die Punkte vertauscht. Dieses Modul zählt
+Färbungen bis auf Symmetrie mit dem Lemma von Burnside (Fixpunkte mitteln) und baut die 24 Drehungen des Würfels als
 Permutationen seiner Ecken, Kanten und Flächen. Schritt 6 des Notebooks. Keine Daten von außen.
 """
 import itertools
@@ -11,39 +10,6 @@ import numpy as np
 import pandas as pd
 
 import groups
-
-
-# ----- Bahnen und Stabilisatoren -----
-def orbit(perms, punkt):
-    """Alle Punkte, auf die der Punkt von irgendeinem Gruppenelement geschoben wird."""
-    return sorted({p[punkt] for p in perms})
-
-
-def orbits(perms):
-    """Zerlegung aller Punkte in Bahnen."""
-    offen, bahnen = set(range(len(perms[0]))), []
-    while offen:
-        bahn = orbit(perms, min(offen))
-        offen -= set(bahn)
-        bahnen.append(bahn)
-    return bahnen
-
-
-def stabilizer(perms, punkt):
-    """Die Gruppenelemente, die den Punkt festlassen."""
-    return [p for p in perms if p[punkt] == punkt]
-
-
-def orbit_stabilizer_frame(wirkungen):
-    """Bahnensatz zum Nachzählen: Für jede Wirkung ist Bahn × Stabilisator = Zahl der Gruppenelemente.
-
-    wirkungen: Dict Name -> Liste von Permutationen (dieselbe Gruppe, verschiedene Punktmengen)."""
-    zeilen = {}
-    for name, perms in wirkungen.items():
-        bahn, stab = len(orbit(perms, 0)), len(stabilizer(perms, 0))
-        zeilen[name] = {"Punkte": len(perms[0]), "Bahn eines Punktes": bahn, "Stabilisator": stab,
-                        "Bahn × Stabilisator": bahn * stab, "Gruppe": len(perms)}
-    return pd.DataFrame(zeilen).T
 
 
 # ----- Färbungen zählen -----
@@ -74,13 +40,6 @@ def fixed_colorings(perm, farben):
     return farben ** len(groups.cycles(perm))
 
 
-def burnside(perms, farben):
-    """Lemma von Burnside: Zahl der Bahnen = Mittel der Fixpunktzahlen über die Gruppe."""
-    summe = sum(fixed_colorings(p, farben) for p in perms)
-    assert summe % len(perms) == 0
-    return summe // len(perms)
-
-
 def burnside_frame(g, perms, farben, klassennamen=None):
     """Je Klasse der Gruppe: wie viele Elemente, wie viele Zyklen auf den Punkten, wie viele Färbungen sie festlassen.
 
@@ -99,18 +58,6 @@ def burnside_frame(g, perms, farben, klassennamen=None):
     df.loc[len(df)] = {"Klasse": f"Summe {summe} / {g.order} Elemente = {summe // g.order} Bahnen", "Elemente": g.order,
                        "Zyklen": "", "feste Färbungen je Element": "", "Beitrag": summe}
     return df.set_index("Klasse")
-
-
-def count_frame(wirkungen, farbzahlen):
-    """Zahl der Färbungen bis auf Symmetrie, direkt gezählt und nach Burnside, für mehrere Wirkungen und Farbzahlen."""
-    zeilen = []
-    for name, perms in wirkungen.items():
-        for k in farbzahlen:
-            alle = k ** len(perms[0])
-            direkt = len(colorings(perms, k)) if alle <= 200_000 else None
-            zeilen.append({"Wirkung": name, "Farben": k, "Färbungen": alle,
-                           "Bahnen (gezählt)": "" if direkt is None else direkt, "Bahnen (Burnside)": burnside(perms, k)})
-    return pd.DataFrame(zeilen).set_index(["Wirkung", "Farben"])
 
 
 # ----- Die Drehungen des Würfels -----

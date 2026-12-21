@@ -4,7 +4,7 @@ Eine Gruppe ist hier ihre Verknüpfungstafel (ein Feld aus Nummern) mit den Name
 entstehen aus Permutationen: Ein Element ist ein Tupel, das zu jedem Punkt sein Bild nennt. Das Produkt a·b heißt
 überall "erst b, dann a", wie bei Funktionen. Alles wird durch Abzählen bestimmt (Axiome, Untergruppen, Nebenklassen,
 Klassen, Faktorgruppen, Isomorphie); das geht, weil die Gruppen klein sind. Schritte 2, 3 und 5 des Notebooks; die
-Module structures, actions, characters, molecules und fields bauen darauf auf. Keine Daten von außen.
+Module structures, actions, characters und fields bauen darauf auf. Keine Daten von außen.
 """
 import itertools
 from collections import Counter
@@ -45,21 +45,6 @@ def cycle_text(perm):
 def sign(perm):
     """Vorzeichen +1 oder -1: gerade oder ungerade Zahl von Vertauschungen."""
     return (-1) ** (len(perm) - len(cycles(perm)))
-
-
-def closure(erzeuger):
-    """Alle Permutationen, die sich aus den Erzeugern zusammensetzen lassen."""
-    erzeuger = [tuple(g) for g in erzeuger]
-    e = tuple(range(len(erzeuger[0])))
-    gesehen, offen = {e}, [e]
-    while offen:
-        x = offen.pop()
-        for g in erzeuger:
-            y = compose(g, x)
-            if y not in gesehen:
-                gesehen.add(y)
-                offen.append(y)
-    return gesehen
 
 
 # ----- Die Gruppe -----
@@ -288,12 +273,6 @@ def kernel(g, h, phi):
 
 
 # ----- Tabellen für das Notebook -----
-def cayley_frame(g):
-    """Verknüpfungstafel mit Namen: Zeile a, Spalte b, Eintrag a·b (erst b, dann a)."""
-    namen = np.array(g.names)
-    return pd.DataFrame(namen[g.table], index=pd.Index(g.names, name="a·b"), columns=g.names)
-
-
 def subgroup_frame(g):
     """Jede Untergruppe mit Ordnung, Index (Zahl der Nebenklassen) und ob sie Normalteiler ist."""
     zeilen = [{"Untergruppe": g.text(h), "Ordnung": len(h), "Index": g.order // len(h),
@@ -309,12 +288,6 @@ def subgroup_counts(g):
     return pd.DataFrame({"Untergruppen": [zahl.get(d, 0) for d in teiler]}, index=pd.Index(teiler, name="Ordnung")).T
 
 
-def class_frame(g):
-    """Die Klassen konjugierter Elemente mit Größe und Ordnung ihrer Elemente."""
-    return pd.DataFrame([{"Klasse": g.text(k), "Größe": len(k), "Ordnung der Elemente": g.element_order(k[0])}
-                         for k in g.conjugacy_classes()])
-
-
 def compare_frame(gruppen):
     """Kennzahlen mehrerer Gruppen nebeneinander: Größe, abelsch, wie viele Elemente welche Ordnung haben, Klassen,
     Zentrum, Untergruppen."""
@@ -327,13 +300,6 @@ def compare_frame(gruppen):
                           "Klassen": len(g.conjugacy_classes()), "Zentrum": len(g.center()),
                           "Untergruppen": len(g.subgroups())}
     return pd.DataFrame(zeilen).T
-
-
-def isomorphism_frame(gruppen):
-    """Tabelle "ja" oder "nein": Ist Gruppe i isomorph zu Gruppe j?"""
-    namen = [g.name for g in gruppen]
-    werte = [["ja" if isomorphism(a, b) is not None else "nein" for b in gruppen] for a in gruppen]
-    return pd.DataFrame(werte, index=namen, columns=namen)
 
 
 # ----- Homomorphismen -----

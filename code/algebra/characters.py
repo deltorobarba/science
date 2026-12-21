@@ -2,8 +2,7 @@
 
 Eine Darstellung ordnet jedem Gruppenelement eine Matrix zu, ihr Charakter ist die Spur dieser Matrix. Dieses Modul
 berechnet die Charaktertafel einer Gruppe aus ihrer Verknüpfungstafel (Verfahren von Burnside: gemeinsame
-Eigenvektoren der Klassenmatrizen), zerlegt den Charakter einer Wirkung in irreduzible Anteile, mittelt eine Matrix
-über eine Gruppe und liest die Vielfachheiten ihrer Eigenwerte ab. Für zyklische Gruppen ist die Charaktertafel die
+Eigenvektoren der Klassenmatrizen), mittelt eine Matrix über eine Gruppe und liest die Vielfachheiten ihrer Eigenwerte ab. Für zyklische Gruppen ist die Charaktertafel die
 diskrete Fourier-Transformation. Schritte 7 und 8 des Notebooks. Keine Daten von außen.
 """
 import itertools
@@ -48,14 +47,6 @@ def character_table(g, seed=0):
     return klassen, np.array(zeilen)
 
 
-def orthogonality(g, klassen, tafel):
-    """Zeilen der Tafel sind orthonormal, gewichtet mit den Klassengrößen. Gibt die größte Abweichung von der
-    Einheitsmatrix und die Summe der Quadrate der Dimensionen (muss die Gruppenordnung sein)."""
-    groesse = np.array([len(k) for k in klassen])
-    produkt = (tafel * groesse) @ tafel.conj().T / g.order
-    return float(np.abs(produkt - np.eye(len(tafel))).max()), int(round((tafel[:, 0].real ** 2).sum()))
-
-
 def _zahl(x):
     """Ganze Zahlen ohne Komma, komplexe Einheitswurzeln mit zwei Stellen."""
     if abs(x.imag) < 1e-6:
@@ -91,36 +82,6 @@ def same_table(g, h):
     return False
 
 
-# ----- Eine Wirkung zerlegen -----
-def permutation_character(perms, klassen):
-    """Charakter einer Wirkung auf Punkten: die Zahl der Punkte, die ein Vertreter jeder Klasse festlässt."""
-    return np.array([sum(i == x for i, x in enumerate(perms[k[0]])) for k in klassen], dtype=float)
-
-
-def multiplicities(g, klassen, tafel, charakter):
-    """Wie oft jede irreduzible Darstellung in einem Charakter steckt: das gewichtete Skalarprodukt mit jeder Zeile."""
-    groesse = np.array([len(k) for k in klassen])
-    werte = (tafel.conj() * groesse) @ charakter / g.order
-    return np.round(werte.real).astype(int)
-
-
-def decomposition_frame(g, perms):
-    """Vorhersage für eine symmetrische Matrix auf den Punkten: je irreduzibler Darstellung, die m-mal vorkommt,
-    m Eigenwerte, jeder so oft wie die Dimension."""
-    klassen, tafel = character_table(g)
-    m = multiplicities(g, klassen, tafel, permutation_character(perms, klassen))
-    df = character_frame(g, klassen, tafel)
-    df.insert(0, "Dimension", tafel[:, 0].real.round().astype(int))
-    df.insert(1, "kommt vor", m)
-    return df[["Dimension", "kommt vor"]]
-
-
-def predicted_levels(g, perms):
-    """Die vorhergesagten Vielfachheiten der Eigenwerte, sortiert (zum Beispiel [1, 1, 2])."""
-    df = decomposition_frame(g, perms)
-    return sorted(int(d) for d, m in zip(df["Dimension"], df["kommt vor"]) for _ in range(m))
-
-
 # ----- Über die Gruppe mitteln -----
 def permutation_matrix(perm):
     """Matrix P mit P[perm[i], i] = 1: schiebt den Eintrag von Punkt i auf Punkt perm[i]."""
@@ -140,11 +101,6 @@ def symmetrize(matrix, perms):
     return sum(permutation_matrix(p) @ matrix @ permutation_matrix(p).T for p in perms) / len(perms)
 
 
-def commutes_with(matrix, perms):
-    """Größte Abweichung von P M = M P über alle Symmetrien."""
-    return float(max(np.abs(permutation_matrix(p) @ matrix - matrix @ permutation_matrix(p)).max() for p in perms))
-
-
 def levels(matrix, tol=1e-8):
     """Eigenwerte einer symmetrischen Matrix, zusammengefasst: Liste von (Wert, Vielfachheit)."""
     werte = np.linalg.eigvalsh(matrix)
@@ -155,33 +111,6 @@ def levels(matrix, tol=1e-8):
         else:
             gruppen.append([w])
     return [(float(np.mean(gr)), len(gr)) for gr in gruppen]
-
-
-def degeneracy_frame(faelle, seed=1):
-    """Für jeden Fall (Name -> (Gruppe, Permutationen)): Vielfachheiten der Eigenwerte einer zufälligen Matrix vor
-    und nach dem Mitteln, daneben die Vorhersage aus der Charaktertafel."""
-    zeilen = {}
-    for name, (g, perms) in faelle.items():
-        zufall = random_symmetric(len(perms[0]), seed)
-        mittel = symmetrize(zufall, perms)
-        zeilen[name] = {"Symmetrien": len(perms),
-                        "vorher": ", ".join(str(v) for _, v in levels(zufall)),
-                        "nach dem Mitteln": ", ".join(str(v) for v in sorted(v for _, v in levels(mittel))),
-                        "Vorhersage": ", ".join(map(str, predicted_levels(g, perms))),
-                        "freie Zahlen": independent_entries(perms)}
-    return pd.DataFrame(zeilen).T
-
-
-def independent_entries(perms):
-    """Wie viele Einträge einer symmetrischen Matrix man nach dem Mitteln noch frei wählen kann: die Zahl der Bahnen
-    der Gruppe auf den ungeordneten Paaren von Punkten."""
-    n = len(perms[0])
-    offen, bahnen = {(i, j) for i in range(n) for j in range(i, n)}, 0
-    while offen:
-        i, j = min(offen)
-        offen -= {tuple(sorted((p[i], p[j]))) for p in perms}
-        bahnen += 1
-    return bahnen
 
 
 # ----- Zyklische Gruppe und Fourier -----
@@ -198,15 +127,6 @@ def dft_check(g):
     f = dft_matrix(g.order)
     abstand = np.abs(tafel[:, None, :] - f[None, :, :]).max(axis=2)
     return len(set(abstand.argmin(axis=1))), float(abstand.min(axis=1).max())
-
-
-def circulant_check(n, seed=1):
-    """Über die Drehungen gemittelt wird jede Matrix zirkulant: Jede Zeile ist die vorige, um eins verschoben (eine
-    Faltung). Ihre Eigenwerte sind die Fourier-Transformierte der ersten Spalte. Gibt die Matrix und die Abweichung."""
-    drehungen = [tuple((i + k) % n for i in range(n)) for k in range(n)]
-    mittel = symmetrize(random_symmetric(n, seed), drehungen)
-    fourier = np.sort(np.fft.fft(mittel[:, 0]).real)
-    return mittel, float(np.abs(fourier - np.linalg.eigvalsh(mittel)).max())
 
 
 # ----- Schritt 7: Darstellungstheorie und Blockdiagonalisierung -----
