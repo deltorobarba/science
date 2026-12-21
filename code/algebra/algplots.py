@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
-from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
 
 import characters
 import fields
@@ -74,12 +74,12 @@ def structure_figure(eine, zwei):
             (4, "abelsche Gruppe", "+ kommutativ", kurz(eine, "abelsche Gruppe"), "Schritt 4", True)]),
         ("Zwei Verknüpfungen, + und ·", "mit + abelsche Gruppe, mit · Monoid, · distributiv über +", ORANGE, ORANGE_HELL, [
             (0, "Ring", "", kurz(zwei, "Ring"), "", True),
-            (1, "kommutativer Ring", "+ · ist kommutativ", kurz(zwei, "kommutativer Ring"), "Schritt 9", True),
+            (1, "kommutativer Ring", "+ · ist kommutativ", kurz(zwei, "kommutativer Ring"), "Schritte 9 bis 11", True),
             (2, "Integritätsbereich", "+ keine Nullteiler", kurz(zwei, "Integritätsbereich"), "", True),
-            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 12 und 13", True)]),
+            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 14 und 15", True)]),
         ("Dazu Skalare, die Elemente strecken", "abelsche Gruppe mit Skalaren aus einem Ring", GRUEN, GRUEN_HELL, [
             (0, "Modul", "", "Z₆ über den ganzen Zahlen", "", True),
-            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritte 12 und 13", True),
+            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritte 14 und 15", True),
             (2, "Algebra", "+ Produkt zweier Vektoren", "Matrizen, Polynome", "", True),
             (3, "Darstellung", "", "Gruppe wirkt auf einem Vektorraum", "Schritte 7 und 8", False)])]
     fig, ax = plt.subplots(figsize=(13, 7.0))
@@ -426,7 +426,83 @@ def rings_figure(n=12, teiler=(3, 4)):
     plt.show()
 
 
-# ----- Schritt 10 -----
+# ----- Schritt 11 -----
+def ideal_concept_figure():
+    """Links die Schluck-Regel r·a für 2ℤ (Ideal) vs. ungerade Zahlen (kein Ideal). In der Mitte der Homomorphiesatz
+    f(x) = x mod 2 von ℤ₆ nach ℤ₂ (Kern = Ideal landet wortwörtlich auf 0). Rechts die Abgrenzung Ideal (2ℤ ⊂ ℤ) gegen
+    bloßen Unterring (ℤ ⊂ ℚ)."""
+    fig = plt.figure(figsize=(13.5, 4.7))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 1.15, 1.12], wspace=0.24, left=0.04, right=0.98, top=0.80, bottom=0.08)
+
+    sub = gs[0].subgridspec(2, 1, hspace=0.46)
+    rs = [-2, -1, 1, 2, 3]
+    for row_idx, (titel, werte, ist_ideal) in enumerate([
+        ("2ℤ (Ideal): r·a bleibt immer gerade", [-2, 0, 2, 4], True),
+        ("Ungerade (kein Ideal): r·a fliegt raus", [-3, -1, 1, 3], False),
+    ]):
+        ax = fig.add_subplot(sub[row_idx])
+        prod = np.outer(rs, werte)
+        drin = (prod % 2 == 0) if ist_ideal else (prod % 2 != 0)
+        _tafel(ax, np.where(drin, 1, 0), prod.astype(str), [f"r={r}" for r in rs], [f"a={a}" for a in werte],
+               titel, "", "", [ORANGE_HELL, GRUEN_HELL], schrift=8.5)
+        ax.set_aspect("auto")
+
+    ax = fig.add_subplot(gs[1])
+    ax.set_xlim(0, 10), ax.set_ylim(0, 6.4), ax.axis("off")
+    ax.set_title("Homomorphiesatz: f(x) = x mod 2", fontsize=10.5, color=TINTE, loc="left", pad=12)
+    ax.text(2.4, 6.0, "Startring ℤ₆", fontsize=9.5, fontweight="bold", color=TINTE, ha="center")
+    for y0, hell, rand, kopf, menge, fuss in [
+        (3.35, GRUEN_HELL, GRUEN, "Kern ker(f) = Ideal I", "{ 0,  2,  4 }", "0 + I  (gerade)"),
+        (0.75, BLAU_HELL, BLAU, "Nebenklasse 1 + I", "{ 1,  3,  5 }", "(ungerade)"),
+    ]:
+        ax.add_patch(FancyBboxPatch((0.3, y0), 4.2, 2.2, boxstyle="round,pad=0.06,rounding_size=0.18",
+                                    facecolor=hell, edgecolor=rand, linewidth=1.4))
+        ax.text(2.4, y0 + 1.83, kopf, fontsize=8.8, fontweight="bold", color=TINTE, ha="center")
+        ax.text(2.4, y0 + 1.00, menge, fontsize=11, fontweight="bold", color=TINTE, ha="center")
+        ax.text(2.4, y0 + 0.33, fuss, fontsize=8.2, color=GRAU, ha="center")
+    ax.text(8.3, 6.0, "Zielring ℤ₂", fontsize=9.5, fontweight="bold", color=TINTE, ha="center")
+    for y0, hell, rand, ziel in [(3.85, GRUEN_HELL, GRUEN, "0"), (1.25, BLAU_HELL, BLAU, "1")]:
+        ax.add_patch(FancyBboxPatch((7.0, y0), 2.6, 1.2, boxstyle="round,pad=0.05,rounding_size=0.18",
+                                    facecolor=hell, edgecolor=rand, linewidth=1.4))
+        ax.text(8.3, y0 + 0.6, ziel, fontsize=14, fontweight="bold", color=TINTE, ha="center", va="center")
+    for y, farbe, beschr in [(4.45, GRUEN, "wortwörtlich\nauf 0"), (1.85, BLAU, "auf 1")]:
+        ax.add_patch(FancyArrowPatch((4.65, y), (6.85, y), arrowstyle="-|>,head_length=7,head_width=4",
+                                     color=farbe, linewidth=2.0))
+        ax.text(5.75, y + 0.25, beschr, fontsize=8.0, color=TINTE, ha="center", va="bottom")
+    ax.text(5.0, 0.15, "ℤ₆ / ker(f) ≅ ℤ₂  (Kern = Ideal)", fontsize=9.2, fontweight="bold", color=TINTE, ha="center")
+
+    ax = fig.add_subplot(gs[2])
+    ax.set_xlim(0, 10), ax.set_ylim(0, 6.4), ax.axis("off")
+    ax.set_title("Abgrenzung: Ideal vs. Unterring", fontsize=10.5, color=TINTE, loc="left", pad=12)
+    ax.add_patch(FancyBboxPatch((0.2, 3.35), 9.6, 2.55, boxstyle="round,pad=0.05,rounding_size=0.18",
+                                facecolor="#f4f6f8", edgecolor=GRAU, linewidth=1.1))
+    ax.text(0.55, 5.58, "Ring ℤ  (außen: r = 3)", fontsize=8.8, color=GRAU, va="center")
+    ax.add_patch(FancyBboxPatch((0.55, 3.65), 5.05, 1.55, boxstyle="round,pad=0.04,rounding_size=0.14",
+                                facecolor=GRUEN_HELL, edgecolor=GRUEN, linewidth=1.4))
+    ax.text(3.08, 4.88, "Ideal 2ℤ", fontsize=9.2, fontweight="bold", color=TINTE, ha="center", va="center")
+    ax.text(3.08, 4.18, "a = 4  →  3·4 = 12 ∈ 2ℤ", fontsize=8.6, color=TINTE, ha="center", va="center")
+    ax.add_patch(FancyArrowPatch((7.95, 5.25), (5.8, 4.6), connectionstyle="arc3,rad=-0.18",
+                                 arrowstyle="-|>,head_length=6,head_width=3.5", color=GRUEN, linewidth=1.8))
+    ax.text(7.8, 4.05, "schluckt\nFaktoren\nvon außen ✓", fontsize=8.3, fontweight="bold", color=GRUEN, ha="center", va="center")
+
+    ax.add_patch(FancyBboxPatch((0.2, 0.35), 9.6, 2.55, boxstyle="round,pad=0.05,rounding_size=0.18",
+                                facecolor="#f4f6f8", edgecolor=GRAU, linewidth=1.1))
+    ax.text(0.55, 2.58, "Ring ℚ  (außen: r = 1/2)", fontsize=8.8, color=GRAU, va="center")
+    ax.add_patch(FancyBboxPatch((0.55, 0.65), 4.15, 1.55, boxstyle="round,pad=0.04,rounding_size=0.14",
+                                facecolor=ORANGE_HELL, edgecolor=ORANGE, linewidth=1.4))
+    ax.text(2.62, 1.88, "Unterring ℤ (kein Ideal)", fontsize=8.7, fontweight="bold", color=TINTE, ha="center", va="center")
+    ax.text(2.62, 1.18, "a = 3 ∈ ℤ", fontsize=8.6, color=TINTE, ha="center", va="center")
+    ax.add_patch(FancyArrowPatch((4.88, 1.38), (6.95, 1.38), arrowstyle="-|>,head_length=6,head_width=3.5",
+                                 color=ORANGE, linewidth=1.8))
+    ax.text(5.92, 1.65, "× 1/2", fontsize=8.4, fontweight="bold", color=ORANGE, ha="center")
+    ax.text(8.35, 1.38, "3/2 ∉ ℤ\nfliegt raus ✗", fontsize=8.5, fontweight="bold", color=ORANGE, ha="center", va="center")
+
+    fig.suptitle("Was ein Ideal ist: grün = bleibt im Ideal / landet auf 0, orange = fällt aus der Menge heraus",
+                 fontsize=11, color=TINTE, x=0.01, y=0.96, ha="left")
+    plt.show()
+
+
+# ----- Schritt 12 -----
 def _hasse_lage(v):
     """Lage der Elemente im Hasse-Diagramm: y = Stufe, x = Platz in der Stufe. Die Reihenfolge je Stufe ist die mit den
     wenigsten Kreuzungen zwischen benachbarten Stufen (alle Reihenfolgen probiert; die Verbände sind klein)."""
@@ -497,7 +573,7 @@ def hasse_figure(verbaende):
     plt.show()
 
 
-# ----- Schritt 11 -----
+# ----- Schritt 13 -----
 def ideal_lattice_figure(n=12, paar=(4, 6)):
     """Links das Hasse-Diagramm der Ideale von ℤ, die (n) enthalten: eines je Teiler, eine Linie heißt "liegt direkt
     darin". Grün: maximale Ideale. Blau: Summe und Schnitt des Paars. Rechts dieselben Ideale als Punkte auf der
@@ -583,7 +659,7 @@ def ideal_lattice_figure(n=12, paar=(4, 6)):
     plt.show()
 
 
-# ----- Schritt 12 -----
+# ----- Schritt 14 -----
 def ring_figure(tafeln):
     """Multiplikationstafeln nebeneinander. Orange: Produkt 0 aus zwei Faktoren ungleich 0 (Nullteiler). Grün:
     Produkt 1 (die beiden Faktoren sind zueinander invers). In einem Körper hat jede Zeile außer der ersten ein grünes
@@ -603,7 +679,7 @@ def ring_figure(tafeln):
     plt.show()
 
 
-# ----- Schritt 13 -----
+# ----- Schritt 15 -----
 def _galois_box(ax, x, y, w, h, titel, unter, farbe, hell):
     ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.03,rounding_size=0.08",
                                 facecolor=hell, edgecolor=farbe, linewidth=1.4, zorder=3))
