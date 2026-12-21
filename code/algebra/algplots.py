@@ -1,6 +1,6 @@
 """Notebook algebra: Abbildungen (Landkarte der Strukturen, Symmetrien des Quadrats, Untergruppen, Potenzen,
-Nebenklassen, Färbungen, Eigenwerte vor und nach dem Mitteln, Multiplikationstafeln, Verband der Ideale,
-Galois-Theorie).
+Nebenklassen, Färbungen, Eigenwerte vor und nach dem Mitteln, Multiplikationstafeln, Hasse-Diagramme von Verbänden,
+Verband der Ideale, Galois-Theorie).
 
 Farben: Blau = erste Sorte (Drehungen, Normalteiler, zyklisch, besetzt), Orange = zweite Sorte (Spiegelungen, kein
 Normalteiler, nicht zyklisch, Nullteiler), Grün = Hervorhebung (Produkt 1, π-Niveaus), Grau = Hilfslinien.
@@ -76,10 +76,10 @@ def structure_figure(eine, zwei):
             (0, "Ring", "", kurz(zwei, "Ring"), "", True),
             (1, "kommutativer Ring", "+ · ist kommutativ", kurz(zwei, "kommutativer Ring"), "Schritt 9", True),
             (2, "Integritätsbereich", "+ keine Nullteiler", kurz(zwei, "Integritätsbereich"), "", True),
-            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 11 und 12", True)]),
+            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 12 und 13", True)]),
         ("Dazu Skalare, die Elemente strecken", "abelsche Gruppe mit Skalaren aus einem Ring", GRUEN, GRUEN_HELL, [
             (0, "Modul", "", "Z₆ über den ganzen Zahlen", "", True),
-            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritte 11 und 12", True),
+            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritte 12 und 13", True),
             (2, "Algebra", "+ Produkt zweier Vektoren", "Matrizen, Polynome", "", True),
             (3, "Darstellung", "", "Gruppe wirkt auf einem Vektorraum", "Schritte 7 und 8", False)])]
     fig, ax = plt.subplots(figsize=(13, 7.0))
@@ -427,6 +427,77 @@ def rings_figure(n=12, teiler=(3, 4)):
 
 
 # ----- Schritt 10 -----
+def _hasse_lage(v):
+    """Lage der Elemente im Hasse-Diagramm: y = Stufe, x = Platz in der Stufe. Die Reihenfolge je Stufe ist die mit den
+    wenigsten Kreuzungen zwischen benachbarten Stufen (alle Reihenfolgen probiert; die Verbände sind klein)."""
+    stufe, kanten = v.rank(), v.covers()
+    reihen = [[i for i in range(v.n) if stufe[i] == s] for s in range(max(stufe.values()) + 1)]
+    beste = None
+    for folge in itertools.product(*[itertools.permutations(r) for r in reihen]):
+        x = {i: k - (len(f) - 1) / 2 for f in folge for k, i in enumerate(f)}
+        kreuz = sum(stufe[a] == stufe[c] and (x[a] - x[c]) * (x[b] - x[d]) < 0
+                    for (a, b), (c, d) in itertools.combinations(kanten, 2))
+        if beste is None or kreuz < beste[0]:
+            beste = (kreuz, x)
+    return {i: (beste[1][i], stufe[i]) for i in range(v.n)}
+
+
+def hasse_figure(verbaende):
+    """Hasse-Diagramme nebeneinander: Eine Linie heißt "liegt direkt darunter". Grün: ein Paar von Komplementen
+    (a ∧ b = unten, a ∨ b = oben). Orange: Elemente ohne Komplement. Blau: ein Tripel, an dem das Distributivgesetz
+    scheitert, mit Infimum und Supremum (ein Diamant M₃). Unter jedem Diagramm das Ergebnis des Abzählens."""
+    breiten = [max(sum(1 for s in v.rank().values() if s == k) for k in set(v.rank().values())) for v in verbaende]
+    fig, achsen = plt.subplots(1, len(verbaende), figsize=(15.5, 6.2), width_ratios=[b + 1.2 for b in breiten])
+    for ax, v in zip(np.atleast_1d(achsen), verbaende):
+        lage, n = _hasse_lage(v), v.names
+        u, o = v.bottom(), v.top()
+        komp = v.complements()
+        ohne = {a for a in range(v.n) if not komp[a]}
+        fehler = v.example_failure()
+        diamant = set() if fehler is None else {*fehler, v.join(fehler[1], fehler[2]), v.meet(fehler[1], fehler[2])}
+        stufe = v.rank()
+        paar = next(((a, b) for a in sorted(range(v.n), key=lambda i: (stufe[i], i)) for b in komp[a]
+                     if a not in (u, o) and not {a, b} & diamant), None)
+        for a, b in v.covers():
+            blau = a in diamant and b in diamant
+            (x0, y0), (x1, y1) = lage[a], lage[b]
+            ax.plot([x0, x1], [y0, y1], color=BLAU if blau else GRAU, linewidth=2.4 if blau else 1.0, zorder=1)
+        breite = 0.16 + 0.085 * max(len(t) for t in n)
+        for i, (x, y) in lage.items():
+            hell = GRUEN_HELL if paar and i in paar else ORANGE_HELL if i in ohne else "white"
+            rand = BLAU if i in diamant else GRUEN if paar and i in paar else ORANGE if i in ohne else GRAU
+            ax.add_patch(FancyBboxPatch((x - breite / 2, y - 0.17), breite, 0.34, boxstyle="round,pad=0.02,rounding_size=0.08",
+                                        facecolor=hell, edgecolor=rand, linewidth=1.8 if i in diamant else 1.2, zorder=2))
+            ax.text(x, y, n[i], fontsize=10, color=TINTE, ha="center", va="center", zorder=3)
+        if fehler is None:
+            zeilen = [("distributiv in allen " + f"{v.n ** 3} Tripeln", TINTE)]
+        else:
+            a, b, c = fehler
+            zeilen = [(f"nicht distributiv: {len(v.distributive_failures())} von {v.n ** 3} Tripeln scheitern, etwa", TINTE),
+                      (f"{n[a]} ∧ ({n[b]} ∨ {n[c]}) = {n[v.meet(a, v.join(b, c))]}, aber", BLAU),
+                      (f"({n[a]} ∧ {n[b]}) ∨ ({n[a]} ∧ {n[c]}) = {n[v.join(v.meet(a, b), v.meet(a, c))]}", BLAU)]
+        if paar:
+            a, b = paar
+            zeilen.append((f"Komplemente: {n[a]} ∧ {n[b]} = {n[u]},  {n[a]} ∨ {n[b]} = {n[o]}", GRUEN))
+        zeilen.append(("jedes Element hat ein Komplement: Boolescher Verband" if not ohne and fehler is None
+                       else "jedes Element hat ein Komplement" if not ohne
+                       else "ohne Komplement: " + ", ".join(n[i] for i in sorted(ohne)), ORANGE if ohne else TINTE))
+        tief = -0.75
+        for k, (text, farbe) in enumerate(zeilen):
+            ax.text(0, tief - 0.33 * k, text, fontsize=9, color=farbe, ha="center", va="center")
+        rand_x = max(abs(x) for x, _ in lage.values()) + breite / 2 + 0.15
+        ax.set_xlim(-max(rand_x, 2.2), max(rand_x, 2.2))
+        ax.set_ylim(tief - 0.33 * len(zeilen), max(stufe.values()) + 0.45)
+        ax.axis("off")
+        ax.set_title(f"{v.name}\n∧ = {v.ops[0]},  ∨ = {v.ops[1]}", fontsize=10.5, color=TINTE, loc="center")
+    fig.suptitle("Verbände als Hasse-Diagramme: Linie = liegt direkt darunter; a ∧ b ist das höchste Element unter beiden, "
+                 "a ∨ b das tiefste über beiden",
+                 fontsize=11, color=TINTE, x=0.01, y=0.985, ha="left")
+    plt.tight_layout(rect=(0, 0, 1, 0.95))
+    plt.show()
+
+
+# ----- Schritt 11 -----
 def ideal_lattice_figure(n=12, paar=(4, 6)):
     """Links das Hasse-Diagramm der Ideale von ℤ, die (n) enthalten: eines je Teiler, eine Linie heißt "liegt direkt
     darin". Grün: maximale Ideale. Blau: Summe und Schnitt des Paars. Rechts dieselben Ideale als Punkte auf der
@@ -512,7 +583,7 @@ def ideal_lattice_figure(n=12, paar=(4, 6)):
     plt.show()
 
 
-# ----- Schritt 11 -----
+# ----- Schritt 12 -----
 def ring_figure(tafeln):
     """Multiplikationstafeln nebeneinander. Orange: Produkt 0 aus zwei Faktoren ungleich 0 (Nullteiler). Grün:
     Produkt 1 (die beiden Faktoren sind zueinander invers). In einem Körper hat jede Zeile außer der ersten ein grünes
@@ -532,7 +603,7 @@ def ring_figure(tafeln):
     plt.show()
 
 
-# ----- Schritt 12 -----
+# ----- Schritt 13 -----
 def _galois_box(ax, x, y, w, h, titel, unter, farbe, hell):
     ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.03,rounding_size=0.08",
                                 facecolor=hell, edgecolor=farbe, linewidth=1.4, zorder=3))

@@ -84,28 +84,6 @@ def one_frame(n):
     return pd.DataFrame(zeilen).T
 
 
-def units_text(k=3):
-    """Die umkehrbaren Elemente eines Monoids bilden eine Gruppe: nachgezählt an den Abbildungen von k Punkten."""
-    abb, nach = maps(k)
-    eins = tuple(range(k))
-    umkehrbar = [f for f in abb if any(nach(f, g) == eins and nach(g, f) == eins for g in abb)]
-    r = check(umkehrbar, nach)
-    wo = {f: i for i, f in enumerate(umkehrbar)}
-    g = groups.Group([[wo[nach(a, b)] for b in umkehrbar] for a in umkehrbar], [str(f) for f in umkehrbar], "Einheiten")
-    passt = groups.isomorphism(g, groups.symmetric(k)) is not None
-    return (f"Von den {len(abb)} Abbildungen von {k} Punkten in sich sind {len(umkehrbar)} umkehrbar. Sie bilden für sich eine "
-            f"{classify(r)}, isomorph zu S{str(k).translate(TIEF)}: {_ja(passt)}.")
-
-
-def counterexample(n):
-    """Ein Tripel, an dem die Klammerregel für a − b modulo n scheitert, ausgeschrieben."""
-    for a, b, c in sorted(itertools.product(range(n), repeat=3), key=lambda t: not t[0] > t[1] > t[2] > 0):
-        links, rechts = ((a - b) % n - c) % n, (a - (b - c) % n) % n
-        if links != rechts:
-            return f"Klammern zählen bei a − b modulo {n}: ({a} − {b}) − {c} = {links}, aber {a} − ({b} − {c}) = {rechts}."
-    return f"a − b modulo {n} ist assoziativ."
-
-
 # ----- Regeln für zwei Verknüpfungen -----
 def check_two(elemente, plus, mal, enthaelt=None):
     """Regeln für + und · zusammen: (R, +) abelsche Gruppe, · assoziativ, · verteilt sich über + (distributiv); dazu
@@ -170,18 +148,6 @@ def two_frame(n, p):
     return pd.DataFrame(zeilen).T
 
 
-def finite_domains(grenze):
-    """Ein endlicher Integritätsbereich ist ein Körper: Unter den Resten modulo n bis zur Grenze wird gezählt, wie viele
-    nullteilerfrei sind und wie viele davon Körper."""
-    frei = koerper = 0
-    for n in range(2, grenze + 1):
-        r = check_two(list(range(n)), lambda a, b: (a + b) % n, lambda a, b: a * b % n)
-        frei += not r["Nullteiler"]
-        koerper += not r["Nullteiler"] and r["umkehrbar"] == r["ungleich 0"]
-    return (f"Von den Ringen Z₂ bis Z{str(grenze).translate(TIEF)} sind {frei} nullteilerfrei, und alle {koerper} sind Körper: Ein "
-            f"endlicher Integritätsbereich ist immer ein Körper. Die ganzen Zahlen sind es nicht, dort sind nur 1 und −1 umkehrbar.")
-
-
 # ----- Übersicht: welche Struktur welche Regeln verlangt -----
 ENGLISCH = {"Magma": "magma", "Halbgruppe": "semigroup", "Monoid": "monoid", "Gruppe": "group",
             "abelsche Gruppe": "abelian group", "Ring": "ring", "kommutativer Ring": "commutative ring",
@@ -207,8 +173,10 @@ def ladder_frame(eine, zwei):
     """Tabelle: je Struktur die Regeln, die sie verlangt (✓) oder nicht verlangt (–, die Regel darf gelten), und die
     Beispiele, die das Abzählen auf diese Stufe gesetzt hat. Jedes Beispiel verletzt die nächste Regel seiner Leiter."""
     eins, zweite = "Regeln der Verknüpfung (bei zwei Verknüpfungen: für ·)", "nur bei zwei Verknüpfungen"
-    spalten = [(eins, "assoziativ"), (eins, "neutrales Element"), (eins, "Inverse"), (eins, "kommutativ"),
-               (zweite, "+ abelsche Gruppe, · distributiv"), (zweite, "keine Nullteiler"),
+    spalten = [(eins, "assoziativ<br>(ab)c = a(bc)"), (eins, "neutrales Element<br>ea = ae = a"),
+               (eins, "Inverse<br>aa⁻¹ = e"), (eins, "kommutativ<br>ab = ba"),
+               (zweite, "+ abelsche Gruppe, · distributiv<br>a(b + c) = ab + ac"),
+               (zweite, "keine Nullteiler<br>ab = 0 nur für a = 0 oder b = 0"),
                ("gezählt", "Beispiel (verletzt die nächste Regel)")]
     zeilen = {}
     for name, marken in VERLANGT.items():
@@ -216,4 +184,6 @@ def ladder_frame(eine, zwei):
         if name == "Körper":
             zeichen[2] = "✓ (außer 0)"
         zeilen[bilingual(name)] = zeichen + ["; ".join(examples(eine if name in LEITER_EINE else zwei, name))]
-    return pd.DataFrame(zeilen, index=pd.MultiIndex.from_tuples(spalten)).T
+    tabelle = pd.DataFrame(zeilen, index=pd.MultiIndex.from_tuples(spalten)).T
+    # als Styler: der rendert <br> im Spaltenkopf als Zeilenumbruch (ein DataFrame zeigt es als Text)
+    return tabelle.style.set_table_styles([{"selector": "th", "props": "text-align: left; vertical-align: top;"}])
