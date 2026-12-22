@@ -14,8 +14,3 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * [Quotient Algebras](https://github.com/deltorobarba/science/blob/main/code/quotients.ipynb): Symmetric, exterior, Clifford, Weyl, geometric algebra
 * [Galaxies & Nebulae](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51, spiral arms, warp, M16, ionisation front
 
-**Quantum Computing**
-* [Qubits](https://github.com/deltorobarba/science/blob/main/code/qubits.ipynb): Calibration data of Willow and IBM Heron, T1, T2, readout, benchmarking
-* [Gates](https://github.com/deltorobarba/science/blob/main/code/gates.ipynb): fSim, CZ and iSWAP, virtual Z, routing, tomography, Floquet, XEB, crosstalk
-* [Noise](https://github.com/deltorobarba/science/blob/main/code/noise.ipynb): Channels, trajectories, noise model in simulation, twirling, ZNE, drift
-
