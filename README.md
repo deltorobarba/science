@@ -12,5 +12,5 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * [Abstract Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, rings, fields, lattices, Galois
 * [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Vectors and covectors, forms, maps, tensor algebra
 * [Quotient Algebras](https://github.com/deltorobarba/science/blob/main/code/quotients.ipynb): Symmetric, exterior, Clifford, Weyl, geometric algebra
-* [Galaxies & Nebulae](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51, spiral arms, warp, M16, ionisation front
+* [Galaxies & Nebulae](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51, warp, M16, ionisation front
 
