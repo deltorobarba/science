@@ -1,4 +1,4 @@
-"""Notebook galaxies, Schritte 9 bis 11: Gasnebel der Milchstraße, ihre Bilder in Emissionslinien und die Ionisation.
+"""Notebook galaxies, Schritte 6 bis 8: Gasnebel der Milchstraße, ihre Bilder in Emissionslinien und die Ionisation.
 
 Quellen: SIMBAD (Nebel mit Messier- oder NGC-Nummer, O-Sterne mit Spektraltyp), der Dienst hips2fits des CDS
 (Himmelskarte des neutralen Wasserstoffs aus HI4PI, Weitfeld aus VPHAS+, DSS2 und WISE), das Hubble Legacy Archive
@@ -50,8 +50,7 @@ LINIEN = {
 }
 
 
-# ------------------------------------------------------------------------------------------- Schritt 1: Auswahl
-
+# ------------------------------------------------------------------------------------------- Schritt 6: Auswahl
 def _kurz(kennung):
     return re.sub(r"\s+", " ", kennung).strip()
 
@@ -220,8 +219,7 @@ def wide(nebel, feld, pixel=1200):
     return {"feld": feld, "quelle": quelle, "bilder": bilder}
 
 
-# ------------------------------------------------------------------------------ Schritt 2: Bilder in Emissionslinien
-
+# ------------------------------------------------------------------------------ Schritt 7: Bilder in Emissionslinien
 def narrowband(vorlage, verkleinerung=0.25):
     """Mosaik des Hubble-Teleskops in drei Schmalbandfiltern: {"bilder": {Filter: Bild}, "wcs": WCS, "skala": Bogensekunden je Pixel}.
 
@@ -304,8 +302,7 @@ def normal(bild, weiss=99.7, himmel=20):
     return (bild - unten) / (np.nanpercentile(bild, weiss) - unten)
 
 
-# --------------------------------------------------------------------- Schritt 3: Sterne, Strömgren-Kugel, Front
-
+# --------------------------------------------------------------------- Schritt 8: Sterne, Strömgren-Kugel, Front
 def _photonen(typ):
     """Ionisierende Photonen je Sekunde aus einem Spektraltyp wie O4V((f+))+O7.5V: Summe über alle O-Sterne darin."""
     gesamt = 0.0

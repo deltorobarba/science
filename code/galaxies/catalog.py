@@ -1,9 +1,8 @@
-"""Notebook galaxies: Abfragen der Datenbanken SIMBAD (CDS Straßburg, Spiegel am CfA Harvard) und NED (NASA/IPAC) und des Katalogdienstes VizieR, mit Cache (Schritte 1, 2 und 8;
-SIMBAD und Cache auch für das Notebook nebulae).
+"""Notebook galaxies: Abfragen der Datenbanken SIMBAD (CDS Straßburg, Spiegel am CfA Harvard) und NED (NASA/IPAC), mit Cache (Schritte 1 und 2;
+SIMBAD und Cache auch für die Nebel in den Schritten 6 bis 8).
 
 SIMBAD liefert die Liste der Galaxien mit Größe, Typ, Rotverschiebung und Entfernungsmessungen. NED liefert zu einer
-Galaxie die Zahl der gespeicherten Messungen und alle Flussdichten von Radio bis Röntgen. VizieR liefert den Katalog
-SPARC mit Rotationskurven von 175 Scheibengalaxien. Die Antworten liegen danach
+Galaxie die Zahl der gespeicherten Messungen und alle Flussdichten von Radio bis Röntgen. Die Antworten liegen danach
 als CSV-Dateien in data/galaxies/.
 """
 import io
@@ -219,7 +218,6 @@ def facts(objekt, neigung=None):
 
 
 # ----- NED: was ist zu einer Galaxie gespeichert -----
-
 ZAEHLER = {"n_crosref": "Namen in Katalogen", "n_gphot": "Flussdichten", "n_posd": "Positionen", "n_images": "Bilder",
            "n_zdf": "Rotverschiebungen", "n_class": "Klassifikationen", "n_spectra": "Spektren", "n_dist": "Entfernungen",
            "n_notes": "Notizen", "n_ddf": "Durchmesser"}
@@ -296,84 +294,3 @@ def ned_photometry(objekt):
     frame["mikrometer"] = C_KMS * 1e9 / frame["frequenz"]
     frame["gesamt"] = frame["art"].fillna("").str.contains("total|integrated", case=False)
     return frame.reset_index(drop=True)
-
-
-def sed_facts(punkte):
-    """Kennzahlen des Spektrums: Zahl der Punkte, Spanne und die beiden Maxima von ν·F_ν (Sterne und Staub)."""
-    if len(punkte) < 30:
-        return None
-    teil = punkte[punkte["gesamt"]] if punkte["gesamt"].sum() > 20 else punkte
-    nufnu = teil["frequenz"] * teil["jansky"]
-
-    def maximum(unten, oben):
-        fenster = teil[(teil["mikrometer"] > unten) & (teil["mikrometer"] < oben)]
-        kanten = np.geomspace(unten, oben, 9)
-        mitte, hoehe = [], []
-        for a, b in zip(kanten[:-1], kanten[1:]):
-            wahl = fenster[(fenster["mikrometer"] >= a) & (fenster["mikrometer"] < b)]
-            if len(wahl) >= 2:
-                mitte.append(np.sqrt(a * b)); hoehe.append(np.median(wahl["frequenz"] * wahl["jansky"]))
-        k = int(np.argmax(hoehe))
-        return mitte[k], hoehe[k]
-
-    sterne, staub = maximum(0.3, 5.0), maximum(20.0, 600.0)
-    return {"punkte": len(punkte), "gesamt": int(punkte["gesamt"].sum()), "baender": punkte["band"].nunique(),
-            "kurz": punkte["mikrometer"].min(), "lang": punkte["mikrometer"].max(),
-            "sterne_um": sterne[0], "staub_um": staub[0], "staub_zu_sterne": staub[1] / sterne[1]}
-
-
-# ------------------------------------------------------------------------------- Rotationskurven (Schritt 8)
-
-VIZIER = ["https://vizier.cds.unistra.fr/viz-bin/asu-tsv", "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv"]
-SPARC = "J/AJ/152/157"            # Lelli, McGaugh & Schombert (2016): Rotationskurven und 3,6-µm-Photometrie
-
-
-def _vizier(tabelle, spalten):
-    """Eine Tabelle des Katalogdienstes VizieR als DataFrame. Die Server werden der Reihe nach gefragt."""
-    parameter = {"-source": tabelle, "-out.max": "unlimited", "-out": ",".join(spalten)}
-    for url in VIZIER:
-        try:
-            antwort = requests.get(url, params=parameter, timeout=90)
-        except requests.RequestException:
-            continue
-        zeilen = [z for z in antwort.text.splitlines() if z.strip() and not z.startswith("#")]
-        if antwort.ok and len(zeilen) > 3 and "\t" in zeilen[0]:          # Kopf, Einheiten, Trennlinie, dann die Daten
-            frame = pd.read_csv(io.StringIO("\n".join([zeilen[0]] + zeilen[3:])), sep="\t")
-            frame.columns = [s.strip() for s in frame.columns]
-            return frame.apply(lambda s: s.str.strip() if s.dtype == object else s)
-    raise ConnectionError("VizieR antwortet nicht (CDS und CfA). Später noch einmal versuchen.")
-
-
-def _kurzform(name):
-    """Name ohne Leerzeichen und ohne führende Nullen der Nummer: NGC 891 und NGC0891 werden beide zu NGC891."""
-    return re.sub(r"(?<=[A-Z])0+(?=\d)", "", re.sub(r"\s+", "", str(name)).upper())
-
-
-def sparc():
-    """Katalog SPARC aus VizieR: (Galaxien, Messpunkte der Rotationskurven).
-
-    Galaxien: Entfernung (Mpc), Neigung (Grad), Leuchtkraft bei 3,6 µm (10⁹ L☉), Skalenlänge der Scheibe (kpc),
-    Masse des atomaren Wasserstoffs (10⁹ M☉), Geschwindigkeit im flachen Teil (km/s), Güte der Kurve (1 bis 3).
-    Messpunkte: Radius (kpc), gemessene Geschwindigkeit mit Fehler und die Kreisgeschwindigkeiten, die das Gas, die
-    Sternscheibe und der Bulge allein erzeugen würden (Sterne für ein Masse-Leuchtkraft-Verhältnis von 1), in km/s.
-    """
-    galaxien = _cache("sparc_galaxien.csv", lambda: _vizier(SPARC + "/table1", ["Name", "Dist", "i", "L3.6", "Rdisk", "MHI", "Vflat", "Qual"]))
-    punkte = _cache("sparc_kurven.csv", lambda: _vizier(SPARC + "/table2", ["Name", "Rad", "Vobs", "e_Vobs", "Vgas", "Vdisk", "Vbulge"]))
-    return galaxien, punkte
-
-
-def sparc_text(galaxien, punkte):
-    """Ein Satz: Umfang von SPARC."""
-    zahl = f"{len(punkte):,}".replace(",", " ")
-    return (f"SPARC enthält {len(galaxien)} Scheibengalaxien mit {zahl} Messpunkten, {int((galaxien['Qual'] == 1).sum())} Kurven mit der besten Güte. "
-            f"Entfernungen {de(galaxien['Dist'].min(), 0)} bis {de(galaxien['Dist'].max(), 0)} Mpc, "
-            f"Geschwindigkeiten im flachen Teil {de(galaxien.loc[galaxien['Vflat'] > 0, 'Vflat'].min(), 0)} bis {de(galaxien['Vflat'].max(), 0)} km/s.")
-
-
-def rotation_curve(name, galaxien, punkte):
-    """Katalogzeile und Messpunkte einer Galaxie aus SPARC (Name wie in SIMBAD, z. B. NGC 3198)."""
-    treffer = galaxien[galaxien["Name"].map(_kurzform) == _kurzform(name)]
-    if treffer.empty:
-        raise ValueError(f"SPARC enthält keine Rotationskurve von {name}. Enthalten sind z. B. {', '.join(galaxien.loc[galaxien['Qual'] == 1, 'Name'].head(8))}.")
-    zeile = treffer.iloc[0]
-    return zeile, punkte[punkte["Name"] == zeile["Name"]].sort_values("Rad").reset_index(drop=True)

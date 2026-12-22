@@ -1,5 +1,5 @@
-"""Notebook galaxies: Bilder einer Galaxie aus den Himmelsdurchmusterungen bei SkyView (NASA Goddard), mit Cache (Schritte 3 und 4;
-auch für das Notebook nebulae).
+"""Notebook galaxies: Bilder einer Galaxie aus den Himmelsdurchmusterungen bei SkyView (NASA Goddard), mit Cache (Schritte 2 bis 5;
+Hilfen für die Nebel in den Schritten 6 bis 8).
 
 SkyView schneidet aus jeder Durchmusterung ein Bild mit demselben Mittelpunkt, Bildfeld und Pixelgitter aus. Die
 Bilder liegen danach als FITS-Dateien im Ordner data/galaxies/ und werden beim nächsten Lauf von dort gelesen.
@@ -16,7 +16,6 @@ import warnings
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import requests
 from astropy.io import fits
 from astropy.wcs import WCS
@@ -207,17 +206,6 @@ def lupton(rot, gruen, blau, gewicht=(1.0, 1.0, 1.0), weiss=99.7, weich=0.02):
     return np.clip(bild / spitze, 0, 1)
 
 
-def band_frame(bilder):
-    """Je geladenem Band: Wellenlänge, Auflösung und was dort leuchtet."""
-    zeilen = {}
-    for name in bilder:
-        band, lam, aufl, quelle, _ = BAENDER[name]
-        zeilen[name] = {"Band": band, "Wellenlänge": _laenge(lam), "Auflösung": f"{aufl:g}″".replace(".", ","), "was leuchtet": quelle[:48]}
-    frame = pd.DataFrame(zeilen).T
-    frame.index.name = "Durchmusterung"
-    return frame
-
-
 def _laenge(mikrometer):
     if mikrometer < 0.01:
         return f"{mikrometer * 1e3:.2g} nm".replace(".", ",")
@@ -227,7 +215,6 @@ def _laenge(mikrometer):
 
 
 # ------------------------------------------------------------------------- Mosaik des Hubble-Teleskops (Schritt 4)
-
 # Kürzel im Dateinamen: (Filter der Kamera ACS, Wellenlänge in µm, was dort leuchtet)
 MOSAIK = {"i": ("F814W", 0.814, "ältere Sterne"), "v": ("F555W", 0.555, "Sterne"), "b": ("F435W", 0.435, "junge Sterne"),
           "h": ("F658N", 0.658, "ionisiertes Gas (Hα)")}
@@ -307,7 +294,6 @@ def heritage(mosaik, weich=0.05, weiss=99.9, saettigung=1.25, linie=0.85):
 
 
 # ------------------------------------------------------------------------------------- Farbbilder (Schritt 4)
-
 LEGACY = "https://www.legacysurvey.org/viewer/fits-cutout"
 ROSA, ROT, BLAU = (1.0, 0.18, 0.36), (1.0, 0.28, 0.05), (0.15, 0.45, 1.0)       # Farben der Schichten: Hα, Infrarot, UV
 

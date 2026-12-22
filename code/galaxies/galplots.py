@@ -1,5 +1,5 @@
-"""Abbildungen des Notebooks galaxies: Katalog, Steckbrief, Bilder je Band, Farbbilder, Hubble-Mosaik, Profil, Spiralarme, Seitenansicht, Rotationskurven.
-Farben, Auflösung und Hilfen für Himmelsbilder nutzt auch nebplots.py im Notebook nebulae.
+"""Abbildungen des Notebooks galaxies: Katalog, Steckbrief, Bilder je Band, Farbbilder, Hubble-Mosaik, Seitenansicht.
+Farben, Auflösung und Hilfen für Himmelsbilder nutzt auch nebplots.py für die Nebel (Schritte 6 bis 8).
 
 Die Funktionen zeichnen nur. Abfragen stehen in catalog.py und images.py, Rechnungen in structure.py.
 """
@@ -7,9 +7,8 @@ import io
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib import patheffects
 from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import Ellipse, FancyBboxPatch, Rectangle
+from matplotlib.patches import Ellipse, Rectangle
 
 import images
 import structure
@@ -109,122 +108,7 @@ def _balken(ax, kpc_je_bogenminute, farbe="white"):
     ax.text(x0 + richtung * strecke / 2, y0 + 0.015 * hoehe, f"{text} = {de(strecke, 1)}′", color=farbe, ha="center", va="bottom", fontsize=8.5)
 
 
-# ------------------------------------------------------------------------------------------------- Einführung
-
-def geometry_figure(entfernung, winkel, achsen):
-    """Links: wahre Größe aus Winkel und Entfernung. Rechts: Neigung einer Scheibe aus dem Achsenverhältnis."""
-    groesse = entfernung * 1e3 * np.radians(winkel / 60)
-    neigung = np.degrees(np.arccos(achsen))
-    fig, (links, rechts) = plt.subplots(1, 2, figsize=(13.5, 3.9), gridspec_kw={"width_ratios": [1.15, 1]})
-    links.set_xlim(-0.6, 10.9)
-    links.set_ylim(-2.3, 2.3)
-    links.fill([0, 10, 10], [0, 1.25, -1.25], color="#dbe7f7", zorder=1)
-    links.plot([0, 10], [0, 1.25], color=FARBE["UV"], lw=1.2)
-    links.plot([0, 10], [0, -1.25], color=FARBE["UV"], lw=1.2)
-    links.add_patch(Ellipse((10, 0), 0.75, 2.5, color=FARBE["nahes IR"], zorder=3))
-    links.plot(0, 0, "o", color=DUNKEL, ms=9, zorder=4)
-    links.text(0, -0.45, "Beobachter", ha="center", va="top", fontsize=9.5)
-    links.text(2.3, 0.0, f"θ = {de(winkel, 0)}′", ha="left", va="center", fontsize=11, color=FARBE["UV"], fontweight="bold")
-    links.annotate("", (10, -1.75), (0, -1.75), arrowprops=dict(arrowstyle="<|-|>", color=DUNKEL, lw=1.1))
-    links.text(5, -1.95, f"Entfernung D = {de(entfernung, 0)} Mpc", ha="center", va="top", fontsize=10.5)
-    links.annotate("", (10.6, 1.25), (10.6, -1.25), arrowprops=dict(arrowstyle="<|-|>", color=FARBE["nahes IR"], lw=1.4))
-    links.text(10.75, 0, "d", ha="left", va="center", fontsize=12, color=FARBE["nahes IR"], fontweight="bold")
-    links.text(5, 1.95, f"d = D · θ = {de(entfernung, 0)} Mpc · {de(np.radians(winkel / 60) * 1e3, 2)} · 10⁻³ = {de(groesse, 0)} kpc",
-               ha="center", va="center", fontsize=11, bbox=dict(boxstyle="round,pad=0.35", fc="#fdf1dc", ec=FARBE["nahes IR"]))
-    links.axis("off")
-    links.set_title("Wahre Größe aus Winkel und Entfernung (θ im Bogenmaß)", fontsize=10.5, color=DUNKEL)
-    rechts.set_xlim(-0.2, 9.2)
-    rechts.set_ylim(-2.0, 2.2)
-    for k, (grad, text) in enumerate(((0.0, "Aufsicht (face-on)"), (neigung, "geneigt"), (88.0, "Kante (edge-on)"))):
-        x0, quer = 1.4 + 3.2 * k, max(np.cos(np.radians(grad)), 0.06)
-        rechts.add_patch(Ellipse((x0, 0.25), 2.5, 2.5 * quer, fc="#dbe7f7" if k != 1 else "#fdf1dc", ec=FARBE["UV"] if k != 1 else FARBE["nahes IR"], lw=1.8))
-        rechts.add_patch(Ellipse((x0, 0.25), 0.5, 0.5 * max(quer, 0.45), color=FARBE["nahes IR"]))
-        rechts.text(x0, -1.25, f"i = {de(grad if k != 2 else 90, 0)}°\nb/a = {de(np.cos(np.radians(grad if k != 2 else 90)), 2)}", ha="center", va="top", fontsize=10)
-        rechts.text(x0, 1.75, text, ha="center", va="bottom", fontsize=10, fontweight="bold" if k == 1 else "normal")
-    rechts.axis("off")
-    rechts.set_title(f"Neigung einer Kreisscheibe: cos i = b/a, hier b/a = {de(achsen, 1)} → i = {de(neigung, 0)}°", fontsize=10.5, color=DUNKEL)
-    fig.tight_layout()
-    plt.show()
-
-
-def _hoch(zahl):
-    """Ganze Zahl als hochgestellte Ziffern."""
-    return str(zahl).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
-
-
-def _zehner(wert, einheit):
-    """Zahl als a·10ᵇ mit einer geltenden Stelle nach dem Komma, wo sie nötig ist: 7,9·10¹⁴ Hz, 10⁶ nm, 380 nm."""
-    if 0.1 <= wert < 1e4:
-        return f"{wert:,.4g} {einheit}".replace(",", " ").replace(".", ",")
-    b = int(np.floor(np.log10(wert) + 1e-9))
-    a = round(wert / 10 ** b, 1)
-    kopf = "" if a == 1 else (f"{a:g}".replace(".", ",") + "·")
-    return f"{kopf}10{_hoch(b)} {einheit}"
-
-
-def _regenbogen(nm):
-    """Farbe des sichtbaren Lichts der Wellenlänge nm als RGB zwischen 0 und 1 (stückweise lineare Näherung)."""
-    nm = np.asarray(nm, dtype=float)
-    rot = np.select([nm < 440, nm < 510, nm < 580, nm < 645], [(440 - nm) / 60, 0 * nm, (nm - 510) / 70, 1 + 0 * nm], 1.0)
-    gruen = np.select([nm < 440, nm < 490, nm < 580, nm < 645], [0 * nm, (nm - 440) / 50, 1 + 0 * nm, (645 - nm) / 65], 0.0)
-    blau = np.select([nm < 490, nm < 510], [1 + 0 * nm, (510 - nm) / 20], 0.0)
-    hell = np.clip(np.select([nm < 420, nm > 700], [0.45 + 0.55 * (nm - 380) / 40, 0.45 + 0.55 * (800 - nm) / 100], 1.0), 0.45, 1)
-    return np.clip(np.stack([rot, gruen, blau], axis=-1), 0, 1) * hell[..., None]
-
-
-def _verlauf(ax, x, y, breite, hoehe, farben, alpha=1.0):
-    """Kästchen mit runden Ecken und waagerechtem Farbverlauf. farben: Feld (n, 3) von links nach rechts."""
-    rahmen = FancyBboxPatch((x, y), breite, hoehe, boxstyle="round,pad=0.02", fc="none", ec="none")
-    ax.add_patch(rahmen)
-    bild = ax.imshow(farben[None, :, :], extent=[x - 0.03, x + breite + 0.03, y - 0.03, y + hoehe + 0.03], aspect="auto", alpha=alpha,
-                     interpolation="bilinear", zorder=1)
-    bild.set_clip_path(rahmen)
-
-
-def spectrum_figure():
-    """Übersicht: Welcher Bestandteil einer Galaxie in welchem Wellenlängenbereich leuchtet, mit Wellenlänge und Frequenz der Grenzen."""
-    from matplotlib.colors import to_rgb
-    fig, ax = plt.subplots(figsize=(14, 5.3))
-    grundfarbe = [np.array(to_rgb(farbe)) for _, _, _, farbe, _, _ in SPEKTRUM]
-    sichtbar = [k for k, zeile in enumerate(SPEKTRUM) if zeile[0] == "sichtbar"][0]
-    t = np.linspace(0, 1, 200)[:, None]
-    for k, (name, unten, oben, farbe, quelle, nutzen) in enumerate(SPEKTRUM):
-        if k == sichtbar:                                                # echte Farben von Violett bis Rot
-            verlauf = _regenbogen(unten * 1e3 + t[:, 0] * (oben - unten) * 1e3)
-        else:                                                            # von der Mischung mit dem linken zum rechten Nachbarn
-            links = _regenbogen(oben * 1e3 * 0.999) if k == sichtbar + 1 else (grundfarbe[k - 1] if k else np.array(to_rgb(FARBE["Gammastrahlung"])))
-            rechts = _regenbogen(unten * 1e3 * 1.3) if k == sichtbar - 1 else (grundfarbe[k + 1] if k + 1 < len(SPEKTRUM) else np.array(to_rgb(DUNKEL)))
-            a, b = 0.5 * (links + grundfarbe[k]), 0.5 * (rechts + grundfarbe[k])
-            verlauf = np.where(t < 0.5, a + (grundfarbe[k] - a) * 2 * t, grundfarbe[k] + (b - grundfarbe[k]) * (2 * t - 1))
-        _verlauf(ax, k + 0.04, 3.15, 0.92, 0.62, verlauf)
-        ax.text(k + 0.5, 3.46, name, ha="center", va="center", color="white", fontsize=10.5, fontweight="bold",
-                path_effects=[patheffects.withStroke(linewidth=2.4, foreground=DUNKEL, alpha=0.75)])
-        _verlauf(ax, k + 0.04, 1.42, 0.92, 1.55, verlauf, alpha=0.2)
-        ax.text(k + 0.5, 2.2, quelle, ha="center", va="center", fontsize=9.2, color=DUNKEL)
-        ax.add_patch(FancyBboxPatch((k + 0.04, 0.3), 0.92, 0.95, boxstyle="round,pad=0.02", fc="white", ec=farbe, lw=1.6))
-        ax.text(k + 0.5, 0.78, nutzen, ha="center", va="center", fontsize=9.2, color=farbe, fontweight="bold")
-    grenzen = [SPEKTRUM[0][1]] + [zeile[2] for zeile in SPEKTRUM]        # in µm
-    rund = {1e3: "1 mm", 1e7: "10 m", 5.0: "5 µm"}                       # gebräuchliche Einheit zusätzlich zu nm
-    for k, mikrometer in enumerate(grenzen):
-        nm = _zehner(mikrometer * 1e3, "nm")
-        ax.text(k, 4.36, nm + (f" ({rund[mikrometer]})" if mikrometer in rund else ""), ha="center", va="bottom", fontsize=9, color=DUNKEL)
-        ax.text(k, 4.02, _zehner(299792458.0 / (mikrometer * 1e-6), "Hz"), ha="center", va="bottom", fontsize=9, color="#5f6b76")
-        ax.plot([k, k], [3.82, 3.97], color=DUNKEL, lw=1)
-    ax.annotate("", (6.0, 4.84), (0.0, 4.84), arrowprops=dict(arrowstyle="-|>", color=DUNKEL, lw=1))
-    ax.text(3.0, 4.87, "Wellenlänge λ wächst, Frequenz ν = c/λ und Energie der Photonen sinken", ha="center", va="bottom", fontsize=9, color=DUNKEL)
-    ax.text(-0.32, 4.36, "λ", ha="left", va="bottom", fontsize=9.5, color=DUNKEL, fontweight="bold")
-    ax.text(-0.32, 4.02, "ν", ha="left", va="bottom", fontsize=9.5, color="#5f6b76", fontweight="bold")
-    ax.text(-0.03, 2.2, "Was leuchtet", ha="right", va="center", fontsize=9.5, rotation=90, color=DUNKEL)
-    ax.text(-0.03, 0.78, "Messgröße", ha="right", va="center", fontsize=9.5, rotation=90, color=DUNKEL)
-    ax.set_xlim(-0.36, 6.36)
-    ax.set_ylim(0, 5.1)
-    ax.axis("off")
-    fig.tight_layout()
-    plt.show()
-
-
 # -------------------------------------------------------------------------------------------- Schritt 1: Katalog
-
 def sample_figure(katalog, namen=(), zahl=8):
     """Größe am Himmel gegen Entfernung, dazu die Verteilung der wahren Durchmesser.
 
@@ -268,7 +152,6 @@ def sample_figure(katalog, namen=(), zahl=8):
 
 
 # ------------------------------------------------------------------------------------------- Schritt 2: Steckbrief
-
 def object_figure(objekt, bilder, punkte, band="DSS2 Red"):
     """Links das Bild mit Maßstab und der Ellipse aus SIMBAD, rechts die spektrale Energieverteilung aus NED."""
     name = images.pick(bilder, band)
@@ -306,7 +189,6 @@ def object_figure(objekt, bilder, punkte, band="DSS2 Red"):
 
 
 # ---------------------------------------------------------------------------------------------- Schritt 3: Bänder
-
 def band_figure(objekt, bilder, baender, spalten=5):
     """Ein Bild je Durchmusterung, gleicher Ausschnitt, sortiert nach Wellenlänge. Bänder ohne Bild fallen weg."""
     namen = sorted(images.available(bilder, baender), key=lambda n: images.BAENDER[n][1])
@@ -333,7 +215,6 @@ def band_figure(objekt, bilder, baender, spalten=5):
 
 
 # ------------------------------------------------------------------------------------------ Schritt 4: Farbbilder
-
 def colour_figure(objekt, bilder, schichten=("WISE 12", "GALEX Far UV"), tief=None, mosaik=None):
     """Links das Farbbild im sichtbaren Licht, rechts das sichtbare Licht als Helligkeit mit einer roten und einer blauen Schicht.
 
@@ -378,123 +259,7 @@ def colour_figure(objekt, bilder, schichten=("WISE 12", "GALEX Far UV"), tief=No
     _foto(fig)
 
 
-# ---------------------------------------------------------------------------------------------- Schritt 5: Profil
-
-def profile_figure(objekt, bilder, messung, farbpaare, bereich=(0.25, 0.9)):
-    """Bild mit den Ringen, Helligkeit gegen Radius mit Exponentialscheibe, Farbe gegen Radius.
-
-    messung: Ergebnis von structure.measure_profiles. farbpaare: Paare von Bändern, deren Verhältnis als Farbe erscheint.
-    """
-    profile, szene, maske, neigung, winkel = (messung[k] for k in ("profile", "szene", "maske", "neigung", "winkel"))
-    namen = list(profile)
-    farbpaare = [tuple(images.available(bilder, paar)) for paar in farbpaare]
-    farbpaare = [paar for paar in farbpaare if len(paar) == 2 and all(n in profile for n in paar)]
-    kpc, radius = szene["kpc"], szene["radius"]
-    zeige = images.pick(bilder, "SDSSr")
-    feld = _feld(bilder, zeige)
-    fig, (links, mitte, rechts) = plt.subplots(1, 3, dpi=DPI, figsize=(16, 5.2), gridspec_kw={"width_ratios": [1, 1.25, 1]})
-    _himmel(links, images.stretch(bilder[zeige][0]), feld)
-    quer = np.cos(np.radians(neigung))
-    for anteil, stil in ((bereich[0], ":"), (0.5, "-"), (bereich[1], ":"), (1.0, "-")):
-        a = 2 * anteil * radius * szene["skala"] / 60
-        links.add_patch(Ellipse((0, 0), a * quer, a, angle=-winkel, fill=False, ec="#ffd166", lw=1.1, ls=stil))   # x wächst nach links
-    if maske is not None:
-        halb = feld * 30
-        links.contour(np.linspace(halb, -halb, maske.shape[1]), np.linspace(-halb, halb, maske.shape[0]), maske.astype(float), [0.5], colors=[FARBE["Staub"]], linewidths=1.3)
-    _massstab(links, feld, objekt["entfernung"] * 1e3 * np.radians(1 / 60))
-    links.set_title(f"Ringe in der Scheibenebene (Neigung {de(neigung, 0)}°, Winkel {de(winkel, 0)}°)\ngepunktet: Bereich des Fits, rot: ausgeblendet", fontsize=10, color=DUNKEL)
-    benutzt = set()
-    for name in namen:
-        p = profile[name]
-        band, lam, _, _, bereich_name = images.BAENDER[name]
-        farbe = FARBE[bereich_name]
-        stil = "s--" if farbe in benutzt else "o-"                      # zweites Band desselben Bereichs gestrichelt
-        benutzt.add(farbe)
-        gut = p["wert"] > 3 * p["fehler"]
-        if not np.isfinite(p["h"]):                                     # kein Fit möglich: Band auslassen
-            continue
-        mag = -2.5 * np.log10(p["wert"][gut] / p["i0"])
-        mitte.plot(p["r"][gut] * kpc, mag, stil, ms=3, lw=1, color=farbe, label=f"{band} ({images._laenge(lam)}): h = {de(p['h'] * kpc, 1)} kpc")
-        r_fit = np.array(bereich) * radius
-        mitte.plot(r_fit * kpc, 1.0857 * r_fit / p["h"], color=farbe, lw=2.2, alpha=0.45)
-    mitte.axvline(radius * kpc, color=DUNKEL, lw=1, ls="--")
-    mitte.text(radius * kpc * 1.02, mitte.get_ylim()[0] + 0.3, "halbe große Achse\n(SIMBAD)", fontsize=8.5, va="top", color=DUNKEL)
-    mitte.invert_yaxis()
-    mitte.legend(fontsize=9, loc="lower left")
-    _achse(mitte, "Flächenhelligkeit, breite Linie: Exponentialscheibe I₀·exp(−r/h)", "Radius in der Scheibenebene (kpc)", "Magnituden unter I₀ des Fits")
-    for (a, b), stil in zip(farbpaare, ("o-", "s-")):
-        r, farbe = structure.colour(profile[a], profile[b])
-        gleich = images.BAENDER[a][4] == images.BAENDER[b][4] == "sichtbar" and a.startswith("SDSS")
-        wert = farbe if gleich else farbe - farbe[0]
-        text = f"{images.BAENDER[a][0]} − {images.BAENDER[b][0]}" + (" (AB-Magnituden)" if gleich else " (relativ zum Kern)")
-        rechts.plot(r * kpc, wert, stil, ms=3, lw=1, color=FARBE[images.BAENDER[a][4]], label=text)
-    rechts.axvline(radius * kpc, color=DUNKEL, lw=1, ls="--")
-    rechts.invert_yaxis()
-    rechts.legend(fontsize=9)
-    _achse(rechts, "Farbe: nach oben blauer (mehr junge Sterne)", "Radius in der Scheibenebene (kpc)", "Farbe (mag)")
-    _titel(fig, f"{objekt['name']}: Helligkeit und Farbe gegen den Radius")
-    fig.tight_layout()
-    _foto(fig)
-
-
-# ------------------------------------------------------------------------------------------- Schritt 6: Spiralarme
-
-def spiral_figure(objekt, bilder, messung, baender, zeige, hintergrund, innen=0.12, aussen=0.85, m=2):
-    """Kontrast in (θ, ln r) mit der gefundenen Spirale, das Bild mit den Armen, das Spektrum der Mode m.
-
-    zeige: Band für die Karte links und die eingezeichnete Spirale. hintergrund: Band des Bildes in der Mitte.
-    """
-    hintergrund = images.pick(bilder, hintergrund)
-    baender = images.available(bilder, baender)
-    zeige = zeige if zeige in baender else baender[0]
-    szene, neigung, winkel = messung["szene"], messung["neigung"], messung["winkel"]
-    kpc, radius = szene["kpc"], szene["radius"]
-    fig, (links, mitte, rechts) = plt.subplots(1, 3, dpi=DPI, figsize=(16.5, 5.4), gridspec_kw={"width_ratios": [1.15, 1, 1.05]})
-    ergebnis = {}
-    for name in baender:
-        u, theta, karte = structure.polar_map(bilder[name][0], szene["mitte"], neigung, winkel, innen * radius, aussen * radius)
-        kontrast = structure.contrast(karte)
-        p, amplituden = structure.spiral_modes(u, theta, kontrast, (m,))
-        phi, p_spitze, phase, hoehe = structure.pitch(p, amplituden[m], m)
-        ergebnis[name] = phi
-        band, lam, _, _, bereich = images.BAENDER[name]
-        rechts.plot(p, np.abs(amplituden[m]), color=FARBE[bereich], lw=1.6, label=f"{band} ({images._laenge(lam)}): {de(abs(phi), 1)}°")
-        rechts.plot(p_spitze, hoehe, "o", color=FARBE[bereich], ms=6)
-        if name == zeige:
-            grenze = np.percentile(np.abs(kontrast), 98)
-            links.imshow(kontrast, origin="lower", aspect="auto", extent=[0, 360, u[0], u[-1]], cmap="RdBu_r", vmin=-grenze, vmax=grenze)
-            for arm in range(-8, 9):
-                linie = np.degrees(structure.spiral_line(u, p_spitze, phase, m, arm))
-                links.plot(linie, u, color=DUNKEL, lw=1.3, ls="--")
-            marken = [k for k in (0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30) if u[0] <= np.log(k / kpc) <= u[-1]]
-            links.set_yticks([np.log(k / kpc) for k in marken], [de(k, 1 if k < 1 else 0) for k in marken])
-            links.set_xlim(0, 360)
-            links.set_ylim(u[0], u[-1])
-            links.set_xticks(range(0, 361, 90))
-            _achse(links, f"Kontrast der Arme in {band} ({images._laenge(lam)}): rot heller als das Mittel des Rings\ngestrichelt: logarithmische Spirale mit {de(abs(phi), 1)}°",
-                   "Azimut θ in der Scheibenebene (Grad)", "Radius (kpc), logarithmisch")
-            links.grid(False)
-            feld = _feld(bilder, hintergrund)
-            _himmel(mitte, images.stretch(bilder[hintergrund][0]), feld)
-            halb, form = feld * 30, bilder[hintergrund][0].shape
-            for arm in range(m):
-                x, y = structure.spiral_points(u, structure.spiral_line(u, p_spitze, phase, m, arm), szene["mitte"], neigung, winkel)
-                mitte.plot(halb - x / (form[1] - 1) * 2 * halb, -halb + y / (form[0] - 1) * 2 * halb, color="#ffd166", lw=1.8, ls="--")
-            mitte.set_xlim(halb, -halb)
-            mitte.set_ylim(-halb, halb)
-            _massstab(mitte, feld, objekt["entfernung"] * 1e3 * np.radians(1 / 60))
-            mitte.set_title(f"Dieselbe Spirale auf dem Bild in {images.BAENDER[hintergrund][0]}\nausgewerteter Bereich: {de(innen * radius * kpc, 1)} bis {de(aussen * radius * kpc, 0)} kpc", fontsize=10.5, color=DUNKEL)
-    rechts.axvspan(-m, m, color="#9aa3ab", alpha=0.18, lw=0)
-    rechts.legend(fontsize=9, title="Steigungswinkel am Maximum", title_fontsize=9)
-    _achse(rechts, f"Stärke der Spiralen mit {m} Armen, |A({m}, p)|; grau: steiler als 45°", "Wellenzahl p in ln r  (tan φ = −m / p)", "Amplitude")
-    _titel(fig, f"{objekt['name']}: Steigungswinkel der Spiralarme aus der Zerlegung in logarithmische Spiralen")
-    fig.tight_layout()
-    _foto(fig)
-    return ergebnis
-
-
-# ----------------------------------------------------------------------------------------- Schritt 7: Seitenansicht
-
+# ----------------------------------------------------------------------------------------- Schritt 5: Seitenansicht
 def edge_figure(galaxien, sichtbar, blau, infrarot):
     """Je Galaxie: gedrehtes Bild mit Mittellinie, Abweichung von der Ebene, senkrechter Schnitt durch die Mitte."""
     fig, achsen = plt.subplots(len(galaxien), 3, dpi=DPI, figsize=(16.5, 4.3 * len(galaxien)), gridspec_kw={"width_ratios": [1.5, 1.2, 0.9]})
@@ -538,7 +303,6 @@ def edge_figure(galaxien, sichtbar, blau, infrarot):
 
 
 # ------------------------------------------------------------------------------- Schritt 4: Mosaik des Hubble-Teleskops
-
 def mosaic_figure(objekt, mosaik, ausschnitt=3.0, versatz=(0.0, 1.0)):
     """Zwei Bilder: das ganze Hubble-Mosaik und ein Ausschnitt in der vollen Auflösung der Datei.
 
@@ -591,82 +355,3 @@ def mosaic_figure(objekt, mosaik, ausschnitt=3.0, versatz=(0.0, 1.0)):
         _titel(fig, titel)
         fig.tight_layout(rect=[0, 0, 1, 0.975])
         _foto(fig)
-
-
-# ---------------------------------------------------------------------------------------- Schritt 8: Rotationskurven
-
-def _freeman(x):
-    """Form der Rotationskurve einer Exponentialscheibe allein (Freeman 1970), x = Radius / Skalenlänge, Maximum = 1."""
-    from scipy.special import i0, i1, k0, k1
-    kurve = lambda x: np.sqrt(np.clip((x / 2) ** 2 * (i0(x / 2) * k0(x / 2) - i1(x / 2) * k1(x / 2)), 0, None))
-    return kurve(x) / kurve(np.array([2.15]))[0]
-
-
-def rotation_figure(objekt, bilder, modell, kurven, band="DSS2 Red"):
-    """Bild mit dem Bereich der Messung, Rotationskurve mit den Beiträgen von Gas und Sternen, Masse, alle Kurven der Stichprobe."""
-    blau, rot, grau = FARBE["UV"], FARBE["Staub"], FARBE["Radio"]
-    r, v = modell["r"], modell["v"]
-    kpc = modell["entfernung"] * 1e3 * np.radians(1 / 60)                # kpc je Bogenminute mit der Entfernung aus SPARC
-    fig, ((oben_l, oben_r), (unten_l, unten_r)) = plt.subplots(2, 2, dpi=DPI, figsize=(14.5, 10.4), gridspec_kw={"width_ratios": [1, 1.45]})
-    name = images.available(bilder, [band])
-    rand = None
-    if name:
-        feld = _feld(bilder, name[0])
-        _himmel(oben_l, images.stretch(bilder[name[0]][0]), feld)
-        winkel = -objekt["galdim_angle"] if np.isfinite(objekt["galdim_angle"]) else 0.0
-        quer = max(np.cos(np.radians(modell["neigung"])), 0.05)
-        aussen = 2 * r[-1] / kpc
-        oben_l.add_patch(Ellipse((0, 0), aussen * quer, aussen, angle=winkel, fill=False, ec="#7fd0ff", lw=1.5))
-        if np.isfinite(objekt["galdim_majaxis"]):
-            rand = objekt["galdim_majaxis"] / 2 * kpc
-            oben_l.add_patch(Ellipse((0, 0), objekt["galdim_majaxis"] * quer, objekt["galdim_majaxis"], angle=winkel, fill=False, ec="#ffd166", lw=1.3, ls="--"))
-        _massstab(oben_l, feld, kpc)
-        _kompass(oben_l, feld)
-        oben_l.set_title(f"{objekt['name']} ({name[0]}), Feld {de(feld * 60, 0)}′\ngelb: Rand der Sternscheibe{'' if rand is None else f' ({de(rand, 0)} kpc)'}, "
-                         f"blau: letzter Messpunkt ({de(r[-1], 0)} kpc)", fontsize=10.5, color=DUNKEL)
-    else:
-        oben_l.axis("off")
-    oben_r.fill_between(r, modell["sichtbar"], v, color=blau, alpha=0.13, lw=0, label="Differenz: Dunkle Materie")
-    oben_r.errorbar(r, v, yerr=modell["fehler"], fmt="o", ms=4.5, color=DUNKEL, ecolor="#9aa3ab", elinewidth=1, label="gemessen (21-cm-Linie des Wasserstoffs, Hα)", zorder=4)
-    oben_r.plot(r, modell["sichtbar"], color=rot, lw=2.4, label="Gas und Sterne zusammen: erwartet ohne Dunkle Materie")
-    oben_r.plot(r, modell["sterne"], color=FARBE["nahes IR"], lw=1.4, label="Sterne allein (aus dem Bild bei 3,6 µm)")
-    oben_r.plot(r, np.sign(modell["gas"]) * np.abs(modell["gas"]), color=grau, lw=1.4, label="Gas allein (aus der 21-cm-Karte)")
-    if rand is not None and rand < r[-1]:
-        oben_r.axvline(rand, color="#d9a400", lw=1.2, ls="--")
-        oben_r.text(rand, 0.03, " Rand der Sternscheibe", transform=oben_r.get_xaxis_transform(), color="#a17a00", fontsize=8.8, ha="left", va="bottom")
-    oben_r.annotate(f"{de(v[-1], 0)} km/s gemessen\n{de(modell['sichtbar'][-1], 0)} km/s erwartet", (r[-1], 0.5 * (v[-1] + modell["sichtbar"][-1])), xytext=(-8, 0),
-                    textcoords="offset points", ha="right", va="center", fontsize=9, color=blau, fontweight="bold")
-    oben_r.set_xlim(0, 1.04 * r[-1])
-    oben_r.set_ylim(min(0, 1.1 * modell["gas"].min()), 1.42 * v.max())
-    oben_r.legend(fontsize=8.8, loc="upper left", ncol=2, frameon=False)
-    _achse(oben_r, f"Rotationskurve von {objekt['name']}: flach bei {de(modell['flach'], 0)} km/s bis {de(r[-1], 0)} kpc", "Radius r (kpc)", "Kreisgeschwindigkeit v (km/s)")
-    hoch = int(np.floor(np.log10(modell["masse"][-1])))                 # Achse in Einheiten von 10^hoch Sonnenmassen
-    einheit = 10.0 ** hoch
-    masse = lambda m: f"{de(m / 10.0 ** int(np.floor(np.log10(m))), 1)} · 10{_hoch(int(np.floor(np.log10(m))))} M☉"
-    unten_l.fill_between(r, modell["masse_sichtbar"] / einheit, modell["masse"] / einheit, color=blau, alpha=0.13, lw=0)
-    unten_l.plot(r, modell["masse"] / einheit, color=DUNKEL, lw=2.2, label="aus der Rotation: M(<r) = v² r / G")
-    unten_l.plot(r, modell["masse_sichtbar"] / einheit, color=rot, lw=2.2, label="Gas und Sterne")
-    unten_l.annotate(masse(modell["masse"][-1]), (r[-1], modell["masse"][-1] / einheit), xytext=(-34, -4), textcoords="offset points", ha="right", va="top", fontsize=9, color=DUNKEL)
-    unten_l.annotate(masse(modell["masse_sichtbar"][-1]), (r[-1], modell["masse_sichtbar"][-1] / einheit), xytext=(-6, 5), textcoords="offset points", ha="right", va="bottom", fontsize=9, color=rot)
-    unten_l.text(0.62 * r[-1], 0.5 * (modell["masse"][-1] + modell["masse_sichtbar"][-1]) / einheit * 0.62, f"dunkel:\n{de(100 * modell['dunkel'][-1], 0)} %\nbei {de(r[-1], 0)} kpc",
-                 ha="center", va="center", fontsize=10, color=blau, fontweight="bold")
-    unten_l.set_xlim(0, 1.04 * r[-1])
-    unten_l.set_ylim(0, None)
-    unten_l.legend(fontsize=8.8, loc="upper left", frameon=False)
-    _achse(unten_l, "Masse innerhalb des Radius", "Radius r (kpc)", f"M(<r) (10{_hoch(hoch)} Sonnenmassen)")
-    for kurve in kurven.values():
-        unten_r.plot(kurve["x"], kurve["y"], color=grau, lw=0.8, alpha=0.4)
-    x = np.linspace(0.05, 15, 300)
-    unten_r.plot([], [], color=grau, lw=1.2, label=f"{len(kurven)} Galaxien aus SPARC (beste Güte)")
-    unten_r.plot(r / modell["skalenlaenge"], v / modell["flach"], color=DUNKEL, lw=2.2, label=objekt["name"])
-    unten_r.plot(x, _freeman(x), color=rot, lw=2.2, ls="--", label="Exponentialscheibe allein (Maximum auf 1 gesetzt)")
-    dunkel = np.array([kurve["dunkel"] for kurve in kurven.values()])
-    flach = sum(kurve["ende"] >= 0.9 for kurve in kurven.values())
-    unten_r.set_xlim(0, 15)
-    unten_r.set_ylim(0, 1.75)
-    unten_r.legend(fontsize=8.8, loc="upper left", ncol=2, frameon=False)
-    _achse(unten_r, f"Alle Kurven: bei {flach} von {len(kurven)} liegt v am letzten Messpunkt höchstens 10 % unter dem Maximum,\n"
-                    f"der dunkle Anteil dort beträgt im Median {de(100 * np.median(dunkel), 0)} %", "Radius / Skalenlänge der Sternscheibe", "v / v im flachen Teil")
-    _titel(fig, f"Rotationskurven: {objekt['name']} ({de(modell['entfernung'], 1)} Mpc, Neigung {de(modell['neigung'], 0)}°) und die Stichprobe SPARC")
-    fig.tight_layout(rect=[0, 0, 1, 0.975])
-    _foto(fig)
