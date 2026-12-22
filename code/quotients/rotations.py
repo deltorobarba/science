@@ -53,11 +53,6 @@ def series(x, glieder):
     return summe
 
 
-def small_steps(x, n):
-    """N kleine Schritte hintereinander: (1 + X/N)^N."""
-    return np.linalg.matrix_power(np.eye(len(x)) + x / n, n)
-
-
 def log(r):
     """Drehvektor (Achse mal Winkel in Radiant) aus der Drehmatrix: der Logarithmus, für Winkel unter 180°."""
     theta = np.arccos(np.clip((np.trace(r) - 1) / 2, -1, 1))
@@ -114,40 +109,3 @@ def loop_values(x, y, epsilons):
     winkel = [np.radians(angle(loop(x, y, e))) for e in epsilons]
     rest = [np.abs(loop(x, y, e) - expm(e * e * brackets.comm(x, y))).max() for e in epsilons]
     return np.array(winkel), np.array(rest)
-
-
-# ----- Schritt 6: zwei Drehungen zusammensetzen -----
-def quaternion(vektor):
-    """Drehvektor ↦ Quaternion (cos θ/2, sin θ/2 · Achse)."""
-    theta = np.linalg.norm(vektor)
-    if theta < 1e-15:
-        return np.array([1.0, 0, 0, 0])
-    return np.concatenate([[np.cos(theta / 2)], np.sin(theta / 2) * np.asarray(vektor) / theta])
-
-
-def compose(a, b):
-    """Drehvektor von R(a) · R(b), über das Produkt zweier Quaternionen statt über Matrizen."""
-    p, q = quaternion(a), quaternion(b)
-    w = p[0] * q[0] - p[1:] @ q[1:]
-    v = p[0] * q[1:] + q[0] * p[1:] + np.cross(p[1:], q[1:])
-    if w < 0:
-        w, v = -w, -v                              # q und −q sind dieselbe Drehung: den kürzeren Weg nehmen
-    s = np.linalg.norm(v)
-    return np.zeros(3) if s < 1e-15 else 2 * np.arctan2(s, w) * v / s
-
-
-def bch_check(a, b):
-    """Gegenprobe: Der Logarithmus von e^{â} e^{b̂} gegen den Drehvektor aus den Quaternionen."""
-    return float(np.abs(vee(brackets.log_product(hat(np.asarray(a, dtype=float)), hat(np.asarray(b, dtype=float))))
-                        - compose(a, b)).max())
-
-
-def bch_text(a, b, gross):
-    """Ein Satz zur Gegenprobe und zur Grenze der Reihe: Bei großen Winkeln bleibt auch mit vier Ordnungen ein
-    großer Fehler."""
-    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
-    fehler = brackets.bch_errors(hat(a), hat(b), [gross])[0]
-    winkel = np.degrees([np.linalg.norm(gross * a), np.linalg.norm(gross * b)])
-    return (f"Gegenprobe mit Quaternionen: Der Drehvektor von e^X e^Y weicht vom Logarithmus um {de(bch_check(a, b), '.1e')} ab. "
-            f"Grenze der Reihe: bei s = {de(gross, 'g')} (Drehungen um {de(winkel[0], '.0f')}° und {de(winkel[1], '.0f')}°) "
-            f"sind die Fehler der Ordnungen 1 bis 4 " + ", ".join(de(f, ".2f") for f in fehler) + ".")

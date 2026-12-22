@@ -1,10 +1,9 @@
-"""Notebook differential: Abbildungen (ODEs am Pendel: Zustand und Lösung, Linearisierung an den Ruhelagen, Fluss
-und Fläche, Schrittverfahren; Symmetrie einer ODE und Erhaltungsgröße; Grenzzyklus und Lorenz-Attraktor; Gradient,
-Divergenz und Rotation an einfachen Feldern und am Pendelfeld; Bilanz aus Strom und Kontinuitätsgleichung; Lösungen
-von PDEs als Flächen über Ort und Zeit). Farben und Hilfen für Achsen nutzen auch funcplots.py im Notebook functional,
-nlplots.py im Notebook nonlinear und cxplots.py im Notebook complex.
+"""Notebook analysis: Abbildungen zu den Schritten 1 bis 6 (ODEs am Pendel: Zustand und Lösung, Linearisierung an den
+Ruhelagen; Grenzzyklus und Lorenz-Attraktor; Gradient, Divergenz und Rotation an einfachen Feldern; Lösungen der
+Wärmeleitungsgleichung als Flächen über Ort und Zeit). Farben und Hilfen für Achsen nutzen auch funcplots.py,
+nlplots.py und cxplots.py.
 
-Farben wie im Notebook lie: Blau und Orange für die beiden Sorten einer Abbildung, Grün = Hervorhebung, Grau =
+Farben wie im Notebook quotients: Blau und Orange für die beiden Sorten einer Abbildung, Grün = Hervorhebung, Grau =
 Hilfslinien. In den Bildern zu ODEs und PDEs: Orange = Anfangswert oder Anfangsbedingung, Violett = Randbedingung,
 Blau = Lösung zu späteren Zeiten.
 """
@@ -17,7 +16,7 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from scipy.linalg import expm
 
 import diffeq
-from brackets import de                              # aus dem Ordner des Notebooks lie
+from brackets import de                              # aus dem Ordner des Notebooks quotients
 
 BLAU, ORANGE, GRUEN, TINTE, GRAU = "#257de0", "#f47230", "#00b894", "#1a2028", "#56616f"
 HELL, LEER = "#d9dee4", "#eef1f4"
@@ -46,7 +45,7 @@ def _pfeil(ax, start, ende, farbe, breite=2.2, kopf=14, z=6, **kw):
                                  shrinkA=0, shrinkB=0, **kw))
 
 
-# ----- Schritte 1 bis 4: ODEs am Pendel (Zustand und Lösung, Linearisierung, Fluss und Fläche, Schrittverfahren) -----
+# ----- Schritte 1 und 2: ODEs am Pendel (Zustand und Lösung, Linearisierung) -----
 PFEILFELD = "#c2ccd8"                                # Pfeile des Richtungsfelds
 STRICH = (0, (4, 2.5))                               # Strichmuster der Näherungen
 
@@ -248,222 +247,7 @@ def ode_linear_figure(mu=0.25, klein_grad=20, gross_grad=150):
     plt.show()
 
 
-def ode_flow_figure(mu=0.25, menge=(1.6, 0.0, 0.55), zeiten=(0.0, 2.0, 4.0, 6.0)):
-    """Eine Scheibe von Anfangswerten (menge = θ, ω, Radius) unter dem Fluss des Pendels zu den Zeiten zeiten: links
-    ohne Dämpfung, in der Mitte mit Dämpfung mu, jeweils mit der Bahn des Mittelpunkts. Rechts die gemessene Fläche,
-    geteilt durch die Fläche am Anfang, gegen e^(t · Spur J)."""
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13.2, 4.5), width_ratios=[1.0, 1.0, 0.82])
-    blau_reihe = LinearSegmentedColormap.from_list("blau_reihe", ["#a9cbf3", BLAU_DUNKEL])
-    toene = [ORANGE] + [blau_reihe(k / max(len(zeiten) - 2, 1)) for k in range(len(zeiten) - 1)]
-    faelle = ((a, 0.0, "ohne Dämpfung: Spur J = 0"), (b, mu, f"mit Dämpfung: Spur J = −μ = −{de(mu, 'g')}"))
-    raender = {m: diffeq.flow_set(m, zeiten, menge) for _, m, _ in faelle}
-    th_max = max(2.6, 1.08 * max(np.abs(th).max() for rand in raender.values() for th, _ in rand))
-    om_max = max(2.15, 1.08 * max(np.abs(om).max() for rand in raender.values() for _, om in rand))
-    verhaeltnis = {}
-    for ax, m, titel in faelle:
-        _pendelfeld(ax, m, (-th_max, th_max), (-om_max - 0.75, om_max), nx=19, ny=17, laenge=0.278)
-        ts, ys = diffeq.pendulum_orbit(menge[:2], zeiten[-1], mu=m, n=1500)
-        ax.plot(ys[:, 0], ys[:, 1], color=TINTE, linewidth=0.9, alpha=0.6, zorder=3)
-        verhaeltnis[m] = diffeq.area_ratios(m, zeiten, menge)
-        for (th, om), farbe in zip(raender[m], toene):
-            ax.fill(th, om, color=farbe, alpha=0.72, linewidth=0, zorder=4)
-            ax.plot(np.append(th, th[0]), np.append(om, om[0]), color=ORANGE_DUNKEL if farbe == ORANGE else BLAU_DUNKEL, linewidth=0.9, zorder=5)
-        ax.scatter([0], [0], color=TINTE, s=40, zorder=8)
-        ax.set_xlim(-th_max, th_max), ax.set_ylim(-om_max - 0.75, om_max)             # unten Platz für die Legende
-        _achse(ax, titel, "Winkel θ (Radiant)", "Winkelgeschwindigkeit ω")
-        ax.legend(handles=[Patch(facecolor=farbe, alpha=0.8, label=f"t = {de(t, 'g')} s: Fläche × {de(v, '.3f')}")
-                           for farbe, t, v in zip(toene, zeiten, verhaeltnis[m])],
-                  fontsize=7.5, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.94, loc="lower left", handlelength=1.2)
-    tt = np.linspace(0, zeiten[-1] * 1.08, 100)
-    c.plot(tt, np.ones_like(tt), color=GRAU, linewidth=1.6, label="ohne Dämpfung: e^(0·t) = 1")
-    c.plot(tt, np.exp(-mu * tt), color=BLAU, linewidth=1.8, label=f"mit Dämpfung: e^(−μt), μ = {de(mu, 'g')}")
-    c.scatter(zeiten, verhaeltnis[0.0], facecolor="white", edgecolor=TINTE, s=44, linewidth=1.5, zorder=6, label="gemessen, ohne Dämpfung")
-    c.scatter(zeiten, verhaeltnis[mu], color=TINTE, s=44, zorder=6, label="gemessen, mit Dämpfung")
-    c.set_xlim(0, zeiten[-1] * 1.08), c.set_ylim(0, 1.18)
-    _achse(c, "Fläche(t) / Fläche(0) = e^(t · Spur J)", "Zeit t (s)", "Verhältnis der Flächen")
-    c.legend(fontsize=7.5, frameon=False, loc="lower left")
-    _titel(fig, "Der Fluss bewegt ganze Mengen von Anfangswerten: Die Spur der Jacobi-Matrix ist die Änderungsrate der Fläche (lie, Schritt 5)")
-    plt.tight_layout(rect=(0, 0, 1, 0.93))
-    plt.show()
-
-
-def ode_numerics_figure(h=0.05, start_grad=60.0, h_bild=0.6, t_lauf=20.0, t_fehler=10.0):
-    """Drei Schrittverfahren am ungedämpften Pendel. Links: ein Schritt der Weite h_bild nach Euler und nach RK4 gegen
-    die Lösung der ODE, mit den vier Stellen, an denen RK4 die Steigung auswertet. Mitte: Lauf mit der Schrittweite h
-    bis t_lauf im Phasenraum, mit den Energien. Rechts: Abstand zur Lösung bei t_fehler gegen die Schrittweite."""
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13.2, 4.5))
-    farbe = {"Euler": ORANGE, "symplektischer Euler": GRUEN, "RK4": BLAU}
-
-    schritt = diffeq.one_step(h=h_bild)
-    kurve, p0, ziel = schritt["kurve"], schritt["kurve"][0], schritt["kurve"][-1]
-    alle = np.vstack([kurve, schritt["euler"]])
-    th_lim = (alle[:, 0].min() - 0.2, alle[:, 0].max() + 0.2)
-    om_lim = (alle[:, 1].min() - 0.14, alle[:, 1].max() + 0.2)
-    _pendelfeld(a, 0.0, th_lim, om_lim, nx=13, ny=12, laenge=(th_lim[1] - th_lim[0]) / 12.0)
-    a.plot(kurve[:, 0], kurve[:, 1], color=TINTE, linewidth=2.4, zorder=4)
-    _pfeil(a, p0, schritt["euler"], ORANGE, breite=2.0, kopf=13)
-    for stelle, steigung in zip(schritt["stellen"], schritt["steigungen"]):
-        halb = steigung / np.linalg.norm(steigung) * 0.085
-        a.plot([stelle[0] - halb[0], stelle[0] + halb[0]], [stelle[1] - halb[1], stelle[1] + halb[1]], color=BLAU, linewidth=2.2, zorder=6)
-    a.scatter(*zip(*schritt["stellen"][1:]), facecolor="white", edgecolor=BLAU, s=26, linewidth=1.2, zorder=7)
-    a.scatter([p0[0], ziel[0]], [p0[1], ziel[1]], color=TINTE, s=48, zorder=8)
-    a.scatter([schritt["euler"][0]], [schritt["euler"][1]], color=ORANGE, s=50, zorder=8)
-    a.scatter([schritt["rk4"][0]], [schritt["rk4"][1]], color=BLAU, s=22, zorder=9)
-    kasten = {"facecolor": "white", "edgecolor": "none", "alpha": 0.86, "pad": 1.0}
-    a.text(p0[0] + 0.03, p0[1] + 0.05, "y(t)", fontsize=8.4, color=TINTE, ha="center", va="bottom", bbox=kasten, zorder=10)
-    a.text(ziel[0] - 0.045, ziel[1] + 0.035, "y(t + h),\nRK4", fontsize=8.4, color=TINTE, ha="right", va="center", bbox=kasten, zorder=10)
-    a.text(schritt["euler"][0] + 0.04, schritt["euler"][1] - 0.02, "Euler", fontsize=8.4, color=ORANGE_DUNKEL, ha="left", va="top", bbox=kasten, zorder=10)
-    a.set_xlim(*th_lim), a.set_ylim(*om_lim)
-    _achse(a, f"Ein Schritt der Weite h = {de(h_bild, 'g')}", "Winkel θ (Radiant)", "Winkelgeschwindigkeit ω")
-    a.legend(handles=[Line2D([], [], color=TINTE, linewidth=2.4, label="Lösung der ODE"),
-                      Line2D([], [], color=ORANGE, linewidth=2.0, label="Euler: y + h·f(y)"),
-                      Line2D([], [], color=BLAU, linewidth=2.2, label="RK4: vier Steigungen, gemittelt")],
-             fontsize=7.6, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.94, loc="upper left")
-
-    n, bahnen, energien = diffeq.long_run(h, start_grad, t_lauf)
-    e0 = energien["Euler"][0]
-    th, om = np.linspace(-2.6, 2.6, 240), np.linspace(-3.0, 2.0, 240)
-    tg, og = np.meshgrid(th, om)
-    b.contour(th, om, 0.5 * og ** 2 + 1 - np.cos(tg), levels=(e0,), colors=TINTE, linewidths=3.4, alpha=0.28)
-    b.plot(bahnen["Euler"][:, 0], bahnen["Euler"][:, 1], color=ORANGE, linewidth=1.5, zorder=4)
-    b.plot(bahnen["symplektischer Euler"][:, 0], bahnen["symplektischer Euler"][:, 1], color=GRUEN, linewidth=1.5, zorder=5)
-    b.plot(bahnen["RK4"][:, 0], bahnen["RK4"][:, 1], color=BLAU, linewidth=1.3, linestyle=STRICH, zorder=6)
-    b.scatter([bahnen["Euler"][0, 0]], [0], color=TINTE, s=40, zorder=8)
-    b.set_xlim(-2.6, 2.6), b.set_ylim(-3.0, 1.9)
-    _achse(b, f"{n} Schritte der Weite h = {de(h, 'g')} (bis t = {de(t_lauf, 'g')} s)", "Winkel θ (Radiant)", "Winkelgeschwindigkeit ω")
-    sympl = energien["symplektischer Euler"]
-    b.legend(handles=[Line2D([], [], color=TINTE, linewidth=3.4, alpha=0.28, label=f"Lösung: E = {de(e0, '.3f')}"),
-                      Line2D([], [], color=ORANGE, linewidth=1.5, label=f"Euler: E wächst auf {de(energien['Euler'][-1], '.3f')}"),
-                      Line2D([], [], color=GRUEN, linewidth=1.5, label=f"symplektischer Euler: E = {de(sympl.min(), '.3f')} bis {de(sympl.max(), '.3f')}"),
-                      Line2D([], [], color=BLAU, linewidth=1.3, linestyle=STRICH, label=f"RK4: |ΔE| ≤ {de(np.abs(energien['RK4'] - e0).max(), '.1e')}")],
-             fontsize=7.3, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.94, loc="lower left")
-
-    hs, fehler, steigung = diffeq.convergence(float(start_grad), float(t_fehler))
-    for name in diffeq.VERFAHREN:
-        c.loglog(hs, fehler[name], color=farbe[name], marker="o", markersize=4.5, linewidth=1.8, label=f"{name}: Steigung {de(steigung[name], '.2f')}")
-    c.axvline(h, color=GRAU, linewidth=0.9, linestyle=":")
-    c.text(h, 0.985, f" h = {de(h, 'g')}", transform=c.get_xaxis_transform(), fontsize=7.6, color=GRAU, ha="left", va="top")
-    c.set_xlim(hs.min() * 0.8, hs.max() * 1.25)
-    _achse(c, f"Fehler bei t = {de(t_fehler, 'g')} s gegen die Schrittweite", "Schrittweite h (s)", "Abstand zur Lösung")
-    c.legend(fontsize=7.8, frameon=False, loc="lower right", title="Fehler ∝ h^Steigung", title_fontsize=7.8)
-    _titel(fig, "Numerische Lösung: Das Verfahren ersetzt die ODE durch eine Schrittregel; die Ordnung bestimmt, wie schnell der Fehler mit h fällt")
-    plt.tight_layout(rect=(0, 0, 1, 0.93))
-    plt.show()
-
-
-# ----- Schritt 5: Symmetrie einer ODE und Erhaltungsgröße -----
-def galois_lie_figure(k=0.25):
-    """3 Panels: Links Galois (3 diskrete Nullstellen von x³ − 2; gezeichnet sind die 120°-Sprünge, die Untergruppe C₃
-    der Galois-Gruppe S₃). Mitte Lie 'vorher'
-    (gekoppelte ODE dy/dx = (x − ky)/(−kx − y): stetige Drehung SO(2) schiebt jede Spiral-Lösung auf eine andere).
-    Rechts Lie 'nachher' in Symmetriekoordinaten (φ, ln r): dieselbe Kurvenschar wird zu parallelen Geraden."""
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13, 4.4), width_ratios=[0.95, 1.05, 1.05])
-
-    rad, tc = 2 ** (1 / 3), np.linspace(0, 2 * np.pi, 200)
-    ax1.plot(rad * np.cos(tc), rad * np.sin(tc), color=HELL, linewidth=1.1, linestyle="--", zorder=1)
-    ax1.axhline(0, color=LEER, linewidth=0.9, zorder=0), ax1.axvline(0, color=LEER, linewidth=0.9, zorder=0)
-    winkel = [0.0, 2 * np.pi / 3, 4 * np.pi / 3]
-    pts = np.array([[rad * np.cos(w), rad * np.sin(w)] for w in winkel])
-    ax1.plot(np.append(pts[:, 0], pts[0, 0]), np.append(pts[:, 1], pts[0, 1]), color="#cfd8e3", linewidth=1.2, zorder=2)
-    for w0 in winkel:
-        arc = np.linspace(w0 + 0.18, w0 + 2 * np.pi / 3 - 0.18, 40)
-        ax1.plot(1.13 * rad * np.cos(arc), 1.13 * rad * np.sin(arc), color=BLAU, linewidth=2.0, zorder=4)
-        ax1.annotate("", (1.13 * rad * np.cos(arc[-1]), 1.13 * rad * np.sin(arc[-1])),
-                     (1.13 * rad * np.cos(arc[-4]), 1.13 * rad * np.sin(arc[-4])),
-                     arrowprops={"arrowstyle": "-|>", "color": BLAU, "linewidth": 2.0}, zorder=5)
-    for p, txt, (dx, dy) in zip(pts, ("α₁", "α₂", "α₃"), ((0.16, 0.16), (-0.06, 0.24), (-0.06, -0.26))):
-        ax1.scatter(p[0], p[1], color=TINTE, s=58, zorder=6)
-        ax1.text(p[0] + dx, p[1] + dy, txt, fontsize=9.2, fontweight="bold", color=TINTE, ha="center", va="center", zorder=7)
-    ax1.text(0.0, -1.66, "zyklische Vertauschung (120°): C₃ ⊂ S₃", color=BLAU, fontsize=8.4, fontweight="bold", ha="center", va="center")
-    ax1.set_xlim(-1.85, 1.85), ax1.set_ylim(-1.85, 1.75), ax1.set_aspect("equal")
-    _achse(ax1, "Galois: diskrete Punkte (x³ − 2 = 0)", "Re", "Im")
-
-    gx, gy = np.meshgrid(np.linspace(-1.75, 1.75, 13), np.linspace(-1.75, 1.75, 13))
-    u_v, v_v = -k * gx - gy, gx - k * gy
-    norm = np.hypot(u_v, v_v) + 1e-9
-    ax2.quiver(gx, gy, u_v / norm, v_v / norm, color="#c6d0dc", angles="xy", scale_units="xy", scale=4.2, width=0.004, headwidth=3.5, zorder=1)
-    ax2.axhline(0, color=LEER, linewidth=0.9, zorder=0), ax2.axvline(0, color=LEER, linewidth=0.9, zorder=0)
-    phi = np.linspace(0.0, 2.3 * np.pi, 220)
-    r0_werte = (1.55, 1.15, 0.85)
-    for r0, farbe in zip(r0_werte, (BLAU, ORANGE, GRUEN)):
-        r = r0 * np.exp(-k * phi)
-        ax2.plot(r * np.cos(phi), r * np.sin(phi), color=farbe, linewidth=2.2, zorder=4)
-    dphi = np.log(r0_werte[0] / r0_werte[1]) / k
-    phi_m = 2.0
-    r_m = r0_werte[0] * np.exp(-k * phi_m)
-    t_rot = np.linspace(phi_m, phi_m - dphi, 40)
-    ax2.plot(r_m * np.cos(t_rot), r_m * np.sin(t_rot), color=TINTE, linewidth=2.0, linestyle="--", zorder=6)
-    ax2.annotate("", (r_m * np.cos(t_rot[-1]), r_m * np.sin(t_rot[-1])),
-                 (r_m * np.cos(t_rot[-5]), r_m * np.sin(t_rot[-5])),
-                 arrowprops={"arrowstyle": "-|>", "color": TINTE, "linewidth": 2.0}, zorder=7)
-    ax2.scatter([r_m * np.cos(phi_m), r_m * np.cos(phi_m - dphi)], [r_m * np.sin(phi_m), r_m * np.sin(phi_m - dphi)],
-                color=[BLAU, ORANGE], s=48, zorder=8)
-    ax2.text(0.0, 1.48, "Drehung SO(2) schiebt Kurve auf Kurve", color=TINTE, fontsize=8.0, fontweight="bold",
-             ha="center", va="center", bbox={"facecolor": "white", "edgecolor": HELL, "alpha": 0.92, "pad": 2.0}, zorder=8)
-    ax2.set_xlim(-1.85, 1.85), ax2.set_ylim(-1.85, 1.85), ax2.set_aspect("equal")
-    _achse(ax2, "Lie (vorher): gekoppelte Kurven in (x, y)", "x", "y")
-
-    for r0, farbe in zip(r0_werte, (BLAU, ORANGE, GRUEN)):
-        c_val = np.log(r0)
-        vorz = f"+ {de(c_val, '.2f')}" if c_val >= 0 else f"− {de(-c_val, '.2f')}"
-        ax3.plot(phi, c_val - k * phi, color=farbe, linewidth=2.2, label=f"ln r = −{de(k, 'g')} φ {vorz}", zorder=4)
-    y_m = np.log(r_m)
-    ax3.annotate("", (phi_m - dphi, y_m), (phi_m, y_m),
-                 arrowprops={"arrowstyle": "-|>", "color": TINTE, "linewidth": 2.0, "linestyle": "--", "shrinkA": 0, "shrinkB": 0}, zorder=6)
-    ax3.scatter([phi_m, phi_m - dphi], [y_m, y_m], color=[BLAU, ORANGE], s=48, zorder=7)
-    ax3.text(4.6, 0.35, f"d(ln r)/dφ = −{de(k, 'g')}\n(φ fällt heraus →\nparallele Geraden!)", color=TINTE, fontsize=8.2,
-             fontweight="bold", ha="center", va="center",
-             bbox={"facecolor": "white", "edgecolor": GRUEN, "linewidth": 1.0, "alpha": 0.94, "pad": 3.0}, zorder=7)
-    ax3.set_xlim(-0.2, 7.3), ax3.set_ylim(-2.1, 0.85)
-    _achse(ax3, "Lie (nachher): Symmetriekoordinaten (φ, ln r)", "Symmetriewinkel φ (rad)", "ln r")
-    ax3.legend(fontsize=7.7, frameon=False, loc="lower left")
-    _titel(fig, "Lie-Theorie als Galois-Theorie für ODEs: Symmetrie tauscht Lösungen und begradigt gekoppelte Gleichungen")
-    plt.tight_layout(rect=(0, 0, 1, 0.94))
-    plt.show()
-
-
-def noether_pendulum_figure():
-    """2 Panels direkt am ungedämpften Pendel: Links die Zeitverschiebungs-Symmetrie t ↦ t + a. Rechts die zugehörige
-    Noether-Erhaltungsgröße E(θ, ω) = ½ω² + (1 − cos θ) als Höhenlinien im Phasenraum (Ordnung 2 → 1D-Kurven)."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.3), width_ratios=[1.0, 1.12])
-
-    ts = np.linspace(0, 14, 900)
-    shift, t_per = 2.4, diffeq.pendulum_period(120)
-    t_grid = np.linspace(0, t_per, 600)
-    y_full = diffeq.rk4(lambda y: diffeq.pendulum_rhs(y, mu=0.0), (np.radians(120), 0.0), t_grid)
-    ax1.plot(ts, np.degrees(np.interp(ts % t_per, t_grid, y_full[:, 0])), color=BLAU, linewidth=2.4, label="Lösung θ(t)")
-    ax1.plot(ts, np.degrees(np.interp((ts - shift) % t_per, t_grid, y_full[:, 0])), color=ORANGE, linewidth=2.2,
-             label=f"verschoben θ(t − {de(shift, 'g')})")
-    ax1.plot(ts, np.degrees(np.interp((ts - 2 * shift) % t_per, t_grid, y_full[:, 0])), color=GRUEN, linewidth=1.8, linestyle="--",
-             label=f"verschoben θ(t − {de(2 * shift, 'g')})")
-    ax1.annotate("", (shift, 125), (0.0, 125), arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 2.0})
-    ax1.text(shift / 2, 133, "t ↦ t + a", color=ORANGE, fontsize=8.8, fontweight="bold", ha="center", va="bottom")
-    ax1.axhline(0, color=LEER, linewidth=0.9, zorder=0)
-    ax1.set_xlim(0, 14), ax1.set_ylim(-145, 175)
-    _achse(ax1, "Zeittranslations-Symmetrie am Pendel: t ↦ t + a", "Zeit t (s)", "Winkel θ (Grad)")
-    ax1.legend(fontsize=7.9, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.92, loc="lower right")
-
-    th, om = np.linspace(-3.6, 3.6, 220), np.linspace(-2.5, 2.5, 160)
-    th_g, om_g = np.meshgrid(th, om)
-    e_g = 0.5 * om_g ** 2 + (1.0 - np.cos(th_g))
-    blau_map = LinearSegmentedColormap.from_list("nur_blau", ["white", "#cfe2f7", BLAU])
-    ax2.contourf(th, om, np.minimum(e_g, 3.8), levels=np.linspace(0.0, 3.8, 16), cmap=blau_map, alpha=0.55)
-    cs = ax2.contour(th, om, e_g, levels=(0.2, 0.7, 1.5, 2.0, 2.7), colors=(GRUEN, BLAU, ORANGE, TINTE, VIOLETT),
-                     linewidths=(2.0, 2.2, 2.4, 1.8, 1.6), linestyles=("-", "-", "-", "--", "-"))
-    ax2.clabel(cs, fmt=lambda v: f"E = {de(v, '.1f')}", fontsize=7.8, inline=True)
-    ax2.scatter([0], [0], color=TINTE, s=46, zorder=6)
-    ax2.scatter([-np.pi, np.pi], [0, 0], facecolor="white", edgecolor=TINTE, s=50, linewidth=1.5, zorder=6)
-    ax2.text(0.0, -2.28, "E = ½ω² + (1 − cos θ) = const  ⇒  ω(θ) = ±√(2(E − 1 + cos θ))  (Ordnung 2 → 1D-Kurve!)",
-             fontsize=8.0, fontweight="bold", color=TINTE, ha="center", va="bottom",
-             bbox={"facecolor": "white", "edgecolor": HELL, "alpha": 0.92, "pad": 2.5})
-    ax2.set_xlim(-3.6, 3.6), ax2.set_ylim(-2.5, 2.5)
-    _achse(ax2, "Folge (Noether): Höhenlinien E(θ, ω) = const lösen die ODE", "Winkel θ (Radiant)", "Winkelgeschwindigkeit ω")
-    _titel(fig, "Dasselbe Prinzip am Pendel: Zeit-Symmetrie (links) liefert Erhaltungsgröße E und drückt die ODE auf 1D-Kurven (rechts)")
-    plt.tight_layout(rect=(0, 0, 1, 0.94))
-    plt.show()
-
-
-# ----- Schritt 6: Grenzzyklus und seltsamer Attraktor -----
+# ----- Schritt 3: Grenzzyklus und seltsamer Attraktor -----
 def _zehner(wert):
     """Zahl als Zehnerpotenz mit hochgestelltem Exponenten, z. B. 10⁻⁸ oder 3·10⁻⁵."""
     exponent = int(np.floor(np.log10(wert)))
@@ -531,7 +315,7 @@ def attractor_figure(abstand=1e-8, mu_vdp=1.0):
     plt.show()
 
 
-# ----- Schritt 7: Gradient, Divergenz und Rotation an einfachen Feldern -----
+# ----- Schritt 4: Gradient, Divergenz und Rotation an einfachen Feldern -----
 def _kreis_im_feld(ax, start, ende, mitte_start, mitte_ende):
     """Ein Kreis von Punkten am Anfang (orange) und nach dem Fluss (blau), je mit der Marke vom Mittelpunkt zum ersten
     Punkt: An ihr sieht man die Drehung."""
@@ -601,128 +385,7 @@ def operators_figure(punkt=(1.0, 0.5), zeit=0.5, radius=0.35):
     plt.show()
 
 
-# ----- Schritt 8: die drei Operatoren am Pendelfeld -----
-def field_figure(mu=0.25, start_grad=150, radius=0.42, zeit=0.8):
-    """Links: Höhenlinien der Energie E mit grad E (orange) und dem um 90° gedrehten Gradienten Ω grad E (blau), dem
-    Feld des ungedämpften Pendels. Mitte: rot f als Farbe, dazu je ein Kreis von Anfangswerten an der Ruhelage unten
-    und am Sattel, am Anfang (orange) und nach der Zeit zeit (blau). Rechts: die Energie entlang der Bahn zum
-    Anfangswert (start_grad, 0) gegen E(0) − ∫ μ ω² dt, dazu die Verlustrate μ ω²."""
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13.2, 4.6), width_ratios=[1.0, 1.14, 0.95])
-
-    th, om = np.meshgrid(np.linspace(-3.5, 3.5, 300), np.linspace(-2.7, 2.7, 300))
-    energie = 0.5 * om ** 2 + 1.0 - np.cos(th)
-    a.contour(th, om, energie, levels=[0.15, 0.5, 1.0, 1.5, 2.5, 3.2], colors=HELL, linewidths=1.0)
-    a.contour(th, om, energie, levels=[2.0], colors=GRAU, linewidths=1.2, linestyles=[STRICH])
-    gt, go = np.meshgrid(np.linspace(-3.0, 3.0, 7), np.linspace(-2.0, 2.0, 5))
-    grad_e = diffeq.energy_gradient(gt, go)
-    gedreht = np.einsum("ij,j...->i...", diffeq.QUARTER_TURN, grad_e)
-    norm = np.maximum(np.hypot(*grad_e), 1e-9) ** 0.5 / 0.42                       # Länge ∝ Wurzel des Betrags: lesbar bis zum Rand
-    for feld, farbe in ((grad_e, ORANGE), (gedreht, BLAU)):
-        a.quiver(gt, go, feld[0] / norm, feld[1] / norm, color=farbe, angles="xy", scale_units="xy", scale=1.0, width=0.0062,
-                 headwidth=3.6, zorder=3)
-    a.set_xlim(-3.5, 3.5), a.set_ylim(-2.7, 4.3)
-    _achse(a, "Gradient: grad E steht senkrecht auf den Höhen-\nlinien, Ω grad E läuft sie entlang", "Winkel θ (Radiant)", "Winkelgeschwindigkeit ω")
-    a.legend(handles=[Line2D([], [], color=ORANGE, linewidth=2.5, label="grad E = (sin θ, ω)"),
-                      Line2D([], [], color=BLAU, linewidth=2.5, label="Ω grad E = (ω, −sin θ): Pendel ohne Dämpfung"),
-                      Line2D([], [], color=GRAU, linewidth=1.2, linestyle=STRICH, label="Höhenlinien von E, gestrichelt E = 2")],
-             fontsize=7.8, frameon=False, loc="upper center")
-
-    th, om = np.meshgrid(np.linspace(-1.5, 4.7, 240), np.linspace(-1.75, 1.75, 60))
-    bild = b.pcolormesh(th, om, -np.cos(th) - 1.0, cmap=LinearSegmentedColormap.from_list("rot", ["#a9cbf3", "white"]), vmin=-2.0, vmax=0.0,
-                        shading="auto", rasterized=True, zorder=0)
-    _pendelfeld(b, mu, (-1.3, 4.5), (-1.55, 1.55), nx=14, ny=9, laenge=0.3, farbe="#8a97a8")
-    for name, theta in (("Ruhelage unten", 0.0), ("Sattel", np.pi)):
-        start, ende, flaeche, _, _ = diffeq.circle_at(theta, mu, radius, zeit)
-        _kreis_im_feld(b, start, ende, (theta, 0.0), (theta, 0.0))
-        rot_f = -np.cos(theta) - 1.0 + 0.0
-        zusatz = "Drehung\nmit der Rate 1" if abs(rot_f) > 1e-9 else "nur Strecken\nund Stauchen"
-        _kasten(b, theta, -0.8, f"{name}\nrot f = {de(rot_f, 'g')}: {zusatz}\nFläche × {de(flaeche, '.3f')}", ha="center", va="top")
-    b.set_xlim(-1.5, 4.7), b.set_ylim(-1.75, 1.75)
-    _achse(b, f"Divergenz und Rotation: ein Kreis von Anfangswerten\nnach t = {de(zeit, 'g')} s; div f = −μ, also Fläche × e^(−μt) = "
-              f"{de(float(np.exp(-mu * zeit)), '.3f')}", "Winkel θ (Radiant)", "")
-    b.grid(False)
-    leiste = fig.colorbar(bild, ax=b, fraction=0.045, pad=0.02, ticks=[-2, -1, 0])
-    leiste.set_label("rot f = −cos θ − 1", fontsize=8.3)
-    leiste.outline.set_edgecolor(HELL)
-
-    ts, energie, verlust, aus_feld = diffeq.energy_balance(mu, start_grad)
-    c.fill_between(ts, 0, verlust, color=HELL, linewidth=0, label="Verlustrate μ ω²")
-    c.plot(ts, energie, color=BLAU, linewidth=2.4, label="E(t) entlang der Bahn")
-    c.plot(ts, aus_feld, color=ORANGE, linewidth=1.5, linestyle=STRICH, label="E(0) − ∫ μ ω² dt")
-    c.set_xlim(0, ts[-1]), c.set_ylim(0, max(2.45, 1.3 * float(energie[0])))
-    _achse(c, "Das Feld als Ableitung entlang der Bahn:\ndE/dt = X(E) = −μ ω²", "Zeit t (s)", "Energie E")
-    c.legend(fontsize=7.8, frameon=False, loc="upper right")
-    c.text(0.97, 0.55, "X = ω ∂/∂θ + (−sin θ − μω) ∂/∂ω\nX(E) = ω · sin θ + (−sin θ − μω) · ω", transform=c.transAxes, ha="right",
-           fontsize=8.3, color=TINTE, linespacing=1.35)
-    _titel(fig, f"Ein Vektorfeld, drei Ableitungen: das gedämpfte Pendel f = (ω, −sin θ − μω) mit μ = {de(mu, 'g')} "
-                f"als gedrehter Gradient minus Reibung, f = (Ω − R) grad E")
-    plt.tight_layout(rect=(0, 0, 1, 0.93))
-    plt.show()
-
-
-# ----- Schritt 9: von der Bilanz zur PDE -----
-def balance_figure(breite=0.4, rauschen=0.012, alpha=0.15, modes=None, mu=0.25, menge=(1.6, 0.0, 0.55), t_wolke=4.0):
-    """Links: Anfangskurve T(x, 0) auf dem Stab und ihr Strom j = −α ∂T/∂x, mit einer Zelle der Breite breite und den
-    Strömen an ihren Rändern. Mitte: Mittelwert der Temperatur über den Stab für isolierte und für feste Enden, für
-    feste Enden auch aus dem Strom über den Rand (Satz von Gauß). Rechts: eine Wolke von Anfangswerten im Feld des
-    gedämpften Pendels zur Zeit t_wolke, ohne Rauschen und mit Rauschen der Stärke D = rauschen."""
-    fig = plt.figure(figsize=(13.2, 4.7))
-    gs = fig.add_gridspec(2, 3, height_ratios=[1.2, 1.0], hspace=0.1, wspace=0.27)
-    a, a_unten, b, c = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[:, 1]), fig.add_subplot(gs[:, 2])
-
-    xs = np.linspace(0.0, diffeq.ROD_L, 801)
-    _, _, x1, x2, j1, j2, bilanz, _ = diffeq.rod_cell(breite, alpha, modes)
-    strom = diffeq.rod_flux(xs, alpha, modes)
-    for ax in (a, a_unten):
-        ax.axvspan(x1, x2, color=ORANGE_HELL, linewidth=0, zorder=0)
-        ax.set_xlim(0.0, diffeq.ROD_L)
-    a.plot(xs, diffeq.rod_profile(xs, modes), color=ORANGE, linewidth=2.6)
-    _achse(a, "Bilanz einer Zelle: Zufluss minus Abfluss ändert\nden Inhalt, ∂T/∂t = −∂j/∂x = " + de(bilanz, ".3f"), "", "Temperatur T(x, 0)")
-    a.set_xticks([])
-    a_unten.plot(xs, strom, color=GRUEN, linewidth=2.2)
-    a_unten.axhline(0.0, color=GRAU, linewidth=0.8)
-    spanne = float(np.ptp(strom)) or 1.0
-    for x, j in ((x1, j1), (x2, j2)):
-        if abs(j) > 1e-12:
-            _pfeil(a_unten, (x, j), (x + np.sign(j) * 0.14 * diffeq.ROD_L, j), GRUEN_DUNKEL, breite=2.4, kopf=14, z=7)
-        a_unten.scatter([x], [j], color=GRUEN_DUNKEL, s=26, zorder=8)
-    a_unten.set_ylim(float(strom.min()) - 0.42 * spanne, float(strom.max()) + 0.1 * spanne)
-    _achse(a_unten, "", "Ort x", "Strom j = −α ∂T/∂x")
-    _stab_achse(a_unten)
-    a_unten.text(0.02, 0.06, f"j > 0: Strom nach rechts; an der Zelle {de(j1, '+.3f')} und {de(j2, '+.3f')}", transform=a_unten.transAxes,
-                 fontsize=7.8, color=GRAU)
-
-    ts, isoliert, fest, aus_rand = diffeq.rod_means(alpha, modes)
-    b.plot(ts, isoliert, color=GRAU, linewidth=2.2, label="isolierte Enden: j = 0 am Rand")
-    b.plot(ts, fest, color=BLAU, linewidth=3.4, alpha=0.75, label="feste Enden: Mittelwert von T")
-    b.plot(ts, aus_rand, color=TINTE, linewidth=1.3, linestyle=STRICH, label="Start + ∫ (j(0) − j(L)) dt / L")
-    werte = np.concatenate([isoliert, fest])
-    rand = 0.12 * (float(np.ptp(werte)) or 0.1)
-    b.set_xlim(0.0, ts[-1]), b.set_ylim(float(werte.min()) - rand, float(werte.max()) + 2.6 * rand)
-    _achse(b, "Satz von Gauß am Stab: Der Inhalt ändert sich\nnur durch den Strom über den Rand", "Zeit t", "Mittelwert von T über den Stab")
-    b.legend(fontsize=7.8, frameon=False, loc="upper left")
-
-    start, ohne, mit = diffeq.density_cloud(mu, menge, t_wolke, rauschen)
-    alle = np.concatenate([start, ohne, mit], axis=1)
-    th_max = max(2.6, 1.1 * float(np.abs(alle[0]).max()))
-    om_lo, om_hi = min(-2.0, 1.1 * float(alle[1].min())), max(2.0, 1.1 * float(alle[1].max()))
-    _pendelfeld(c, mu, (-th_max, th_max), (om_lo, om_hi + 0.9), nx=17, ny=13, laenge=0.3)
-    for punkte, farbe, deck in ((start, ORANGE, 0.55), (mit, GRUEN, 0.5), (ohne, BLAU, 0.75)):
-        c.plot(punkte[0], punkte[1], ".", color=farbe, markersize=2.4, alpha=deck, zorder=4)
-    c.set_xlim(-th_max, th_max), c.set_ylim(om_lo, om_hi + 0.9)
-    _achse(c, "Die PDE zu einer ODE: Es wandert eine\nDichte ρ von Anfangswerten", "Winkel θ (Radiant)", "Winkelgeschwindigkeit ω")
-    c.legend(handles=[Line2D([], [], marker="o", linestyle="", color=ORANGE, markersize=5, label="Anfang (t = 0)"),
-                      Line2D([], [], marker="o", linestyle="", color=BLAU, markersize=5, label=f"t = {de(t_wolke, 'g')}: ∂ρ/∂t = −div(ρ f)"),
-                      Line2D([], [], marker="o", linestyle="", color=GRUEN, markersize=5,
-                             label=f"t = {de(t_wolke, 'g')} mit Rauschen: … + D Δρ, D = {de(rauschen, 'g')}")],
-             fontsize=7.8, frameon=False, loc="upper left")
-    _titel(fig, "Von der Bilanz zur PDE: Kontinuitätsgleichung ∂T/∂t = −div j und Stromgesetz j = −α grad T geben "
-                "∂T/∂t = α div grad T = α ΔT")
-    fig.subplots_adjust(left=0.06, right=0.99, bottom=0.115, top=0.80)
-    plt.show()
-
-
-# ----- Schritte 10 bis 13: PDEs als Flächen über Ort und Zeit -----
+# ----- Schritte 5 und 6: PDEs als Flächen über Ort und Zeit -----
 KANTE = "#9fb2c8"                                    # Gitterlinien auf den Flächen
 
 
@@ -873,78 +536,7 @@ def pde_modes_figure(alpha=0.15, modes=None):
     plt.show()
 
 
-def pde_boundary_figure(alpha=0.15, modes=None):
-    """Dieselbe PDE und dieselbe Anfangskurve mit zwei Randbedingungen. Links isolierte Enden (∂T/∂x = 0): Der
-    Mittelwert bleibt, der Endzustand ist konstant. Mitte feste Enden (T am Rand bleibt auf dem Anfangswert): Der
-    Endzustand ist die Gerade zwischen den Randwerten, die Lösung von T'' = 0. Rechts beide Endzustände."""
-    modes = diffeq.ROD_MODES if modes is None else modes
-    lo, hi, boden = _grenzen(modes)
-    spanne = hi - lo
-    t_ende = 2.1 * diffeq.rod_time(alpha, modes)
-    xs, ts = np.linspace(0, diffeq.ROD_L, 121), np.linspace(0, t_ende, 141)
-    iso, fest = diffeq.solve_rod_insulated(xs, ts, alpha, modes), diffeq.solve_rod_fixed(xs, ts, alpha, modes)
-    schnitte = t_ende * np.array([1 / 14, 3 / 14, 1 / 2, 1])
-    fig = plt.figure(figsize=(13, 4.7))
-    raster = fig.add_gridspec(1, 4, width_ratios=[1.12, 1.12, 0.1, 0.8], wspace=0.04)
-    for i, (feld, titel) in enumerate(((iso, "Isolierte Enden: ∂T/∂x = 0 (kein Wärmestrom)"),
-                                       (fest, "Feste Enden: T(0, t) und T(L, t) bleiben gleich"))):
-        ax = _achse3d(fig, raster[i], (boden, hi + 0.07 * spanne), zoom=1.06, kasten=(1.2, 1.5, 0.85))
-        _raumzeit(ax, xs, ts, feld, boden, schnitte=schnitte)
-        _stab_achse(ax)
-        ax.set_title(titel, fontsize=10.2, color=TINTE, loc="left", y=0.97)
-    c = fig.add_subplot(raster[3])
-    j = int(np.argmin(np.abs(ts - schnitte[1])))
-    c.plot(xs, iso[0], color=ORANGE, linewidth=2.6, label="t = 0 (beide)")
-    c.plot(xs, iso[j], color=BLAU, linewidth=1.4, alpha=0.7), c.plot(xs, fest[j], color=GRUEN, linewidth=1.4, alpha=0.7)
-    c.plot(xs, np.full_like(xs, modes.get(0, 0.0)), color=BLAU, linewidth=2.4,
-           label=f"isoliert, t → ∞: T = {de(modes.get(0, 0.0), '.2f')} (Mittelwert)")
-    c.plot(xs, iso[0, 0] + (iso[0, -1] - iso[0, 0]) * xs / diffeq.ROD_L, color=GRUEN, linewidth=2.4,
-           label="feste Enden, t → ∞: Gerade (T'' = 0)")
-    _stab_achse(c)
-    c.set_ylim(lo - 0.02 * spanne, hi + 0.45 * spanne)
-    _achse(c, f"Endzustand (dünn: t = {de(ts[j], '.2g')})", "Ort x", "Temperatur T")
-    c.legend(fontsize=7.9, frameon=False, loc="upper right")
-    _titel(fig, f"Dieselbe PDE, dieselbe Anfangskurve, zwei Randbedingungen (α = {de(alpha, 'g')}): "
-                "Die Randbedingung bestimmt den Endzustand")
-    fig.subplots_adjust(left=0.0, right=0.985, top=0.87, bottom=0.12)
-    plt.show()
-
-
-def pde_types_figure(alpha=0.15, c=1.0):
-    """Transport, Wärmeleitung und Welle an derselben Anfangskurve (periodisches Gitter), je als Fläche u(x, t):
-    Transport verschiebt die Kurve entlang x = ct, Wärmeleitung glättet sie am Ort, die Welle (Anfangsgeschwindigkeit
-    0) teilt sie in zwei halb so hohe Kurven entlang x = ±ct."""
-    xs, ks = diffeq.pde_grid(512)
-    u0 = diffeq.initial_profile(xs)
-    t_ende = 1.6 / c
-    ts = np.linspace(0, t_ende, 161)
-    felder = (
-        ("Transport  ∂u/∂t = −c ∂u/∂x\nForm bleibt, Ort x = ct", np.array([diffeq.solve_transport(u0, ks, t, c) for t in ts])),
-        ("Wärmeleitung  ∂T/∂t = α ∂²T/∂x²\nOrt bleibt, Kurve wird glatt und flach", np.array([diffeq.solve_heat(u0, ks, t, alpha) for t in ts])),
-        ("Welle  ∂²u/∂t² = c² ∂²u/∂x²\nzwei halb so hohe Kurven, x = ±ct", np.array([diffeq.solve_wave(u0, ks, t, c) for t in ts])),
-    )
-    fenster = np.abs(xs) <= 2.6
-    hoch = float(u0.max())
-    fig = plt.figure(figsize=(13, 4.6))
-    raster = fig.add_gridspec(1, 3, wspace=0.02)
-    for i, (titel, feld) in enumerate(felder):
-        ax = _achse3d(fig, raster[i], (-0.04 * hoch, 1.04 * hoch), zlabel="u bzw. T", elev=38, azim=-72, zoom=1.04, kasten=(1.45, 1.45, 0.62))
-        _raumzeit(ax, xs[fenster], ts, feld[:, fenster], 0.0, schnitte=t_ende * np.arange(1, 9) / 8, rand=False, gitter=False)
-        ax.set_title(titel, fontsize=9.8, color=TINTE, loc="left", y=0.94)
-    fig.legend(handles=[
-        Line2D([], [], color=ORANGE, linewidth=3.0, label="Anfangskurve bei t = 0 (in allen drei gleich)"),
-        Line2D([], [], color=BLAU, linewidth=1.5, label=f"Kurven alle {de(t_ende / 8, 'g')} Zeiteinheiten bis t = {de(t_ende, 'g')}")],
-        fontsize=8.6, frameon=False, loc="lower center", ncol=2)
-    _titel(fig, f"Drei Gleichungen, dieselbe Anfangskurve (α = {de(alpha, 'g')}, c = {de(c, 'g')}): "
-                "Transport verschiebt, Wärmeleitung glättet, die Welle teilt")
-    fig.subplots_adjust(left=0.0, right=0.955, top=0.87, bottom=0.09)
-    _rahmen(fig)
-    plt.show()
-
-
-# ----- Blautöne für mehrere Zeiten, auch für die Notebooks functional und nonlinear -----
+# ----- Blautöne für mehrere Zeiten, auch für funcplots.py und nlplots.py -----
 def _blautoene(n):
     """n Blautöne von hell nach dunkel."""
     return [plt.cm.Blues(w) for w in np.linspace(0.45, 0.95, n)]
-
-

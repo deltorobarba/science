@@ -1,10 +1,9 @@
-"""Notebook nebulae, Schritte 1 bis 3: Gasnebel der Milchstraße, ihre Bilder in Emissionslinien und die Ionisation.
+"""Notebook galaxies, Schritte 9 bis 11: Gasnebel der Milchstraße, ihre Bilder in Emissionslinien und die Ionisation.
 
 Quellen: SIMBAD (Nebel mit Messier- oder NGC-Nummer, O-Sterne mit Spektraltyp), der Dienst hips2fits des CDS
 (Himmelskarte des neutralen Wasserstoffs aus HI4PI, Weitfeld aus VPHAS+, DSS2 und WISE), das Hubble Legacy Archive
 bei MAST (Dienst fitscut: Mosaike des Hubble-Teleskops verkleinert als FITS) und die Kalibration der O-Sterne von
-Martins, Schaerer & Hillier (2005, A&A 436, 1049). Abfragen und Cache laufen über das Modul catalog aus dem Notebook galaxies; der Cache data/galaxies/ ist
-derselbe wie dort.
+Martins, Schaerer & Hillier (2005, A&A 436, 1049). Abfragen und Cache laufen über catalog.py (Cache data/galaxies/).
 """
 import re
 

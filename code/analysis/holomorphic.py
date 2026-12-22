@@ -1,19 +1,16 @@
-"""Notebook complex: Komplexe Funktionen als Abbildungen der Ebene, komplexe Ableitung und harmonische Funktionen.
+"""Notebook analysis: Komplexe Ableitung und harmonische Funktionen.
 
-Eine Funktion f: ℂ → ℂ ist eine Abbildung der Ebene, f(x + iy) = u(x, y) + i v(x, y). Dieses Modul zählt die
-Phasenumläufe einer rationalen Funktion um ihre Null- und Polstellen, vergleicht Differenzenquotienten aus allen
-Richtungen (z² und z̄), prüft die Cauchy-Riemann-Gleichungen über die Jacobi-Matrix und misst Winkel im Bild eines
-Gitters. Es löst das Dirichlet-Problem auf der Einheitskreisscheibe auf drei Wegen (geschlossene Formel, Fourier-Reihe,
-Gitter) und prüft Mittelwerteigenschaft und Maximumprinzip. Schritte 1 bis 3 des Notebooks. Keine Daten von außen.
+Eine Funktion f: ℂ → ℂ ist eine Abbildung der Ebene, f(x + iy) = u(x, y) + i v(x, y). Dieses Modul vergleicht
+Differenzenquotienten aus allen Richtungen (z² und z̄), prüft die Cauchy-Riemann-Gleichungen über die Jacobi-Matrix
+und misst Winkel im Bild eines Gitters. Es löst das Dirichlet-Problem auf der Einheitskreisscheibe auf drei Wegen
+(geschlossene Formel, Fourier-Reihe, Gitter) und prüft Mittelwerteigenschaft und Maximumprinzip. Schritte 14 und 15
+des Notebooks. Keine Daten von außen.
 """
 import numpy as np
 from scipy.sparse import lil_matrix
 from scipy.sparse.linalg import spsolve
 
-from brackets import de                              # aus dem Ordner des Notebooks lie
-
-
-HOCH = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+from brackets import de                              # aus dem Ordner des Notebooks quotients
 
 
 def cde(z, fmt=".2f"):
@@ -29,48 +26,9 @@ def klein(wert):
     return "unter 1e-13" if wert < 1e-13 else de(wert, ".0e")
 
 
-def ganz(k):
-    """Ganze Zahl mit Vorzeichen und echtem Minuszeichen."""
-    return f"{k:+d}".replace("-", "−")
-
-
 def grad(winkel):
     """Winkel im Bogenmaß als Text in Grad."""
     return de(np.degrees(winkel), ".1f") + "°"
-
-
-# ----- Schritt 1: Funktionen als Abbildungen der Ebene (Gitterbild, Phasenfarben, Phasenumläufe) -----
-def rational(z, nullstellen, pole):
-    """f(z) = Π (z − a) / Π (z − b) mit den Nullstellen a und den Polen b (mehrfache Stellen mehrfach angeben)."""
-    z = np.asarray(z, dtype=complex)
-    f = np.ones_like(z)
-    for a in nullstellen:
-        f = f * (z - a)
-    for b in pole:
-        f = f / (z - b)
-    return f
-
-
-def rational_name(nullstellen, pole):
-    """Formel der rationalen Funktion als Text, z. B. (z − 1)²(z + 1)/((z − i)(z + i)) für die Nullstellen 1, 1, −1 und
-    die Pole i, −i."""
-    def linear(a):
-        a = complex(a)
-        if a == 0:
-            return "z"
-        if a.imag == 0 or a.real == 0:
-            wert, einheit = (a.real, "") if a.imag == 0 else (a.imag, "i")
-            zahl = "" if (einheit and abs(wert) == 1) else de(abs(wert), "g")
-            return f"(z {'−' if wert > 0 else '+'} {zahl}{einheit})"
-        return f"(z − ({cde(a, 'g')}))"
-
-    def produkt(stellen):
-        zahl = {}
-        for a in map(complex, stellen):
-            zahl[a] = zahl.get(a, 0) + 1
-        return "".join(linear(a) + ("" if k == 1 else str(k).translate(HOCH)) for a, k in zahl.items())
-    unten = produkt(pole)
-    return produkt(nullstellen) + ("" if not pole else "/" + (f"({unten})" if len(set(map(complex, pole))) > 1 else unten))
 
 
 def punkt_name(a):
@@ -84,33 +42,7 @@ def punkt_name(a):
     return f"{de(a.real, 'g')} {'−' if a.imag < 0 else '+'} {einheit(a.imag)}"
 
 
-def phase_winding(f, mitte, radius, n=4000):
-    """Wie oft die Phase arg f auf dem Kreis um mitte mit dem Radius radius umläuft (gegen den Uhrzeigersinn positiv)."""
-    t = np.linspace(0.0, 2 * np.pi, n + 1)
-    werte = f(mitte + radius * np.exp(1j * t))
-    return int(round(float(np.sum(np.angle(werte[1:] / werte[:-1]))) / (2 * np.pi)))
-
-
-def maps_text(nullstellen=(1, 1, -1), pole=(1j, -1j), punkt=1.2 * np.exp(1j * np.pi / 6)):
-    """Drei Zeilen: z² verdoppelt den Winkel, e^z hat die Periode 2πi, Phasenumläufe der rationalen Funktion."""
-    f = lambda z: rational(z, nullstellen, pole)
-    w = punkt ** 2
-    z = np.linspace(-1, 1, 7) + 1j * np.linspace(0, 2 * np.pi, 7)
-    periode = float(np.abs(np.exp(z + 2j * np.pi) - np.exp(z)).max())
-    stellen = list(dict.fromkeys(map(complex, list(nullstellen) + list(pole))))
-    abstand = min([abs(a - b) for a in stellen for b in stellen if a != b] + [1.0])
-    umlauf = [f"um {punkt_name(a)}: {ganz(phase_winding(f, a, 0.3 * abstand))}" for a in stellen]
-    gross = 2.0 * max(abs(a) for a in stellen) + 1.0
-    return "\n".join([
-        f"z² quadriert den Betrag und verdoppelt den Winkel: z = {de(abs(punkt), '.2f')}·e^(i·{grad(np.angle(punkt))}) "
-        f"↦ {de(abs(w), '.2f')}·e^(i·{grad(np.angle(w))}).",
-        f"e^z = e^x·e^(iy): Gerade y = const ↦ Strahl, Gerade x = const ↦ Kreis; e^(z + 2πi) − e^z: größte Abweichung {klein(periode)}.",
-        f"Phasenumläufe von f = {rational_name(nullstellen, pole)} auf kleinen Kreisen: " + ", ".join(umlauf)
-        + f"; auf dem Kreis |z| = {de(gross, 'g')}: {ganz(phase_winding(f, 0, gross))} = {len(nullstellen)} Nullstellen − {len(pole)} Pole.",
-    ])
-
-
-# ----- Schritt 2: Komplexe Ableitung (Differenzenquotient, Jacobi-Matrix, Cauchy-Riemann, Winkel) -----
+# ----- Schritt 14: Komplexe Ableitung (Differenzenquotient, Jacobi-Matrix, Cauchy-Riemann, Winkel) -----
 def difference_quotients(f, z0, betrag, n=360):
     """Differenzenquotienten (f(z₀ + h) − f(z₀))/h für h = betrag·e^(iθ) aus n Richtungen θ."""
     h = betrag * np.exp(1j * np.linspace(0.0, 2 * np.pi, n, endpoint=False))
@@ -165,7 +97,7 @@ def derivative_text(punkt=0.8 + 0.6j, verzerrung=0.4):
     ])
 
 
-# ----- Schritt 3: Harmonische Funktionen (Laplace, Dirichlet-Problem am Kreis, Mittelwert, Maximum) -----
+# ----- Schritt 15: Harmonische Funktionen (Laplace, Dirichlet-Problem am Kreis, Mittelwert, Maximum) -----
 def laplacian(g, z0, h=1e-3):
     """Δg = g_xx + g_yy einer reellen Funktion g(z) bei z₀, mit dem Fünf-Punkte-Stern."""
     return float((g(z0 + h) + g(z0 - h) + g(z0 + 1j * h) + g(z0 - 1j * h) - 4 * g(z0)) / h ** 2)

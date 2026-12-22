@@ -1,23 +1,19 @@
 """Notebook lie: Abbildungen (Kreis U(1) mit Tangente und Exponentialabbildung, Tafel Lie-Algebra, Lie-Gruppe und
-diskrete Gruppe je Teil des Notebooks, Drehung aus kleinen Schritten und Exponentialreihe, Schleife und Klammer, BCH
-und Trotter, SU(2) über SO(3), Oszillator mit Zeitentwicklung als Drehung, Shift-Operator, Leiter der Grade).
+diskrete Gruppe, Tangente auf der Kugel und Drehung am Kreis, Schleife und Klammer, Oszillator mit Zeitentwicklung).
 
 Farben: Blau = erste Sorte (X, exakt, auf der Gruppe), Orange = zweite Sorte (Y oder Z, Näherung, Lie-Algebra),
 Grün = Hervorhebung (Klammer, Lücke, Exponentialabbildung), Violett = diskrete Gruppe, Grau = Hilfslinien.
 """
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-from numpy.polynomial.hermite import hermval
 from scipy.linalg import expm
 
 import brackets
 import oscillator
 import rotations
-import su2
 from brackets import de
 
 BLAU, ORANGE, GRUEN, TINTE, GRAU = "#257de0", "#f47230", "#00b894", "#1a2028", "#56616f"
@@ -248,13 +244,18 @@ def scheme_figure():
     plt.show()
 
 
-def flow_figure(bogen=1.25):
-    """Links (3D): Ein Tangentialvektor v am Nordpol p einer Kugel (orange) ragt in die Tangentialebene hinaus; beim
-    Paralleltransport bleibt er tangential und landet nach t = 1 auf dem Großkreis bei exp_p(v) (blau). Rechts (2D):
-    Ein lineares Vektorfeld x ↦ Ax (graue Pfeile); folgt man den Pfeilen von t = 0 bis t = 1, entsteht genau der
-    Fluss p ↦ e^A p."""
-    fig = plt.figure(figsize=(13, 4.7))
-    raster = fig.add_gridspec(1, 2, width_ratios=[1.02, 1.10], wspace=0.10)
+# ----- Schritt 2: Tangente auf der Kugel und Drehung am Kreis -----
+def exp_rotation_figure(bogen=1.25, achse=(1, 1, 1), grad=120, schritte=(3, 6, 24)):
+    """Links (3D): Tangentialvektor v am Nordpol p einer Kugel (orange) und Paralleltransport auf dem Großkreis bis
+    exp_p(v) nach t = 1 (blau). Rechts (2D): Blick entlang der Drehachse auf einen Vektor – blau der exakte Kreisbogen
+    exp(θK), orange die kleinen Tangentenschritte (1 + θK/N)^N."""
+    n = np.asarray(achse, dtype=float) / np.linalg.norm(achse)
+    theta = np.radians(grad)
+    x = theta * rotations.generator(achse)
+    e1, e2 = _ebene(n)
+
+    fig = plt.figure(figsize=(12.8, 4.7))
+    raster = fig.add_gridspec(1, 2, width_ratios=[1.08, 1.0], wspace=0.14)
 
     ax1 = fig.add_subplot(raster[0], projection="3d", computed_zorder=False)
     u, v_ang = np.linspace(0, 2 * np.pi, 52), np.linspace(0, np.pi, 32)
@@ -292,85 +293,26 @@ def flow_figure(bogen=1.25):
     ax1.text(*(ende + np.array([0.14, 0.0, -0.22])), "exp_p(v)\n(t = 1)", color=BLAU, fontsize=8.8, fontweight="bold", ha="left", va="top", zorder=8)
     ax1.text(0.42, -0.35, 0.36, "Paralleltransport\n(bleibt tangential)", color=GRUEN, fontsize=8.2, ha="right", va="top", zorder=8)
     ax1.set_xlim(-1.05, 1.50), ax1.set_ylim(-1.15, 1.15), ax1.set_zlim(-1.05, 1.35)
-    ax1.set_box_aspect((1.12, 1.0, 1.05), zoom=1.28), ax1.set_axis_off(), ax1.view_init(elev=18, azim=-78)
+    ax1.set_box_aspect((1.12, 1.0, 1.05), zoom=1.26), ax1.set_axis_off(), ax1.view_init(elev=18, azim=-78)
     ax1.set_title("Tangentialvektor auf einer Kugel: Paralleltransport → exp_p(v)", fontsize=10.3, color=TINTE, loc="left", pad=2)
 
     ax2 = fig.add_subplot(raster[1])
-    mat = np.array([[-0.22, -1.05], [1.05, -0.22]])
-    gx, gy = np.meshgrid(np.linspace(-1.7, 1.7, 13), np.linspace(-1.55, 1.55, 11))
-    ax2.quiver(gx, gy, mat[0, 0] * gx + mat[0, 1] * gy, mat[1, 0] * gx + mat[1, 1] * gy,
-               color="#b8c4d2", angles="xy", scale_units="xy", scale=5.8, width=0.004, headwidth=3.6, zorder=1)
-    ax2.axhline(0, color=LEER, linewidth=0.9, zorder=0), ax2.axvline(0, color=LEER, linewidth=0.9, zorder=0)
-    starts = (np.array([1.25, -0.35]), np.array([-1.25, 0.55]), np.array([-0.25, -1.25]))
-    t_flow, t_after = np.linspace(0, 1, 80), np.linspace(1, 1.8, 40)
-    for k, p0 in enumerate(starts):
-        weg = np.array([expm(t * mat) @ p0 for t in t_flow])
-        danach = np.array([expm(t * mat) @ p0 for t in t_after])
-        ax2.plot(danach[:, 0], danach[:, 1], color=BLAU, linewidth=1.2, linestyle=":", alpha=0.55, zorder=2)
-        ax2.plot(weg[:, 0], weg[:, 1], color=BLAU, linewidth=2.6 if k == 0 else 2.0, zorder=4)
-        ax2.annotate("", weg[45], weg[40], arrowprops={"arrowstyle": "-|>", "color": BLAU, "linewidth": 2.2}, zorder=5)
-        if k == 0:
-            v0 = mat @ p0
-            ax2.annotate("", p0 + 0.38 * v0, p0, arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 2.4, "shrinkA": 0, "shrinkB": 0}, zorder=6)
-            ax2.text(*(p0 + 0.38 * v0 + np.array([0.08, 0.04])), "Startgeschw.\nAp", color=ORANGE, fontsize=8.3, fontweight="bold",
-                     ha="left", va="bottom", bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.80, "pad": 1.2}, zorder=7)
-            ax2.text(p0[0] + 0.08, p0[1] - 0.08, "p (t = 0)", color=TINTE, fontsize=8.5, fontweight="bold", ha="left", va="top",
-                     bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.80, "pad": 1.2}, zorder=7)
-            ax2.text(weg[-1, 0] + 0.10, weg[-1, 1] + 0.08, "e^A p (t = 1)", color=GRUEN, fontsize=8.8, fontweight="bold",
-                     ha="left", va="bottom", bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.84, "pad": 1.2}, zorder=7)
-        ax2.scatter(*p0, color=TINTE, s=48, zorder=7), ax2.scatter(*weg[-1], color=GRUEN, s=56, zorder=7)
-    griffe = [Line2D([], [], marker="o", linestyle="", color=TINTE, markersize=5.5, label="Startpunkt p (t = 0)"),
-              Line2D([], [], color=BLAU, linewidth=2.4, label="Fluss γ(t) = e^(tA) p"),
-              Line2D([], [], marker="o", linestyle="", color=GRUEN, markersize=6, label="Zielpunkt e^A p (t = 1)"),
-              Line2D([], [], color=ORANGE, linewidth=2.2, label="Feldvektor Ap")]
-    ax2.legend(handles=griffe, fontsize=7.8, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.92, loc="upper left")
-    ax2.set_xlim(-1.82, 1.92), ax2.set_ylim(-1.62, 1.62), ax2.set_aspect("equal")
-    _achse(ax2, "Lineares Vektorfeld x ↦ Ax: 1 Zeiteinheit Fluss = Matrixexponential e^A", "x₁", "x₂")
-    _titel(fig, "Exponentiation als Reise über t = 1: Paralleltransport auf einer Fläche (links) und Fluss in einem Vektorfeld (rechts)")
-    plt.subplots_adjust(left=0.01, right=0.98, top=0.87, bottom=0.11, wspace=0.10)
-    plt.show()
-
-
-# ----- Schritt 3: Drehung aus kleinen Schritten und Exponentialreihe -----
-def rotation_figure(achse, grad, schritte=(3, 6, 24)):
-    """Links ein Vektor senkrecht zur Achse, von oben gesehen: blau der Kreisbogen der Drehung, orange der Weg aus N
-    Schritten (1 + θK/N), der bei wenigen Schritten nach außen läuft. Mitte: Fehler dieser Schritte gegen N. Rechts:
-    Fehler der Exponentialreihe gegen die Zahl ihrer Glieder."""
-    n = np.asarray(achse, dtype=float) / np.linalg.norm(achse)
-    theta = np.radians(grad)
-    x = theta * rotations.generator(achse)
-    ziel = rotations.rotation(achse, grad)
-    e1, e2 = _ebene(n)
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 4.4), width_ratios=[1.0, 1.0, 1.0])
     kreis = np.linspace(0, 2 * np.pi, 300)
-    a.plot(np.cos(kreis), np.sin(kreis), color=HELL, linewidth=1.0)
+    ax2.plot(np.cos(kreis), np.sin(kreis), color=HELL, linewidth=1.0)
     t = np.linspace(0, theta, 200)
-    a.plot(np.cos(t), np.sin(t), color=BLAU, linewidth=2.8, label="exakt: exp(θK)")
+    ax2.plot(np.cos(t), np.sin(t), color=BLAU, linewidth=2.8, label="exakt: exp(θK)")
     for zahl, deck in zip(schritte, (1.0, 0.65, 0.4)):
         schritt = np.eye(3) + x / zahl
         punkte = np.array([np.linalg.matrix_power(schritt, k) @ e1 for k in range(zahl + 1)])
-        a.plot(punkte @ e1, punkte @ e2, color=ORANGE, alpha=deck, linewidth=1.6, marker="o", markersize=3.5,
-               label=f"N = {zahl}: (1 + θK/N)^N")
-    a.scatter([1], [0], color=TINTE, s=36, zorder=5)
-    a.set_aspect("equal", adjustable="datalim")
-    _achse(a, "Blick entlang der Achse auf einen Vektor", "entlang des Startvektors", "quer dazu")
-    a.legend(fontsize=8, frameon=False, loc="lower left")
-    zahlen = np.unique(np.round(np.geomspace(1, 10000, 25)).astype(int))
-    fehler = np.array([np.abs(rotations.small_steps(x, int(k)) - ziel).max() for k in zahlen])
-    gross = zahlen >= 30
-    b.loglog(zahlen, fehler, color=ORANGE, marker="o", markersize=4, linewidth=1.6,
-             label=f"(1 + θK/N)^N, Steigung {de(brackets.slope(zahlen[gross], fehler[gross]))}")
-    b.loglog(zahlen, fehler[-1] * zahlen[-1] / zahlen, color=GRAU, linestyle="--", linewidth=1.0, label="proportional zu 1/N")
-    _achse(b, "Kleine Schritte: Der Fehler fällt wie 1/N", "Schritte N", "größter Eintrag des Fehlers")
-    b.legend(fontsize=8, frameon=False)
-    glieder = np.arange(1, 27)
-    reihe = np.array([max(np.abs(rotations.series(x, int(g)) - ziel).max(), 1e-17) for g in glieder])
-    c.axhspan(1e-17, 2e-15, color=LEER)
-    c.text(glieder[1], 1e-16, "Rundungsboden", fontsize=8, color=GRAU, va="center")
-    c.semilogy(glieder, reihe, color=BLAU, marker="o", markersize=4, linewidth=1.6)
-    _achse(c, "Exponentialreihe: Der Fehler fällt wie 1/n!", "Zahl der Glieder n", "größter Eintrag des Fehlers")
-    _titel(fig, f"Drehung um {de(grad, 'g')}° um die Achse ({', '.join(de(v, 'g') for v in achse)}), zusammengesetzt aus dem Erzeuger K")
-    plt.tight_layout()
+        ax2.plot(punkte @ e1, punkte @ e2, color=ORANGE, alpha=deck, linewidth=1.6, marker="o", markersize=3.5,
+                 label=f"N = {zahl}: (1 + θK/N)^N")
+    ax2.scatter([1], [0], color=TINTE, s=36, zorder=5)
+    ax2.set_aspect("equal", adjustable="datalim")
+    _achse(ax2, f"Drehung um {de(grad, 'g')}°: Blick entlang der Achse auf einen Vektor", "entlang des Startvektors", "quer dazu")
+    ax2.legend(fontsize=8.2, frameon=False, loc="lower left")
+
+    _titel(fig, "Exponentiation von der Tangente in die Gruppe: Paralleltransport auf der Kugel (links) und kleine Drehschritte am Kreis (rechts)")
+    plt.subplots_adjust(left=0.01, right=0.98, top=0.87, bottom=0.12, wspace=0.14)
     plt.show()
 
 
@@ -417,185 +359,6 @@ def loop_figure(x, y, eps=0.5):
     b.legend(fontsize=8, frameon=False)
     plt.tight_layout()
     plt.show()
-
-
-def trace_figure(spur=0.6):
-    """Links: Matrix A mit Spur(A) = 0 — ein Quadrat verformt sich unter e^(tA), aber seine Fläche bleibt exakt 1,00
-    (det(e^(tA)) = e^0 = 1). Rechts: Matrix A + (spur/2)·I — die Fläche wächst exakt wie e^(t · Spur)."""
-    a_null = np.array([[0.45, -0.55], [0.35, -0.45]])
-    a_pos = a_null + (spur / 2.0) * np.eye(2)
-    quad = np.array([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]).T
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.4))
-    gx, gy = np.meshgrid(np.linspace(-1.7, 1.7, 13), np.linspace(-1.45, 1.45, 11))
-    for ax, mat, titel in ((ax1, a_null, "Spur(A) = 0: Fläche bleibt exakt 1  (det e^(tA) = 1)"),
-                           (ax2, a_pos, f"Spur(A) = +{de(np.trace(a_pos), '.1f')}: Fläche wächst wie e^(t · Spur(A))")):
-        ax.quiver(gx, gy, mat[0, 0] * gx + mat[0, 1] * gy, mat[1, 0] * gx + mat[1, 1] * gy,
-                  color="#c4ceda", angles="xy", scale_units="xy", scale=4.2, width=0.0038, headwidth=3.6, zorder=1)
-        ax.axhline(0, color=LEER, linewidth=0.9, zorder=0), ax.axvline(0, color=LEER, linewidth=0.9, zorder=0)
-        for t, farbe, hell in zip((0.0, 0.5, 1.0), (BLAU, GRUEN, ORANGE), (BLAU_HELL, GRUEN_HELL, ORANGE_HELL)):
-            m = expm(t * mat)
-            ax.add_patch(Polygon((m @ quad).T, closed=True, facecolor=hell, edgecolor=farbe, linewidth=2.0,
-                                 alpha=0.55 if t > 0 else 0.75,
-                                 label=f"t = {de(t, 'g')}: Fläche = {de(abs(np.linalg.det(m)), '.2f')}  (e^(t·Spur) = {de(np.exp(t * np.trace(mat)), '.2f')})",
-                                 zorder=3 + int(t * 2)))
-        ax.set_xlim(-1.85, 1.85), ax.set_ylim(-1.45, 1.45), ax.set_aspect("equal")
-        _achse(ax, titel, "x₁", "x₂")
-        ax.legend(fontsize=8.0, frameon=True, facecolor="white", edgecolor=HELL, framealpha=0.92, loc="upper left")
-    _titel(fig, "Geometrische Bedeutung der Spur: det(e^(tA)) = e^(t · Spur(A)) — deshalb heißt „det = 1“ in der Lie-Algebra „Spur = 0“")
-    plt.tight_layout(rect=(0, 0, 1, 0.94))
-    plt.show()
-
-
-# ----- Schritt 6: BCH und Trotter -----
-def bch_figure(x, y):
-    """Links der Fehler der BCH-Reihe je Ordnung, wenn X und Y mit s skaliert werden. Rechts der Fehler der
-    Zerlegung von e^{X+Y} in n Scheiben, einfach und symmetrisch."""
-    skalen = np.geomspace(0.03, 1.0, 13)
-    fehler = brackets.bch_errors(x, y, skalen)
-    fig, (a, b) = plt.subplots(1, 2, figsize=(13, 4.3))
-    namen = ["X + Y", "+ ½[X, Y]", "+ Ordnung 3", "+ Ordnung 4"]
-    for k, (name, farbe) in enumerate(zip(namen, (GRAU, BLAU, ORANGE, GRUEN))):
-        gut = fehler[:, k] > brackets.BODEN
-        a.loglog(skalen[gut], fehler[gut, k], color=farbe, marker="o", markersize=4, linewidth=1.6,
-                 label=f"{name}: Steigung {de(brackets.slope(skalen, fehler[:, k]))}")
-    _achse(a, "BCH-Reihe: Jedes weitere Glied gewinnt eine Potenz von s", "Skala s (X und Y mit s multipliziert)",
-           "größter Eintrag des Fehlers")
-    a.legend(fontsize=8, frameon=False)
-    schritte = 2 ** np.arange(0, 11)
-    einfach, symmetrisch = brackets.trotter_errors(x, y, [int(n) for n in schritte])
-    b.loglog(schritte, einfach, color=ORANGE, marker="o", markersize=4, linewidth=1.6,
-             label=f"(e^(X/n) e^(Y/n))^n: Steigung {de(brackets.slope(schritte, einfach))}")
-    b.loglog(schritte, symmetrisch, color=BLAU, marker="o", markersize=4, linewidth=1.6,
-             label=f"symmetrisch (e^(X/2n) e^(Y/n) e^(X/2n))^n: Steigung {de(brackets.slope(schritte, symmetrisch))}")
-    _achse(b, "e^(X+Y) in n Scheiben (Trotter): Der Fehler kommt aus der Klammer", "Scheiben n", "größter Eintrag des Fehlers")
-    b.legend(fontsize=8, frameon=False)
-    plt.tight_layout()
-    plt.show()
-
-
-# ----- Schritt 7: SU(2) über SO(3) -----
-def cover_figure(spins=(0.5, 1)):
-    """Drehung um z von 0° bis 720°. Links der Weg in beiden Gruppen: Der Eintrag e^(−iθ/2) von U läuft einmal um
-    den Kreis, die gedrehte x-Achse zweimal. Mitte die Spuren von U und R. Rechts die Intensität, wenn ein Teilstrahl
-    gedreht und wieder mit dem anderen überlagert wird."""
-    grad = np.linspace(0, 720, 721)
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13, 4.4), width_ratios=[1.0, 1.1, 1.1])
-    kreis = np.linspace(0, 2 * np.pi, 300)
-    oben, unten = np.array([0.0, 1.25]), np.array([0.0, -1.25])
-    a.plot(oben[0] + np.cos(kreis), oben[1] + np.sin(kreis), color=BLAU, linewidth=2.2)
-    a.plot(unten[0] + np.cos(kreis), unten[1] + np.sin(kreis), color=ORANGE, linewidth=2.2)
-    a.text(*oben, "U: Eintrag\ne^(−iθ/2)", fontsize=9, color=BLAU, ha="center", va="center")
-    a.text(*unten, "R: gedrehte\nx-Achse", fontsize=9, color=ORANGE, ha="center", va="center")
-    for theta, text in ((0, "0°, 720°"), (180, "180°"), (360, "360°"), (540, "540°")):
-        eintrag = su2.unitary((0, 0, 1), theta)[0, 0]
-        ort = np.array([eintrag.real, eintrag.imag])
-        a.scatter(*(oben + ort), color=BLAU, s=46, zorder=4)
-        a.text(*(oben + 1.14 * ort), text, fontsize=8.5, color=TINTE, va="center",
-               ha="left" if ort[0] > 0.5 else "right" if ort[0] < -0.5 else "center")
-    for theta, text in ((0, "0°, 360°, 720°"), (180, "180°, 540°")):
-        ort = rotations.rotation((0, 0, 1), theta)[:2, 0]
-        a.scatter(*(unten + ort), color=ORANGE, s=46, zorder=4)
-        a.text(*(unten + 1.14 * ort), text, fontsize=8.5, color=TINTE, va="center", ha="left" if ort[0] > 0 else "right")
-    a.set_xlim(-3.3, 3.3), a.set_ylim(-2.45, 2.55)
-    a.set_aspect("equal"), a.set_axis_off()
-    a.set_title("Der Weg in beiden Gruppen", fontsize=10.5, color=TINTE, loc="left")
-    b.plot(grad, [np.trace(su2.unitary((0, 0, 1), g)).real for g in grad], color=BLAU, linewidth=2.0, label="Spur U = 2 cos(θ/2)")
-    b.plot(grad, [np.trace(rotations.rotation((0, 0, 1), g)) for g in grad], color=ORANGE, linewidth=2.0, label="Spur R = 1 + 2 cos θ")
-    b.set_xticks(np.arange(0, 721, 180))
-    _achse(b, "Spuren: R kehrt nach 360° zurück, U erst nach 720°", "Drehwinkel θ (Grad)", "Spur")
-    b.legend(fontsize=8, frameon=False, loc="lower left")
-    for j, farbe in zip(spins, (BLAU, ORANGE, GRUEN, VIOLETT)):
-        c.plot(grad, su2.interference(j, grad), color=farbe, linewidth=2.0, label=f"Spin {_bruch(j)}")
-    c.set_xticks(np.arange(0, 721, 180))
-    _achse(c, "Interferenz: ein Teilstrahl um θ gedreht", "Drehwinkel θ (Grad)", "Intensität (Anteil)")
-    c.legend(fontsize=8, frameon=False, loc="lower left")
-    plt.tight_layout()
-    plt.show()
-
-
-def _bloch_kugel(ax, elev=22, azim=-38):
-    """Schlichte Bloch-Kugel mit |0⟩, |1⟩, |+⟩ und |+i⟩."""
-    u, v = np.linspace(0, 2 * np.pi, 52), np.linspace(0, np.pi, 32)
-    ax.plot_surface(np.outer(np.cos(u), np.sin(v)), np.outer(np.sin(u), np.sin(v)), np.outer(np.ones_like(u), np.cos(v)),
-                    color="#dce6f2", alpha=0.14, linewidth=0, shade=True, antialiased=True, zorder=0)
-    t = np.linspace(0, 2 * np.pi, 180)
-    c, s, z0 = np.cos(t), np.sin(t), np.zeros_like(t)
-    ax.plot(c, s, z0, color=HELL, linewidth=1.0, zorder=1)
-    ax.plot(c, z0, s, color=HELL, linewidth=0.8, linestyle="--", zorder=1)
-    ax.plot(z0, c, s, color=HELL, linewidth=0.8, linestyle="--", zorder=1)
-    for k in range(3):
-        e = np.eye(3)[k]
-        ax.plot(*zip(-1.10 * e, 1.10 * e), color="#c4ccd6", linewidth=0.85, zorder=1)
-    ax.text(0, 0, 1.24, "|0⟩", color=GRAU, fontsize=9.0, ha="center", va="center", zorder=2)
-    ax.text(0, 0, -1.24, "|1⟩", color=GRAU, fontsize=9.0, ha="center", va="center", zorder=2)
-    ax.text(1.26, 0, 0, "|+⟩ (x)", color=GRAU, fontsize=8.4, ha="center", va="center", zorder=2)
-    ax.text(0, 1.25, 0, "|+i⟩ (y)", color=GRAU, fontsize=8.4, ha="center", va="center", zorder=2)
-    ax.set_xlim(-1.15, 1.15), ax.set_ylim(-1.15, 1.15), ax.set_zlim(-1.15, 1.15)
-    ax.set_box_aspect((1, 1, 1), zoom=1.35), ax.set_axis_off(), ax.view_init(elev=elev, azim=azim)
-
-
-def bloch_cover_figure(winkel=(180, 360, 720)):
-    """Drei Bloch-Kugeln mit SU(2)-Phasenuhr darunter: Drehung von |+⟩ um die z-Achse um 180°, 360° und 720°. Bei
-    360° ist der Bloch-Vektor wieder am Startpunkt |+⟩, aber die Phase e^(−iθ/2) in SU(2) steht auf −1 (orange). Erst
-    nach 720° kehrt auch SU(2) zu +1 zurück."""
-    fig = plt.figure(figsize=(13, 5.4))
-    raster = fig.add_gridspec(2, 3, height_ratios=[2.35, 1.0], hspace=0.06, wspace=0.06)
-    start = np.array([1.0, 0.0, 0.0])
-    farben = (BLAU, ORANGE, GRUEN)
-    titel_liste = ("θ = 180°: halb um den Äquator", "θ = 360°: Bloch-Pfeil zurück, aber U = −1!", "θ = 720°: zwei Runden, erst jetzt U = +1")
-    ztexte = ("U|+⟩ = −i|−⟩", "U|+⟩ = −|+⟩  (Vorzeichen −1!)", "U|+⟩ = +|+⟩  (wieder +1)")
-
-    for k, (grad, farbe, titel, ztxt) in enumerate(zip(winkel, farben, titel_liste, ztexte)):
-        ax = fig.add_subplot(raster[0, k], projection="3d", computed_zorder=False)
-        _bloch_kugel(ax)
-        theta = np.radians(grad)
-        ax.quiver(0, 0, 0, *start, color=TINTE, linewidth=1.6, alpha=0.40, linestyle="--", arrow_length_ratio=0.14, zorder=3)
-        ax.scatter(*start, color=TINTE, s=42, depthshade=False, zorder=6)
-        if grad <= 360:
-            ts = np.linspace(0, theta, 90)
-            pts = np.column_stack([np.cos(ts), np.sin(ts), np.zeros_like(ts)]) * 1.03
-            ax.plot(*pts.T, color=farbe, linewidth=2.8, solid_capstyle="round", zorder=5)
-            ax.quiver(*pts[-8], *(pts[-1] - pts[-8]), color=farbe, linewidth=2.6, arrow_length_ratio=0.72, zorder=6)
-        else:
-            t1, t2 = np.linspace(0, 2 * np.pi, 90), np.linspace(2 * np.pi, theta, 90)
-            p1 = np.column_stack([1.02 * np.cos(t1), 1.02 * np.sin(t1), np.full_like(t1, 0.05)])
-            p2 = np.column_stack([1.05 * np.cos(t2), 1.05 * np.sin(t2), np.full_like(t2, -0.05)])
-            ax.plot(*p1.T, color=ORANGE, linewidth=2.0, alpha=0.75, linestyle="--", zorder=4)
-            ax.plot(*p2.T, color=GRUEN, linewidth=2.8, solid_capstyle="round", zorder=5)
-            ax.quiver(*p2[-8], *(p2[-1] - p2[-8]), color=GRUEN, linewidth=2.6, arrow_length_ratio=0.72, zorder=6)
-            ax.text(-0.35, -0.70, 0.50, "1. Runde → −1\n2. Runde → +1", color=TINTE, fontsize=8.0, ha="center", va="bottom", zorder=7)
-        ende = np.array([np.cos(theta), np.sin(theta), 0.0])
-        ax.quiver(0, 0, 0, *ende, color=farbe, linewidth=3.0, arrow_length_ratio=0.14, zorder=6)
-        ax.scatter(*ende, color=farbe, s=54, depthshade=False, zorder=7)
-        ax.text(0.0, 0.0, -1.52, ztxt, color=farbe, fontsize=8.8, fontweight="bold", ha="center", va="top")
-        ax.set_title(titel, fontsize=10.0, color=TINTE, loc="left", pad=2)
-
-        px = fig.add_subplot(raster[1, k])
-        tc = np.linspace(0, 2 * np.pi, 200)
-        px.plot(np.cos(tc), np.sin(tc), color=HELL, linewidth=1.2, zorder=1)
-        px.axhline(0, color=LEER, linewidth=0.9, zorder=1), px.axvline(0, color=LEER, linewidth=0.9, zorder=1)
-        ta = np.linspace(0, -theta / 2, 100)
-        px.plot(0.72 * np.cos(ta), 0.72 * np.sin(ta), color=farbe, linewidth=2.2, zorder=3)
-        phase = su2.unitary((0, 0, 1), grad)[0, 0]
-        px.annotate("", (phase.real, phase.imag), (0, 0),
-                    arrowprops={"arrowstyle": "-|>", "color": farbe, "linewidth": 2.4, "shrinkA": 0, "shrinkB": 0}, zorder=5)
-        px.scatter([1], [0], color=TINTE, s=30, zorder=4)
-        px.scatter([phase.real], [phase.imag], color=farbe, s=54, zorder=6)
-        for x, y, txt, ha, va in [(1.18, 0, "+1", "left", "center"), (-1.18, 0, "−1", "right", "center"),
-                                  (0, 1.18, "+i", "center", "bottom"), (0, -1.18, "−i", "center", "top")]:
-            px.text(x, y, txt, fontsize=8.2, color=GRAU, ha=ha, va=va)
-        px.text(1.78, 0.25, f"SU(2)-Phase:\ne^(−i·{de(grad, 'g')}°/2)", fontsize=8.4, color=TINTE, ha="left", va="center")
-        val_txt = "−i" if grad == 180 else ("−1  (nicht +1!)" if grad == 360 else "+1  (zurück!)")
-        px.text(1.78, -0.35, f"= {val_txt}", fontsize=8.8, fontweight="bold", color=farbe, ha="left", va="center")
-        px.set_xlim(-1.55, 3.85), px.set_ylim(-1.45, 1.45), px.set_aspect("equal"), px.axis("off")
-
-    _titel(fig, "SU(2) auf der Bloch-Kugel: Der Pfeil (SO(3)) dreht doppelt so schnell wie die Phase e^(−iθ/2) in SU(2)")
-    plt.subplots_adjust(left=0.01, right=0.99, top=0.90, bottom=0.02, hspace=0.04, wspace=0.05)
-    plt.show()
-
-
-def _bruch(j):
-    return su2.bruch(j).replace("-", "−")
 
 
 # ----- Schritte 8 und 10: der Oszillator, Zeitentwicklung als Drehung; Shift-Operator -----
@@ -657,104 +420,5 @@ def oscillator_figure(alpha, n):
                       Line2D([], [], color=GRAU, linewidth=0, marker="o", markersize=6, label="später: t = π und t = 3π/2")],
              fontsize=9, frameon=False, loc="center left", bbox_to_anchor=(1.03, 0.5))
     _achse(b, "Zeitentwicklung: Die Amplitude dreht sich, $\\alpha(t) = e^{-it}\\,\\alpha$", "Ort ⟨Q⟩", "Impuls ⟨P⟩")
-    plt.tight_layout()
-    plt.show()
-
-
-def _gauss_deriv(x, n):
-    """Exakte n-te Ableitung von f(x) = exp(−x²) über Hermite-Polynome: (−1)^n H_n(x) exp(−x²)."""
-    return ((-1) ** n) * hermval(x, [0.0] * n + [1.0]) * np.exp(-x * x)
-
-
-def shift_figure(a=0.9, ordnungen=(1, 3, 6, 12)):
-    """Links: Lösung G(t, x) = f(x − t) von ∂G/∂t = −∂G/∂x in der (x, t)-Ebene (45°-Verschiebung bis t = a). Rechts:
-    Die Operator-Exponentialreihe ∑ ((−a)ⁿ/n!) (d/dx)ⁿ f(x) baut aus den Ableitungen am Startpunkt (blau) das
-    verschobene Wellenpaket f(x − a) (orange) auf."""
-    xs = np.linspace(-3.0, 3.8, 300)
-    t_max = max(2.0 * a, 1.6)
-    ts = np.linspace(0.0, t_max, 140)
-    x_g, t_g = np.meshgrid(xs, ts)
-    g = np.exp(-((x_g - t_g) ** 2))
-    blau_map = LinearSegmentedColormap.from_list("nur_blau", ["white", BLAU])
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.4), width_ratios=[1.0, 1.18])
-    ax1.contourf(xs, ts, g, levels=np.linspace(0.05, 1.0, 11), cmap=blau_map)
-    for x0 in (-1.0, 0.0, 1.0):
-        ax1.plot(x0 + ts, ts, color=ORANGE if x0 == 0.0 else GRAU, linewidth=1.6 if x0 == 0.0 else 0.9,
-                 linestyle="--", alpha=0.85, zorder=3)
-    ax1.axhline(a, color=ORANGE, linewidth=1.0, linestyle=":", zorder=3)
-    ax1.annotate("", (a, a), (0.0, 0.0), arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 2.6, "shrinkA": 0, "shrinkB": 0}, zorder=5)
-    ax1.scatter([0.0], [0.0], color=BLAU, s=56, zorder=6), ax1.scatter([a], [a], color=ORANGE, s=56, zorder=6)
-    ax1.text(0.18, 0.06, "Start t = 0: f(x)", color=TINTE, fontsize=8.4, ha="left", va="bottom",
-             bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.84, "pad": 1.5})
-    ax1.text(a + 0.18, a, f"Ziel t = a = {de(a, 'g')}: f(x − a)", color=ORANGE, fontsize=8.5, fontweight="bold",
-             ha="left", va="center", bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.86, "pad": 1.5})
-    ax1.text(a / 2 - 0.14, a / 2 + 0.22, "45°-Reise\n∂G/∂t = −∂G/∂x", color=ORANGE, fontsize=8.4, fontweight="bold",
-             ha="right", va="bottom", bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.86, "pad": 1.5})
-    ax1.set_xlim(-1.5, 2.8), ax1.set_ylim(-0.08, t_max), ax1.set_aspect("equal", adjustable="datalim")
-    _achse(ax1, "Reise-Sicht (PDE): ∂G/∂t = −∂G/∂x schiebt um 45°", "Ort x", "Zeit t")
-
-    f0, fa = np.exp(-xs * xs), np.exp(-((xs - a) ** 2))
-    ax2.plot(xs, f0, color=BLAU, linewidth=2.2, label="Start f(x) = e^(−x²)")
-    ax2.plot(xs, fa, color=ORANGE, linewidth=2.8, label=f"Ziel f(x − a) = e^(−a d/dx) f(x),  a = {de(a, 'g')}")
-    for n_max, farbe, ls in zip(ordnungen, (GRAU, "#9aa5b4", GRUEN, TINTE), (":", "-.", "--", (0, (2, 2)))):
-        summe, fak = np.zeros_like(xs), 1.0
-        for n in range(n_max + 1):
-            if n > 0:
-                fak *= n
-            summe = summe + ((-a) ** n / fak) * _gauss_deriv(xs, n)
-        err = np.abs(summe - fa).max()
-        ax2.plot(xs, summe, color=farbe, linewidth=1.6 if n_max < 12 else 2.0, linestyle=ls,
-                 label=f"Reihe bis N = {n_max} (max. Fehler {de(err, '.1e') if err < 0.01 else de(err, '.2f')})")
-    ax2.annotate("", (a, 1.06), (0.0, 1.06), arrowprops={"arrowstyle": "-|>", "color": ORANGE, "linewidth": 1.8})
-    ax2.text(a / 2, 1.11, f"Shift um +{de(a, 'g')}", color=ORANGE, fontsize=8.6, fontweight="bold", ha="center", va="bottom")
-    ax2.set_xlim(-2.9, 3.2), ax2.set_ylim(-0.48, 1.32)
-    _achse(ax2, "Reihen-Sicht: ∑ ((−a)ⁿ/n!) (d/dx)ⁿ f(x) baut f(x − a)", "Ort x", "Wert")
-    ax2.legend(fontsize=7.7, frameon=False, loc="upper left")
-    _titel(fig, f"Ableitung wird Verschiebung: e^(−iaP) f(x) = e^(−a d/dx) f(x) = f(x − a) für a = {de(a, 'g')}")
-    plt.tight_layout(rect=(0, 0, 1, 0.94))
-    plt.show()
-
-
-# ----- Schritt 11: die Leiter der Grade -----
-def _feld(ax, x, y, titel, zeilen, farbe, rand, breite=3.6, hoehe=1.05):
-    ax.add_patch(FancyBboxPatch((x - breite / 2, y - hoehe / 2), breite, hoehe, boxstyle="round,pad=0.02,rounding_size=0.08",
-                                facecolor=farbe, edgecolor=rand, linewidth=1.2, zorder=3))
-    ax.text(x, y + 0.25, titel, ha="center", va="center", fontsize=9.3, color=TINTE, fontweight="bold", zorder=4)
-    for k, zeile in enumerate(zeilen):
-        ax.text(x, y - 0.03 - 0.26 * k, zeile, ha="center", va="center", fontsize=8.4, color=TINTE, zorder=4)
-
-
-def degree_figure():
-    """Die Leiter als Tafel: Grad 1, Grad 2 und Grad ≥ 3 für Oszillator, Qubits und Fermionen. Blau und Grün schließen
-    unter der Klammer, Orange nicht."""
-    fig, b = plt.subplots(figsize=(10.5, 5.0))
-    spalten, zeilen = [2.0, 5.9, 9.8], [3.75, 2.45, 1.15]
-    for xk, kopf in zip(spalten, ["Grad 1", "Grad 2", "Grad ≥ 3"]):
-        b.text(xk, 4.62, kopf, ha="center", fontsize=10.5, color=TINTE, fontweight="bold")
-    for yk, name in zip(zeilen, ["Oszillator", "Qubits,\nQudits", "Fermionen"]):
-        b.text(-0.1, yk, name, ha="right", va="center", fontsize=9.5, color=GRAU, fontweight="bold")
-    felder = [
-        [("Verschiebung D(α)", ["Heisenberg-Algebra", "starrer Schub"]), ("Drehen und Quetschen", ["sp(2n, ℝ): Gauß-Zustände", "lineare Abbildung S"]),
-         ("kubische Phase, Kerr", ["schließt nicht", "Wigner-Funktion wird negativ"])],
-        [("Paulis X, Z", ["Heisenberg-Weyl-Gruppe", "Stufe 1 der Hierarchie"]), ("Clifford: H, S, CNOT", ["Sp(2n, 2): Tableau", "Stufe 2: Paulis bleiben Paulis"]),
-         ("T, Toffoli", ["Clifford + T ist universell", "Kosten etwa 2^(0,396·t)"])],
-        [("keine", ["Parität verbietet", "ungerade Erzeuger"]), ("Matchgates", ["freie Fermionen: so(2n)", "2n × 2n statt 2ⁿ × 2ⁿ"]),
-         ("ab Grad 4", ["Grad 3 fehlt", "Wechselwirkung U·n↑n↓"])],
-    ]
-    for yk, reihe in zip(zeilen, felder):
-        for nummer, (xk, (titel, texte)) in enumerate(zip(spalten, reihe)):
-            hell, rand = (ORANGE_HELL, ORANGE) if nummer == 2 else (GRUEN_HELL, GRUEN) if nummer == 1 else (BLAU_HELL, BLAU)
-            if titel == "keine":
-                hell, rand = LEER, GRAU
-            _feld(b, xk, yk, titel, texte, hell, rand)
-    b.text((spalten[0] + spalten[1]) / 2, 0.28, "schließt unter der Klammer: klassisch simulierbar", ha="center", fontsize=9.5, color=GRUEN,
-           fontweight="bold")
-    b.text(spalten[2], 0.28, "schließt nicht: universell", ha="center", fontsize=9.5, color="#c2410c", fontweight="bold")
-    b.set_xlim(-1.6, 11.8), b.set_ylim(0.0, 5.0)
-    b.set_xticks([]), b.set_yticks([])
-    for seite in b.spines.values():
-        seite.set_visible(False)
-    b.set_title("Die Leiter: Der Grad des Erzeugers entscheidet", fontsize=10.5, color=TINTE, loc="left")
     plt.tight_layout()
     plt.show()

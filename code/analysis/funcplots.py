@@ -1,22 +1,21 @@
-"""Notebook functional: Abbildungen (Funktionen als Vektoren mit Skalarprodukt, Koordinaten und Teilsummen; der
-Operator d²/dx² als Matrix mit Spektrum; die Relation [Q, P] = i auf endlich vielen Niveaus und als Weyl-Relation;
-Variationsrechnung an Brachistochrone, Wirkung des Pendels, Aufgaben mit Nebenbedingung und Dirichlet-Energie).
+"""Notebook analysis: Abbildungen zu den Schritten 7 bis 11 (Funktionen als Vektoren mit Skalarprodukt, Koordinaten und
+Teilsummen; der Operator d²/dx² als Matrix mit Spektrum; die Relation [Q, P] = i auf endlich vielen Niveaus und als
+Weyl-Relation; Variationsrechnung an Brachistochrone und Wirkung des Pendels).
 
-Farben und Hilfen kommen aus diffplots.py im Notebook differential.
+Farben und Hilfen kommen aus diffplots.py.
 """
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.ticker import MaxNLocator
 
 import diffeq
 import hilbert
 import variation
-from brackets import de                              # aus dem Ordner des Notebooks lie
+from brackets import de                              # aus dem Ordner des Notebooks quotients
 from diffplots import (BLAU, BLAU_DUNKEL, BLAU_HELL, GRAU, GRUEN, GRUEN_HELL, HELL, LEER, ORANGE, ORANGE_DUNKEL,
                        ORANGE_HELL, STRICH, TINTE, VIOLETT, VIOLETT_DUNKEL, _achse, _blautoene, _kasten, _stab_achse, _titel)
 
-# ----- Schritt 1: Funktionen als Vektoren -----
+# ----- Schritt 7: Funktionen als Vektoren -----
 TIEF = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
 
 
@@ -67,7 +66,7 @@ def basis_figure(kasten=(0.3, 0.6), terme=16, punkte=24):
     plt.show()
 
 
-# ----- Schritt 2: Operatoren und ihr Spektrum -----
+# ----- Schritt 8: Operatoren und ihr Spektrum -----
 def spectrum_figure(gitter=(10, 50, 200), kasten=(0.3, 0.6), alpha=0.15, zeit=0.05, zellen=8):
     """Links: die Matrix von d²/dx² auf zellen Zellen mit isolierten Enden, in Einheiten 1/Δx². Mitte: Beträge der
     Eigenwerte für die Gitter in gitter und für den Operator. Rechts: e^(tA) auf dem Kasten zu drei Zeiten vorwärts
@@ -118,7 +117,7 @@ def spectrum_figure(gitter=(10, 50, 200), kasten=(0.3, 0.6), alpha=0.15, zeit=0.
     plt.show()
 
 
-# ----- Schritt 3: [Q, P] = i, Weyl-Relation, Clock und Shift -----
+# ----- Schritt 9: [Q, P] = i, Weyl-Relation, Clock und Shift -----
 def weyl_figure(stufen=6, a=0.9, b=0.7, n_norm=300, n_weyl=40):
     """Links: Diagonale von −i [Q, P] auf stufen Niveaus. Mitte: Norm des Orts Q auf N Niveaus gegen √(2N). Rechts:
     Abweichung von der Weyl-Relation auf N Niveaus (auf dem Grundzustand und als Operatornorm) und von ZX = ωXZ für
@@ -161,7 +160,7 @@ def weyl_figure(stufen=6, a=0.9, b=0.7, n_norm=300, n_weyl=40):
     plt.show()
 
 
-# ----- Schritt 4: Brachistochrone (Funktional, Variation, Funktionalableitung) -----
+# ----- Schritt 10: Brachistochrone (Funktional, Variation, Funktionalableitung) -----
 def brachistochrone_figure(ziel=(2.0, 1.0), punkte=40):
     """Links: Gerade, Kreisbogen und Zykloide vom Start zum Ziel mit ihren Fallzeiten, dazu der Streckenzug, den der
     Abstieg von der Geraden aus findet. Mitte: Fallzeit T[y + εη] um die Gerade und um die Zykloide. Rechts: die
@@ -204,7 +203,7 @@ def brachistochrone_figure(ziel=(2.0, 1.0), punkte=40):
     plt.show()
 
 
-# ----- Schritt 5: Prinzip der kleinsten Wirkung am Pendel -----
+# ----- Schritt 11: Prinzip der kleinsten Wirkung am Pendel -----
 def action_figure(theta0_grad=60, t_kurz=2.0, t_lang=5.0, eps_bild=0.3):
     """Links: die Bahn des Pendels über t_lang, zwei variierte Bahnen mit denselben Endpunkten und die Bahn, die das
     Newton-Verfahren aus der Wirkung über t_kurz findet. Mitte: S[θ + ε ηₙ] − S[θ] für die kurze und die lange Dauer.
@@ -252,105 +251,5 @@ def action_figure(theta0_grad=60, t_kurz=2.0, t_lang=5.0, eps_bild=0.3):
     _achse(c, "Lagrange- und Hamilton-Funktion entlang der Bahn:\nL schwankt, H ist die erhaltene Energie", "Zeit t", "Energie")
     c.legend(fontsize=7.8, frameon=False, loc="upper right")
     _titel(fig, "Prinzip der kleinsten Wirkung: Die Bahn macht S[θ] = ∫ L(θ, θ̇) dt stationär; die Euler-Lagrange-Gleichung ist die ODE des Pendels")
-    fig.subplots_adjust(left=0.055, right=0.99, bottom=0.12, top=0.80, wspace=0.25)
-    plt.show()
-
-
-# ----- Schritt 6: Extrema unter einer Nebenbedingung -----
-def constraint_figure(halb=1.0, laenge=2.6, sigma=1.0, punkte=40):
-    """Links: Kette fester Länge zwischen zwei Punkten als Kettenlinie, Parabel und Dreieck mit ihrer Energie.
-    Mitte: Kurve fester Länge über einer Strecke als Kreisbogen, Parabel und Dreieck mit ihrer Fläche. Rechts: drei
-    Dichten gleicher Varianz mit ihrer Entropie. Grüne Punkte: Extremum auf einem Streckenzug mit punkte Abschnitten."""
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13.2, 4.5))
-    x = np.linspace(-halb, halb, 1601)
-    parabel, dreieck = (variation.scaled_shape(x, halb, laenge, form) for form in ("Parabel", "Dreieck"))
-
-    kette, _ = variation.catenary(x, halb, laenge)
-    for name, y, farbe, strich in (("Dreieck", -dreieck, ORANGE, "-"), ("Parabel", -parabel, GRAU, STRICH), ("Kettenlinie", kette, BLAU, "-")):
-        a.plot(x, y, color=farbe, linewidth=2.2, linestyle=strich, zorder=3, label=f"{name}: E = {de(variation.chain_energy(x, y), '.4f')}")
-    xe, ye = variation.constrained_polygon(halb, laenge, "Energie", punkte)
-    a.scatter(xe[1:-1], ye[1:-1], color=GRUEN, s=13, zorder=4, label="Minimum auf dem Streckenzug")
-    a.scatter([-halb, halb], [0.0, 0.0], color=VIOLETT, s=46, zorder=5)
-    a.set_xlim(-1.15 * halb, 1.15 * halb), a.set_ylim(1.12 * (-dreieck).min(), -0.62 * (-dreieck).min())
-    _achse(a, f"Kette der Länge {de(laenge, 'g')}: kleinste Energie E = ∫ y ds\nbei fester Länge ∫ ds", "Ort x", "Höhe y")
-    a.legend(fontsize=7.8, frameon=False, loc="upper center")
-
-    bogen, _ = variation.circular_arc(x, halb, laenge)
-    b.fill_between(x, 0.0, bogen, color=BLAU_HELL, linewidth=0, zorder=1)
-    for name, y, farbe, strich in (("Dreieck", dreieck, ORANGE, "-"), ("Parabel", parabel, GRAU, STRICH), ("Kreisbogen", bogen, BLAU, "-")):
-        b.plot(x, y, color=farbe, linewidth=2.2, linestyle=strich, zorder=3, label=f"{name}: A = {de(variation.enclosed_area(x, y), '.4f')}")
-    xf, yf = variation.constrained_polygon(halb, laenge, "Fläche", punkte)
-    b.scatter(xf[1:-1], yf[1:-1], color=GRUEN, s=13, zorder=4, label="Maximum auf dem Streckenzug")
-    b.scatter([-halb, halb], [0.0, 0.0], color=VIOLETT, s=46, zorder=5)
-    b.set_xlim(-1.15 * halb, 1.15 * halb), b.set_ylim(-0.08 * dreieck.max(), 1.68 * dreieck.max())
-    _achse(b, f"Isoperimetrisches Problem: größte Fläche A = ∫ y dx\nunter einer Kurve der Länge {de(laenge, 'g')}", "Ort x", "Höhe y")
-    b.legend(fontsize=7.8, frameon=False, loc="upper center")
-
-    z = np.linspace(-4.2 * sigma, 4.2 * sigma, 1681)
-    formeln = variation.entropy_formulas(sigma)
-    for (name, p), farbe, strich in zip(variation.densities(z, sigma).items(), (BLAU, ORANGE, GRAU), ("-", "-", STRICH)):
-        c.plot(z, p, color=farbe, linewidth=2.2, linestyle=strich, zorder=3, label=f"{name}: H = {de(formeln[name], '.4f')}")
-    c.set_xlim(z[0], z[-1]), c.set_ylim(0.0, 1.12 * float(variation.densities(np.zeros(1), sigma)["Laplace"][0]))
-    _achse(c, f"Größte Entropie H = −∫ p ln p dx bei ∫ p dx = 1\nund Varianz σ² = {de(sigma ** 2, 'g')}: die Gauß-Dichte", "Wert x", "Dichte p(x)")
-    c.legend(fontsize=7.8, frameon=False, loc="upper right")
-    _titel(fig, "Extremum unter einer Nebenbedingung: stationär ist J[y] + λ·K[y] mit dem Lagrange-Multiplikator λ, die Nebenbedingung K[y] = konstant legt λ fest")
-    fig.subplots_adjust(left=0.055, right=0.99, bottom=0.12, top=0.80, wspace=0.25)
-    plt.show()
-
-
-# ----- Schritt 7: Dirichlet-Energie, Ritz-Verfahren, Gradientenfluss, natürliche Randbedingung -----
-def energy_figure(kasten=(0.3, 0.6), weite=0.45, schritte=30):
-    """Links: die Lösung u* von −u″ = f mit festen Enden und Ritz-Näherungen aus 1, 2 und 8 Sinus-Moden. Mitte: die
-    Energie als Funktion der Koeffizienten c₁, c₂ mit dem Gradientenfluss und dem Gradientenabstieg mit Schrittweite
-    weite. Rechts: Minimum der Energie mit festem und mit freiem rechten Ende."""
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13.2, 4.5))
-    laenge = diffeq.ROD_L
-    x = np.linspace(0.0, laenge, 1201)
-    loesung = variation.poisson_fixed(x, kasten)
-
-    a.axvspan(kasten[0] * laenge, kasten[1] * laenge, color=ORANGE_HELL, linewidth=0, zorder=0)
-    a.text(0.5 * (kasten[0] + kasten[1]) * laenge, 0.03 * loesung.max(), "Quelle f = 1", fontsize=8.3, color=ORANGE_DUNKEL, ha="center", va="bottom")
-    for n, farbe in zip((1, 2, 8), _blautoene(3)):
-        _, _, koeff = variation.ritz(kasten, n)
-        a.plot(x, koeff @ variation.sine_modes(n, x), color=farbe, linewidth=1.6, zorder=3, label=f"Ritz, N = {n}: E = {de(variation.ritz_energy(kasten, n), '.4f')}")
-    a.plot(x, loesung, color=TINTE, linewidth=1.3, linestyle=STRICH, zorder=4, label=f"u*: E = {de(variation.minimal_energy(kasten), '.4f')}")
-    a.scatter([0.0, laenge], [0.0, 0.0], color=VIOLETT, s=46, zorder=5)
-    a.set_xlim(-0.04 * laenge, 1.04 * laenge), a.set_ylim(-0.05 * loesung.max(), 1.62 * loesung.max())
-    _achse(a, "Ritz-Verfahren: Ansatz u = Σ cₙ eₙ, die Koeffizienten\nminimieren E[u] = ∫ (½ u′² − f u) dx", "Ort x", "u(x)")
-    _stab_achse(a)
-    a.legend(fontsize=7.8, frameon=False, loc="upper right")
-
-    lam, _, ziel = variation.ritz(kasten, 2)
-    c1, c2 = np.meshgrid(np.linspace(-0.12, 1.25 * ziel[0], 241), np.linspace(-1.1 * ziel[1], 3.1 * ziel[1], 241))
-    energie = variation.mode_energy(c1, c2, kasten)
-    e_min = variation.ritz_energy(kasten, 2)
-    b.contourf(c1, c2, energie, levels=np.linspace(e_min, energie.max(), 15), cmap=LinearSegmentedColormap.from_list("energie", [BLAU_HELL, "white"]))
-    b.contour(c1, c2, energie, levels=e_min + (energie.max() - e_min) * np.array([0.004, 0.02, 0.06, 0.14, 0.3, 0.55]), colors=GRAU, linewidths=0.6, alpha=0.7)
-    fluss = variation.gradient_flow(kasten, np.linspace(0.0, 8.0, 801))
-    b.plot(fluss[:, 0], fluss[:, 1], color=BLAU, linewidth=2.2, zorder=3, label="Gradientenfluss ċ = −∂E/∂c")
-    abstieg = variation.gradient_descent(kasten, weite, schritte)
-    b.plot(abstieg[:, 0], abstieg[:, 1], color=ORANGE, linewidth=1.1, marker="o", markersize=3.4, zorder=4,
-           label=f"Abstieg mit τ = {de(weite, 'g')} (Grenze 2/λ₂ = {de(2.0 / lam[1], 'g')})")
-    b.scatter([0.0], [0.0], color=TINTE, s=36, zorder=5, label="Start c = 0")
-    b.scatter([ziel[0]], [ziel[1]], color=GRUEN, s=90, marker="*", zorder=6, label="Minimum c = b/λ")
-    b.set_xlim(c1.min(), c1.max()), b.set_ylim(c2.min(), c2.max())
-    _achse(b, "Energie über den Koeffizienten (c₁, c₂):\nAbstieg entlang −∂E/∂c ist die Wärmeleitung", "Koeffizient c₁ (Krümmung λ₁ = 1)", "Koeffizient c₂ (Krümmung λ₂ = 4)")
-    b.grid(False)
-    b.legend(fontsize=7.8, frameon=False, loc="upper left")
-
-    xg, fest = variation.grid_minimum(kasten, 60)
-    _, frei = variation.grid_minimum(kasten, 60, frei=True)
-    c.axvspan(kasten[0] * laenge, kasten[1] * laenge, color=ORANGE_HELL, linewidth=0, zorder=0)
-    c.plot(xg, fest, color=BLAU, linewidth=2.2, zorder=3, label=f"u(L) = 0 vorgegeben: E = {de(variation.dirichlet_energy(xg, fest, kasten), '.4f')}")
-    c.plot(xg, frei, color=GRUEN, linewidth=2.2, zorder=3, label=f"rechtes Ende frei: E = {de(variation.dirichlet_energy(xg, frei, kasten), '.4f')}")
-    c.plot([0.8 * laenge, laenge], [frei[-1]] * 2, color=TINTE, linewidth=1.1, linestyle=STRICH, zorder=4)
-    c.text(0.985 * laenge, frei[-1] * 0.955, "u′(L) = 0", fontsize=8.3, color=TINTE, ha="right", va="top")
-    c.scatter([0.0, laenge], [0.0, 0.0], color=VIOLETT, s=46, zorder=5)
-    c.scatter([laenge], [frei[-1]], color=GRUEN, s=46, zorder=5, edgecolor="white", linewidth=0.8)
-    c.set_xlim(-0.04 * laenge, 1.04 * laenge), c.set_ylim(-0.05 * frei.max(), 1.45 * frei.max())
-    _achse(c, "Natürliche Randbedingung: Ohne Vorgabe am Ende\nliefert das Minimum selbst u′(L) = 0", "Ort x", "u(x)")
-    _stab_achse(c)
-    c.legend(fontsize=7.8, frameon=False, loc="upper left")
-    _titel(fig, "Von der Energie zur PDE: Das Minimum von E[u] = ∫ (½ u′² − f u) dx löst −u″ = f, der Gradientenfluss ∂ₜu = −δE/δu ist die Wärmeleitungsgleichung")
     fig.subplots_adjust(left=0.055, right=0.99, bottom=0.12, top=0.80, wspace=0.25)
     plt.show()

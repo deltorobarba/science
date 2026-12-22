@@ -1,6 +1,6 @@
-"""Notebook nebulae, Schritte 1 bis 3: Abbildungen zu den Gasnebeln (Karte, Weitfeld, Schmalbandbild, Ionisation).
+"""Notebook galaxies, Schritte 9 bis 11: Abbildungen zu den Gasnebeln (Karte, Weitfeld, Schmalbandbild, Ionisation).
 
-Farben, Auflösung und Hilfen für Himmelsbilder kommen aus galplots.py im Notebook galaxies.
+Farben, Auflösung und Hilfen für Himmelsbilder kommen aus galplots.py.
 """
 import matplotlib.pyplot as plt
 import numpy as np
