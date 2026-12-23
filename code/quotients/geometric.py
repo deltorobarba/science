@@ -3,7 +3,7 @@
 Gerechnet wird in der Clifford-Algebra aus quotients.py mit einer Basis aus zueinander senkrechten Vektoren (Relationen
 e_i e_i = ±1, e_j e_i = −e_i e_j). Das Modul vergleicht kleine Clifford-Algebren mit komplexen Zahlen, Quaternionen und
 Pauli-Matrizen, bestimmt den Typ von Cl(p, q) als Matrixalgebra, stellt die Multiplikationstafel der Basiselemente auf
-und kehrt die Reihenfolge der Faktoren um (reverse, für den Boost in spacetime.py). Schritte 5 und 6. Keine Daten
+und kehrt die Reihenfolge der Faktoren um (reverse, für den Boost in spacetime.py). Schritte 6 und 7. Keine Daten
 von außen.
 """
 import itertools
@@ -28,7 +28,7 @@ def reverse(x):
     return x.alg.element({w: c * (-1) ** (len(w) * (len(w) - 1) // 2) for w, c in x.teile.items()})
 
 
-# ----- Schritt 5: Clifford-Algebren nach Signatur -----
+# ----- Schritt 6: Clifford-Algebren nach Signatur -----
 def _quadrate(alg):
     """Quadrate aller Basiselemente: Zahl der +1 und der −1."""
     plus = minus = 0
@@ -138,7 +138,7 @@ def signature_frame():
     return tabelle, text
 
 
-# ----- Schritt 6: Multiplikationstafel -----
+# ----- Schritt 7: Multiplikationstafel -----
 def table(signatur=(1, 1, 1)):
     """Multiplikationstafel der Basiselemente: Vorzeichen und Ergebnis."""
     alg = algebra(signatur)

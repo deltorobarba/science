@@ -2,7 +2,7 @@
 
 Basisvektoren γ₀ (Zeit, Quadrat +1) und γ₁, γ₂, γ₃ (Raum, Quadrat −1), Einheiten mit c = 1. Das Feld ist ein Bivektor
 F = E + I·B mit E = Σ Eᵢ γᵢγ₀ und dem Volumenelement I = γ₀γ₁γ₂γ₃, die Ableitung ein Vektor ∇ = γ₀ ∂ₜ − Σ γᵢ ∂ᵢ.
-Das Modul rechnet ∇F mit Symbolen (sympy) für mehrere Testfelder und einen Boost als Rotor. Schritt 7. Keine Daten von außen.
+Das Modul rechnet ∇F mit Symbolen (sympy) für mehrere Testfelder und einen Boost als Rotor. Schritt 8. Keine Daten von außen.
 """
 import math
 

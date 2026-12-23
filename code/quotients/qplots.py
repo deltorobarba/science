@@ -284,7 +284,7 @@ def ideal_figure(u, v, modul=2):
     plt.show()
 
 
-# ----- Schritt 3: symmetrische Algebra -----
+# ----- Schritt 4: symmetrische Algebra -----
 def symmetric_figure(u, v, n=3, grade=range(7), groesse=4):
     """Links die Monome aʲbˡ als Gitterpunkte der Exponenten (alle Punkte: S(V); Exponenten 0 und 1: Λ(V)), darüber die
     Koeffizienten von u·v im Grad 2. In der Mitte die Dimension je Grad über n Basisvektoren. Rechts der symmetrische
@@ -331,7 +331,7 @@ def symmetric_figure(u, v, n=3, grade=range(7), groesse=4):
     plt.show()
 
 
-# ----- Schritt 4: äußere Algebra -----
+# ----- Schritt 5: äußere Algebra -----
 def wedge_figure(u, v, w):
     """Links die Fläche u ∧ v im Raum mit ihren drei Projektionen auf die Koordinatenebenen: Deren Flächen sind die
     Komponenten. In der Mitte dieselbe Fläche in anderen Formen. Rechts das Volumen u ∧ v ∧ w."""
@@ -389,7 +389,7 @@ def wedge_figure(u, v, w):
     plt.show()
 
 
-# ----- Schritt 5: Clifford-Algebra nach Signatur -----
+# ----- Schritt 6: Clifford-Algebra nach Signatur -----
 def clifford_figure(u, v, groesse=4, namen=(((0, 1), ""), ((0, 2), ""), ((2, 0), "Ebene"), ((3, 0), "Raum"), ((1, 3), "Raumzeit"),
                                             ((3, 1), ""), ((4, 1), "konform"))):
     """Links das Produkt u·v in den drei Signaturen der Ebene: Die Zahl folgt der Form, der Bivektor bleibt. In der Mitte
@@ -439,7 +439,7 @@ def clifford_figure(u, v, groesse=4, namen=(((0, 1), ""), ((0, 2), ""), ((2, 0),
     plt.show()
 
 
-# ----- Schritt 6: geometrisches Produkt -----
+# ----- Schritt 7: geometrisches Produkt -----
 def product_figure(u, v):
     """Links die beiden Teile des Produkts an den Vektoren: Projektion (Skalarprodukt) und Fläche (Keilprodukt). In der
     Mitte das Produkt uv als Punkt mit den Koordinaten (Zahl, Fläche). Rechts die Multiplikationstafel von Cl(3)."""
@@ -485,7 +485,7 @@ def product_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 7: Raumzeit -----
+# ----- Schritt 8: Raumzeit -----
 def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
     von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
@@ -530,7 +530,7 @@ def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
     plt.show()
 
 
-# ----- Schritt 8: Weyl-Algebra -----
+# ----- Schritt 9: Weyl-Algebra -----
 def weyl_figure(u, v, stufen=4, grad=4):
     """Links a = d/dx und b = x auf den Monomen xᵏ. In der Mitte der Kommutator [aʲ, bᵏ] in symmetrischer Ordnung: orange,
     wo er gleich der Poisson-Klammer ist, grün mit Korrektur. Rechts Clifford- und Weyl-Algebra an u und v."""
@@ -578,7 +578,7 @@ def weyl_figure(u, v, stufen=4, grad=4):
     plt.show()
 
 
-# ----- Schritt 9: einhüllende Algebra -----
+# ----- Schritt 10: einhüllende Algebra -----
 def enveloping_figure(u, v, spins=(0, 0.5, 1, 1.5, 2)):
     """Links dasselbe Produkt u·v mit drei Arten von Rest in der Relation: 0, eine Zahl, ein Vektor. In der Mitte die sechs
     Reihenfolgen von x, y, z in Normalform. Rechts der Wert des Casimir-Elements in den Darstellungen Spin j."""
@@ -618,7 +618,7 @@ def enveloping_figure(u, v, spins=(0, 0.5, 1, 1.5, 2)):
     plt.show()
 
 
-# ----- Schritt 10: Fermionen und Bosonen -----
+# ----- Schritt 3: Fermionen und Bosonen -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.

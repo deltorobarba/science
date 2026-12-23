@@ -13,7 +13,7 @@ S(V) und Λ(V)) und rechnet in der Weyl-Algebra über a = d/dx und b = x Kommuta
 Für U(so(3)) stellt es die Darstellungen Spin j auf und wertet das Casimir-Element aus.
 Für Schritt 2 in quotients stellt es die Erzeuger des Ideals jeder Algebra auf, zerlegt ein Produkt in Rest und Teil im Ideal und
 zählt die Dimension des Ideals je Grad.
-Rechenkern für beide Notebooks: Schritte 7 und 9 in multilinear, Schritte 1, 2, 3, 8, 9 und 10 in quotients. Keine Daten von außen.
+Rechenkern für beide Notebooks: Schritte 7 und 9 in multilinear, Schritte 1, 2, 3, 4, 9 und 10 in quotients. Keine Daten von außen.
 """
 import itertools
 from fractions import Fraction
@@ -272,7 +272,7 @@ def family_frame(u, v):
     return pd.DataFrame(zeilen).T
 
 
-# ----- quotients, Schritt 10: der Grad 2 der Algebren mit Form -----
+# ----- quotients, Schritt 3: der Grad 2 der Algebren mit Form -----
 def quadratics(alg):
     """Der Teil vom Grad 2, den die Form nicht zu einer Zahl macht: ¼(e_i·e_j − e_j·e_i) mit i < j in der
     Clifford-Algebra (antisymmetrisch), ½(e_i·e_j + e_j·e_i) mit i ≤ j in der Weyl-Algebra (symmetrisch).
@@ -282,7 +282,7 @@ def quadratics(alg):
     return {(i, j): Fraction(1, 2) * (alg.e(i, j) + alg.e(j, i)) for i, j in itertools.combinations_with_replacement(range(alg.n), 2)}
 
 
-# ----- quotients, Schritte 1 und 9: einhüllende Algebra -----
+# ----- quotients, Schritte 1 und 10: einhüllende Algebra -----
 def so3_brackets():
     """Strukturkonstanten der Drehungen: [e_i, e_j] = ε_ijk e_k."""
     c = np.zeros((3, 3, 3), dtype=int)
@@ -469,7 +469,7 @@ def ideal_text(u, v, grade=range(5)):
     return "\n".join(zeilen)
 
 
-# ----- quotients, Schritt 3: symmetrische Algebra -----
+# ----- quotients, Schritt 4: symmetrische Algebra -----
 def dimension_frame(n, grade):
     """Dimension je Grad über n Basisvektoren, gezählt an den Monomen in Normalform: Tensoralgebra, symmetrische und äußere Algebra."""
     algebren = {"T(V): nᵏ": tensor(n), "S(V): C(n+k−1, k)": symmetric(n), "Λ(V): C(n, k)": exterior(n)}
@@ -478,7 +478,7 @@ def dimension_frame(n, grade):
     return tabelle.T
 
 
-# ----- quotients, Schritt 8: Weyl-Algebra über a = d/dx und b = x -----
+# ----- quotients, Schritt 9: Weyl-Algebra über a = d/dx und b = x -----
 def heisenberg():
     """Weyl-Algebra über zwei Erzeugern mit a·b − b·a = 1: a wirkt als d/dx, b als Multiplikation mit x."""
     return weyl([[0, 1], [-1, 0]], ("a", "b"))
@@ -549,7 +549,7 @@ def weyl_text(u, v):
             f"Der erste Teil ist die Poisson-Klammer, der zweite die Korrektur.")
 
 
-# ----- quotients, Schritt 9: einhüllende Algebra von so(3) -----
+# ----- quotients, Schritt 10: einhüllende Algebra von so(3) -----
 def so3(namen=("x", "y", "z")):
     """U(so(3)) mit [x, y] = z, [y, z] = x, [z, x] = y: Die Klammer zweier Vektoren ist ihr Kreuzprodukt."""
     return enveloping(so3_brackets(), list(namen))
