@@ -2,7 +2,7 @@
 
 Eine Gruppe wirkt auf einer Menge von Punkten, wenn jedes Element die Punkte vertauscht. Dieses Modul zählt
 Färbungen bis auf Symmetrie mit dem Lemma von Burnside (Fixpunkte mitteln) und baut die 24 Drehungen des Würfels als
-Permutationen seiner Ecken, Kanten und Flächen. Schritt 7 des Notebooks. Keine Daten von außen.
+Permutationen seiner Ecken, Kanten und Flächen; das Notebook nutzt die Würfeldrehungen in Schritt 8. Keine Daten von außen.
 """
 import itertools
 

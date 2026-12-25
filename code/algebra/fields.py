@@ -4,10 +4,9 @@ Die Reste modulo n kann man addieren und multiplizieren (ein Ring). Teilen kann 
 (ein Körper). Körper mit p^k Elementen entstehen anders: als Polynome über GF(p), gerechnet modulo einem Polynom
 vom Grad k, das sich nicht zerlegen lässt. Dieses Modul zählt Nullteiler, sucht unzerlegbare Polynome durch
 Probedivision, baut die Körper als Additions- und Multiplikationstafel und prüft sie durch Abzählen. Der Körper mit
-256 Elementen ist der, in dem die Verschlüsselung AES rechnet. Schritte 10, 11, 14 und 15 des Notebooks. Keine Daten von außen.
+256 Elementen ist der, in dem die Verschlüsselung AES rechnet. Schritte 9 und 12 des Notebooks. Keine Daten von außen.
 """
 import itertools
-from math import gcd
 
 import numpy as np
 import pandas as pd
@@ -57,21 +56,6 @@ def matrix_ring_text():
             f"A ≠ 0 und B ≠ 0 (Nullteiler). B·A = {zeige(b @ a)} ≠ 0, also A·B ≠ B·A.")
 
 
-def zero_divisor_text(moduln):
-    """Je Modul n die Einheiten (ggT(a, n) = 1) und die Nullteiler (ggT(a, n) > 1), jeder Nullteiler mit dem Faktor
-    n/ggT, der ihn zu einem Vielfachen von n macht. Beides wird gegen die Multiplikationstafel geprüft."""
-    zeilen = []
-    for n in moduln:
-        t = mul_table(n)
-        einheiten = [a for a in range(1, n) if gcd(a, n) == 1]
-        teiler = [a for a in range(1, n) if gcd(a, n) > 1]
-        assert teiler == zero_divisors(n) and einheiten == [a for a in range(1, n) if (t[a] == 1).any()]
-        produkte = ", ".join(f"{a}·{n // gcd(a, n)} = {a * n // gcd(a, n)}" for a in teiler)
-        zeilen.append(f"ℤ{str(n).translate(TIEF)}: Einheiten {', '.join(map(str, einheiten))} (ggT mit {n} ist 1). Nullteiler "
-                      f"{', '.join(map(str, teiler))} (ggT mit {n} größer als 1): {produkte}; jedes Produkt ist ein Vielfaches von {n}, also 0.")
-    return "\n".join(zeilen)
-
-
 def _faktoren(n):
     teile, t = [], 2
     while n > 1:
@@ -80,54 +64,6 @@ def _faktoren(n):
             n //= t
         t += 1
     return teile
-
-
-# ----- Die Ideale von ℤ über (n): Teilbarkeit als Enthaltensein -----
-def ideal_lattice(n):
-    """Die Ideale (d) von ℤ, die (n) enthalten: eines je Teiler d von n. Rückgabe: die Teiler, je Teiler die Zahl
-    seiner Primfaktoren (Stufe im Hasse-Diagramm) und die Kanten (a, b): (b) liegt direkt in (a), b = a · Primzahl."""
-    teiler = [d for d in range(1, n + 1) if n % d == 0]
-    stufe = {d: len(_faktoren(d)) for d in teiler}
-    kanten = [(a, b) for a in teiler for b in teiler if b % a == 0 and stufe[b] == stufe[a] + 1]
-    return teiler, stufe, kanten
-
-
-def multiples(d, grenze):
-    """Die Elemente des Ideals (d) von −grenze bis grenze."""
-    return {k for k in range(-grenze, grenze + 1) if k % d == 0}
-
-
-def bezout(a, b):
-    """Die kürzeste Darstellung ggT(a, b) = a·x + b·y, als Text mit dem positiven Glied zuerst (2 = 6 − 4)."""
-    g = gcd(a, b)
-    x, y = min(((x, y) for x in range(-b, b + 1) for y in range(-a, a + 1) if a * x + b * y == g),
-               key=lambda t: (abs(t[0]) + abs(t[1]), -t[0]))
-    glieder = sorted(((x, a), (y, b)), key=lambda t: -t[0])
-    text = ""
-    for faktor, zahl in glieder:
-        if faktor:
-            betrag = str(zahl) if abs(faktor) == 1 else f"{abs(faktor)}·{zahl}"
-            text += (" − " if faktor < 0 else " + " if text else "") + betrag
-    return f"{g} = {text}"
-
-
-def lattice_text(n, paar):
-    """Proben durch Abzählen: a teilt b genau dann, wenn (b) ⊆ (a); die maximalen Ideale; Summe und Schnitt des Paars."""
-    a, b = paar
-    teiler, stufe, _ = ideal_lattice(n)
-    grenze = n * n
-    passt = all((y % x == 0) == (multiples(y, grenze) <= multiples(x, grenze)) for x in teiler for y in teiler)
-    prim = [d for d in teiler if stufe[d] == 1]
-    g, k = gcd(a, b), a * b // gcd(a, b)
-    weit = range(-grenze, grenze + 1)
-    summe = {a * x + b * y for x in weit for y in weit if abs(a * x + b * y) <= grenze}
-    assert summe == multiples(g, grenze) and multiples(a, grenze) & multiples(b, grenze) == multiples(k, grenze)
-    return (f"Über ({n}) liegen {len(teiler)} Ideale von ℤ, eines je Teiler von {n}: {', '.join(f'({d})' for d in teiler)}. "
-            f"Für alle {len(teiler) ** 2} Paare gilt „a teilt b genau dann, wenn (b) ⊆ (a)“: {'ja' if passt else 'nein'} "
-            f"(verglichen an den Elementen von −{grenze} bis {grenze}).\n"
-            f"Maximal sind {' und '.join(f'({p})' for p in prim)}, erzeugt von den Primteilern von {n}: "
-            f"{' und '.join(f'ℤ/({p}) = ℤ{str(p).translate(TIEF)}' for p in prim)} sind Körper.\n"
-            f"Summe ({a}) + ({b}) = ({g}), der ggT, denn {bezout(a, b)} liegt darin. Schnitt ({a}) ∩ ({b}) = ({k}), das kgV.")
 
 
 # ----- Polynome über GF(p): Tupel der Koeffizienten, der niedrigste Grad zuerst -----

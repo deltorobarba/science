@@ -3,7 +3,7 @@
 Eine Darstellung ordnet jedem Gruppenelement eine Matrix zu, ihr Charakter ist die Spur dieser Matrix. Dieses Modul
 berechnet die Charaktertafel einer Gruppe aus ihrer Verknüpfungstafel (Verfahren von Burnside: gemeinsame
 Eigenvektoren der Klassenmatrizen), mittelt eine Matrix über eine Gruppe und liest die Vielfachheiten ihrer Eigenwerte ab. Für zyklische Gruppen ist die Charaktertafel die
-diskrete Fourier-Transformation. Schritte 8 und 9 des Notebooks. Keine Daten von außen.
+diskrete Fourier-Transformation. Schritte 7 und 8 des Notebooks. Keine Daten von außen.
 """
 import itertools
 
@@ -129,7 +129,7 @@ def dft_check(g):
     return len(set(abstand.argmin(axis=1))), float(abstand.min(axis=1).max())
 
 
-# ----- Schritt 8: Darstellungstheorie und Blockdiagonalisierung -----
+# ----- Schritt 7: Darstellungstheorie und Blockdiagonalisierung -----
 def d4_block_basis():
     """Orthonormale Basiswechsel-Matrix U (Spalten = neue Basisvektoren auf den vier Ecken des Quadrats):
     v₁ = (1, 1, 1, 1)/2 (χ₁, 1D), v₂ = (1, −1, 1, −1)/2 (χ₃, 1D), v₃ = (1, 0, −1, 0)/√2 und v₄ = (0, 1, 0, −1)/√2
