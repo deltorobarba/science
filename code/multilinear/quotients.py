@@ -11,9 +11,7 @@ Vektor als Rest die einhüllende Algebra einer Lie-Algebra. Das Modul sortiert d
 Relation aufsteigend (Normalform) und rechnet damit Produkte. Es zählt außerdem die Monome je Grad (Dimensionen von T(V),
 S(V) und Λ(V)) und rechnet in der Weyl-Algebra über a = d/dx und b = x Kommutatoren in symmetrischer Ordnung.
 Für U(so(3)) stellt es die Darstellungen Spin j auf und wertet das Casimir-Element aus.
-Für Schritt 2 in quotients stellt es die Erzeuger des Ideals jeder Algebra auf, zerlegt ein Produkt in Rest und Teil im Ideal und
-zählt die Dimension des Ideals je Grad.
-Rechenkern für beide Notebooks: Schritte 7 und 9 in multilinear, Schritte 1, 2, 3, 4, 9 und 10 in quotients. Keine Daten von außen.
+Rechenkern für beide Notebooks: Schritte 7 und 9 in multilinear, Schritte 1, 2, 3, 8 und 9 in quotients. Keine Daten von außen.
 """
 import itertools
 from fractions import Fraction
@@ -364,109 +362,6 @@ def _vielfaches(m):
     if np.allclose(m, c * np.eye(len(m))):
         return f"{de(c.real, 'g')} · 1 = −j(j + 1)"
     return "kein Vielfaches der 1"
-
-
-# ----- quotients, Schritt 2: Ideale -----
-def generators(alg):
-    """Die Erzeuger des Ideals von alg als Elemente der Tensoralgebra über denselben Basisvektoren: die Relation, auf
-    eine Seite gebracht. Je Paar i < j das Element e_i e_j − s·e_j e_i mit dem Rest der Relation, bei s = −1 dazu
-    e_i e_i − Quadrat. Die Tensoralgebra selbst hat keine Erzeuger (Nullideal)."""
-    t = tensor(alg.n, alg.namen)
-    liste = []
-    if alg.s is None:
-        return liste
-    for i in range(alg.n):
-        if alg.s == -1:
-            liste.append(t.element({(i, i): 1, (): -alg.quadrat.get(i, 0)}))
-        for j in range(i + 1, alg.n):
-            teile = {(i, j): 1, (j, i): -alg.s}
-            _dazu(teile, alg.rest.get((j, i), {}), alg.s)
-            liste.append(t.element(teile))
-    return liste
-
-
-def split(alg, u, v):
-    """Zerlegt das Tensorprodukt u ⊗ v in den Rest (die Normalform in alg) und den Teil im Ideal, diesen als Summe von
-    Vielfachen der Erzeuger. Gibt Produkt, Rest, die Liste (Koeffizient, Erzeuger) und die Probe zurück: Rest plus
-    Teil im Ideal ist wieder das Tensorprodukt."""
-    t = tensor(alg.n, alg.namen)
-    produkt, rest = t.vektor(u) * t.vektor(v), alg.vektor(u) * alg.vektor(v)
-    teil, glieder = produkt - t.element(rest.teile), []
-    for g in generators(alg):
-        wort = max(w for w in g.teile if len(w) == 2)          # e_j e_i mit j > i oder e_i e_i: steht in keinem anderen Erzeuger
-        c = teil.teile.get(wort, 0) * g.teile[wort]            # der Koeffizient dieses Worts im Erzeuger ist ±1
-        if not _null(c):
-            glieder.append((c, g))
-    summe = t.element(rest.teile)
-    for c, g in glieder:
-        summe = summe + c * g
-    return dict(produkt=produkt, rest=rest, glieder=glieder, probe=summe == produkt)
-
-
-def multiples_text(glieder):
-    """Summe von Vielfachen der Erzeuger als Text: 2·(aa − 1) + (ab + ba) + 2·(bb − 1)."""
-    text = ""
-    for c, g in glieder:
-        kern = g.text(absteigend=True)
-        kern = f"({kern})" if len(g.teile) > 1 else kern
-        stück = kern if _zahl(c) == "1" else f"{_zahl(c)}·{kern}"
-        text += (("−" if _negativ(c) else "") + stück) if not text else ((" − " if _negativ(c) else " + ") + stück)
-    return text or "0"
-
-
-def ideal_dimensions(alg, grade):
-    """Dimension eines homogenen Ideals (äußere, symmetrische Algebra) in jedem Grad k: der Rang aller Produkte
-    Monom · Erzeuger · Monom vom Grad k. Je Grad: (k, dim T^k, dim I_k, Rest). Der Rest ist die Dimension des Quotienten."""
-    t, erzeuger, zeilen = tensor(alg.n), generators(alg), []
-    assert all(len(w) == 2 for g in erzeuger for w in g.teile), "nur für homogene Ideale"
-    for k in grade:
-        platz = {w: nr for nr, w in enumerate(t.basis(k))}
-        vektoren = []
-        for links in range(k - 1):                             # Länge des linken Faktors
-            for x, y in itertools.product(t.basis(links), t.basis(k - 2 - links)):
-                for g in erzeuger:
-                    zeile = np.zeros(len(platz))
-                    for w, c in g.teile.items():
-                        zeile[platz[x + w + y]] += c
-                    vektoren.append(zeile)
-        rang = int(np.linalg.matrix_rank(np.array(vektoren))) if vektoren else 0
-        zeilen.append((k, len(platz), rang, len(platz) - rang))
-    return zeilen
-
-
-def ideal_frame():
-    """Je Algebra: die Relation, die Erzeuger des Ideals allgemein und über den Basisvektoren des Beispiels (a, b; für
-    die einhüllende Algebra x, y, z von so(3)), die Grade in einem Erzeuger und die Art des Ideals."""
-    zeilen = {}
-    for alg in family() + [so3()]:
-        erzeuger = generators(alg)
-        links, _, rechts = alg.regel.partition(" = ")
-        grade = sorted({len(w) for g in erzeuger for w in g.teile}, reverse=True)
-        zeilen[alg.name] = {
-            "Relation": alg.regel,
-            "Erzeuger des Ideals I": "keine" if not erzeuger else f"alle {links}" + ("" if rechts == "0" else f" − {rechts}"),
-            "im Beispiel": ", ".join(g.text(absteigend=True) for g in erzeuger) or "nur 0",
-            "Grade im Erzeuger": " und ".join(str(k) for k in grade) or "–",
-            "Ideal": "Nullideal {0}" if not erzeuger else "homogen" if len(grade) == 1 else "inhomogen",
-        }
-    return pd.DataFrame(zeilen).T
-
-
-def ideal_text(u, v, grade=range(5)):
-    """Zwei Proben als Text: Rest plus Teil im Ideal gibt in jeder Algebra wieder u ⊗ v, und die Dimension des Ideals
-    je Grad lässt genau die Dimension des Quotienten übrig (Zahl der Monome in Normalform)."""
-    alle = family()
-    proben = all(split(alg, u, v)["probe"] for alg in alle[1:])
-    zeilen = [f"u ⊗ v = {alle[0].vektor(u) * alle[0].vektor(v)}. Rest plus Teil im Ideal gibt in allen vier Quotienten wieder u ⊗ v: "
-              f"{'ja' if proben else 'nein'}."]
-    folge, passt = lambda werte: ", ".join(str(w) for w in werte), True
-    for alg in alle[1:3]:
-        dims = ideal_dimensions(alg, grade)
-        passt = passt and all(rest == dimension(alg, k) for k, _, _, rest in dims)
-        zeilen.append(f"{alg.name}, Grad {grade[0]} bis {grade[-1]}: von {folge(d[1] for d in dims)} Dimensionen liegen "
-                      f"{folge(d[2] for d in dims)} im Ideal, es bleiben {folge(d[3] for d in dims)}.")
-    zeilen.append(f"Was bleibt, ist je Grad die Zahl der Monome in Normalform: {'ja' if passt else 'nein'}.")
-    return "\n".join(zeilen)
 
 
 # ----- quotients, Schritt 4: symmetrische Algebra -----
