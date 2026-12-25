@@ -2,11 +2,9 @@
 
 Die Reste modulo n kann man addieren und multiplizieren (ein Ring). Teilen kann man nur, wenn n eine Primzahl ist
 (ein Körper). Körper mit p^k Elementen entstehen anders: als Polynome über GF(p), gerechnet modulo einem Polynom
-vom Grad k, das sich nicht zerlegen lässt. Dieses Modul zählt Nullteiler, sucht unzerlegbare Polynome durch
-Probedivision, baut die Körper als Additions- und Multiplikationstafel und prüft sie durch Abzählen. Der Körper mit
-256 Elementen ist der, in dem die Verschlüsselung AES rechnet. Schritte 9 und 12 des Notebooks. Keine Daten von außen.
+vom Grad k, das sich nicht zerlegen lässt. Dieses Modul zählt Nullteiler, findet die Ideale von Z_n und
+baut die Körper als Additions- und Multiplikationstafel. Schritte 1 und 9 des Notebooks. Keine Daten von außen.
 """
-import itertools
 
 import numpy as np
 import pandas as pd
@@ -56,16 +54,6 @@ def matrix_ring_text():
             f"A ≠ 0 und B ≠ 0 (Nullteiler). B·A = {zeige(b @ a)} ≠ 0, also A·B ≠ B·A.")
 
 
-def _faktoren(n):
-    teile, t = [], 2
-    while n > 1:
-        while n % t == 0:
-            teile.append(t)
-            n //= t
-        t += 1
-    return teile
-
-
 # ----- Polynome über GF(p): Tupel der Koeffizienten, der niedrigste Grad zuerst -----
 def poly_trim(a):
     a = list(a)
@@ -84,21 +72,6 @@ def poly_mod(a, m, p):
                 a[len(a) - len(m) + i] = (a[len(a) - len(m) + i] - faktor * x) % p
         a.pop()
     return poly_trim(a)
-
-
-def monic(p, grad):
-    """Alle Polynome dieses Grades mit Leitkoeffizient 1."""
-    return [tuple(c) + (1,) for c in itertools.product(range(p), repeat=grad)]
-
-
-def is_irreducible(f, p):
-    """Unzerlegbar: kein Polynom vom Grad 1 bis Grad/2 teilt f (Probedivision, wie beim Primzahltest)."""
-    return all(poly_mod(f, t, p) != () for grad in range(1, (len(f) - 1) // 2 + 1) for t in monic(p, grad))
-
-
-def irreducible(p, grad):
-    """Alle unzerlegbaren Polynome dieses Grades über GF(p) mit Leitkoeffizient 1."""
-    return [f for f in monic(p, grad) if is_irreducible(f, p)]
 
 
 def poly_text(f, variable="x"):
@@ -194,36 +167,3 @@ class Field:
                            "Inverses": "" if a == 0 else self.text(self.inverse(a)),
                            "Ordnung": "" if a == 0 else self.element_order(a)})
         return pd.DataFrame(zeilen).set_index("Nummer")
-
-
-def aes_text():
-    """Der Körper, in dem AES rechnet: GF(256) mit dem Polynom x⁸ + x⁴ + x³ + x + 1."""
-    aes = Field(2, (1, 1, 0, 1, 1, 0, 0, 0, 1))
-    a = aes.axioms()
-    return (f"GF(256) von AES: {a['Elemente ≠ 0 mit Inversem']} Elemente ≠ 0 haben ein Inverses. Das Inverse von 0x53 ist "
-            f"{aes.inverse(0x53):#04x}; 0x57 · 0x83 = {int(aes.mul[0x57, 0x83]):#04x}. Ordnung von 0x02: {aes.element_order(2)}, "
-            f"von 0x03: {aes.element_order(3)}; {len(aes.primitive_elements())} Elemente erzeugen alle 255.")
-
-
-# ----- Für welche n gibt es einen Körper? -----
-def field_frame(zahlen):
-    """Für jedes n: die Nullteiler modulo n, ob die Reste modulo n ein Körper sind, und der Körper mit n Elementen.
-    Für n = p^k mit k > 1 wird er aus Polynomen über GF(p) gebaut, modulo dem unzerlegbaren Polynom mit den kleinsten
-    Koeffizienten; gezählt wird, ob darin jedes Element ungleich 0 ein Inverses hat."""
-    zeilen = {}
-    for n in zahlen:
-        teiler = _faktoren(n)
-        p, k = teiler[0], len(teiler)
-        null = len(zero_divisors(n))
-        koerper, polynom = "keiner", "–"
-        if k == 1:
-            koerper = f"Reste modulo {n}"
-        elif len(set(teiler)) == 1:
-            modulus = min(irreducible(p, k), key=lambda f: sum(c * p ** i for i, c in enumerate(f)))
-            f = Field(p, modulus)
-            assert (f.mul[1:, 1:] == 1).any(axis=1).all()
-            koerper, polynom = f"GF({n})", poly_text(modulus)
-        zeilen[n] = {"n ist": "Primzahl" if k == 1 else " · ".join(map(str, teiler)), "Nullteiler modulo n": null,
-                     "Reste modulo n sind ein Körper": "nein" if null else "ja", "Körper mit n Elementen": koerper,
-                     "gebaut modulo": polynom}
-    return pd.DataFrame(zeilen).T.rename_axis("n")

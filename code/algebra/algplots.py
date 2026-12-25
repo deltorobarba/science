@@ -518,26 +518,6 @@ def hasse_figure(verbaende):
     plt.show()
 
 
-# ----- Schritt 12 -----
-def ring_figure(tafeln):
-    """Multiplikationstafeln nebeneinander. Orange: Produkt 0 aus zwei Faktoren ungleich 0 (Nullteiler). Grün:
-    Produkt 1 (die beiden Faktoren sind zueinander invers). In einem Körper hat jede Zeile außer der ersten ein grünes
-    Feld und kein oranges."""
-    fig, achsen = plt.subplots(1, len(tafeln), figsize=(13, 3.9))
-    for ax, (name, t) in zip(achsen, tafeln.items()):
-        n = len(t)
-        innen = np.zeros_like(t)
-        innen[1:, 1:] = 1
-        farbe = np.where((t == 0) & (innen == 1), 1, np.where(t == 1, 2, 0))
-        koerper = bool((t[1:, 1:] == 1).any(axis=1).all())
-        _tafel(ax, farbe, t.astype(str), range(n), range(n), f"{name}: " + ("Körper" if koerper else "kein Körper"),
-               "b", "a", ["#eef1f4", ORANGE_HELL, GRUEN_HELL], schrift=8.5)
-    fig.suptitle("Produkte a·b: orange = 0 aus zwei Faktoren ≠ 0 (Nullteiler), grün = 1 (a und b sind invers)",
-                 fontsize=11, color=TINTE, x=0.01, y=0.99, ha="left")
-    plt.tight_layout(rect=(0, 0, 1, 0.95))
-    plt.show()
-
-
 # ----- Schritt 13 -----
 def _galois_box(ax, x, y, w, h, titel, unter, farbe, hell):
     ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.03,rounding_size=0.08",
