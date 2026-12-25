@@ -1,5 +1,6 @@
 """Notebook lie: Abbildungen (Kreis U(1) mit Tangente und Exponentialabbildung, Tafel Lie-Algebra, Lie-Gruppe und
-diskrete Gruppe, Tangente auf der Kugel und Drehung am Kreis, Schleife und Klammer, Oszillator mit Zeitentwicklung).
+diskrete Gruppe, Tangente auf der Kugel und Drehung am Kreis, Schleife und Klammer, Oszillator mit Zeitentwicklung,
+die beiden Wege von der Tensoralgebra zu Qubit und Qudit, Phasen beim Vertauschen von Shift und Clock).
 
 Farben: Blau = erste Sorte (X, exakt, auf der Gruppe), Orange = zweite Sorte (Y oder Z, Näherung, Lie-Algebra),
 Grün = Hervorhebung (Klammer, Lücke, Exponentialabbildung), Violett = diskrete Gruppe, Grau = Hilfslinien.
@@ -13,6 +14,7 @@ from scipy.linalg import expm
 
 import brackets
 import oscillator
+import qudits
 import rotations
 from brackets import de
 
@@ -421,4 +423,144 @@ def oscillator_figure(alpha, n):
              fontsize=9, frameon=False, loc="center left", bbox_to_anchor=(1.03, 0.5))
     _achse(b, "Zeitentwicklung: Die Amplitude dreht sich, $\\alpha(t) = e^{-it}\\,\\alpha$", "Ort ⟨Q⟩", "Impuls ⟨P⟩")
     plt.tight_layout()
+    plt.show()
+
+
+# ----- Schritt 14: von der Weyl-Algebra zu Qubit und Qudit -----
+def _feld(ax, x, y, breite, hoehe, farben, name, zeilen):
+    """Kasten mit Namen (fett, farbig) und einigen Zeilen darunter; y ist die Mitte."""
+    hell, rand, dunkel = farben
+    ax.add_patch(FancyBboxPatch((x, y - hoehe / 2), breite, hoehe, boxstyle="round,pad=0.02,rounding_size=0.1", facecolor=hell,
+                                edgecolor=rand, linewidth=1.3, zorder=2))
+    ax.text(x + breite / 2, y + hoehe / 2 - 0.3, name, ha="center", va="center", fontsize=10.2, fontweight="bold", color=dunkel, zorder=4)
+    for k, zeile in enumerate(zeilen):
+        ax.text(x + breite / 2, y + hoehe / 2 - 0.72 - 0.36 * k, zeile, ha="center", va="center", fontsize=9.3, color=TINTE, zorder=4)
+
+
+def bridge_figure():
+    """Zwei Wege von der Tensoralgebra zu den Operatoren des Quantencomputers. Oben: Weyl-Algebra (Quotient), ihre
+    Exponentiale vom Grad 1 (Heisenberg-Weyl-Gruppe), ein Gitter (Shift und Clock), dann der Quotient X^d = Z^d = 1:
+    alle d×d-Matrizen, das Qudit. Unten: Clifford-Algebra (Quotient) und ihre Darstellung durch Matrizen: das Qubit.
+    Für d = 2 enden beide Wege in derselben Algebra. Orange: Algebra, Blau: Gruppe, Violett: Gruppe auf dem Gitter,
+    Grün: Matrizen."""
+    fig, ax = plt.subplots(figsize=(13.5, 5.9))
+    fig.subplots_adjust(left=0.005, right=0.995, top=0.94, bottom=0.01)
+    ax.set_xlim(0, 14), ax.set_ylim(-0.25, 6.3)
+    ax.set_xticks([]), ax.set_yticks([])
+    for seite in ax.spines.values():
+        seite.set_visible(False)
+    grau, orange, blau = (LEER, GRAU, TINTE), (ORANGE_HELL, ORANGE, ORANGE_DUNKEL), (BLAU_HELL, BLAU, BLAU_DUNKEL)
+    violett, gruen = (VIOLETT_HELL, VIOLETT, VIOLETT_DUNKEL), (GRUEN_HELL, GRUEN, GRUEN_DUNKEL)
+    spalten, breite, hoehe, oben, unten, mitte = [0.08, 2.97, 5.86, 8.75, 11.64], 2.28, 1.62, 5.0, 1.65, 3.32
+    _feld(ax, spalten[0], mitte, breite, hoehe, grau, "Tensoralgebra T(V)", ["alle Produkte", "zweier Erzeuger,", "keine Relation"])
+    _feld(ax, spalten[1], oben, breite, hoehe, orange, "Weyl-Algebra", [r"$QP - PQ = i$", "alle Polynome in $Q$, $P$;", "keine endlichen Matrizen"])
+    _feld(ax, spalten[2], oben, breite, hoehe, blau, "Heisenberg-Weyl-Gruppe", [r"$e^{u}$ mit $u = i(pQ - qP)$", r"$e^{u} e^{v} = e^{\omega(u, v)}\, e^{v} e^{u}$",
+                                                                               "aus der Differenz: Phase"])
+    _feld(ax, spalten[3], oben, breite, hoehe, violett, "Shift und Clock", [r"$X = e^{-i\ell P}$,  $Z = e^{i\ell Q}$", r"$ZX = \zeta\, XZ$",
+                                                                           r"$\zeta = e^{2\pi i/d}$"])
+    _feld(ax, spalten[4], oben, breite, hoehe, gruen, "Qudit", [r"alle $d \times d$-Matrizen", r"Basis: $d^2$ Monome $X^s Z^t$", r"$X$, $Z$ unitär"])
+    _feld(ax, spalten[1], unten, breite, hoehe, orange, "Clifford-Algebra Cl(2, 0)", [r"$aa = bb = 1$,  $ba = -ab$", "Basis 1, $a$, $b$, $ab$:", "endliche Matrizen"])
+    _feld(ax, spalten[4], unten, breite, hoehe, gruen, "Qubit", [r"alle $2 \times 2$-Matrizen", r"Basis 1, $X$, $Z$, $XZ = -iY$", "hermitesch und unitär"])
+    rechts = lambda k: spalten[k] + breite + 0.07
+    links = lambda k: spalten[k] - 0.07
+    knick = spalten[0] + 0.5                                                          # von T(V) zu den beiden Quotienten
+    for hoch in (oben, unten):
+        start = (knick, mitte + np.sign(hoch - mitte) * (hoehe / 2 + 0.07))
+        _pfeil(ax, start, (links(1), hoch), ORANGE_DUNKEL, breite=2.0, connectionstyle="angle,angleA=90,angleB=180,rad=8")
+    for hoch, seite, ideal, form in ((oben, 1, r"Ideal: $uv - vu - \omega(u, v)$", "antisymmetrische Form $\\omega$"),
+                                     (unten, -1, r"Ideal: $uv + vu - 2\,g(u, v)$", "symmetrische Form $g$")):
+        ax.text(knick + 0.2, hoch + seite * 0.24, "Quotient", ha="left", va="center", fontsize=10.5, fontweight="bold", color=ORANGE_DUNKEL)
+        ax.text(knick + 0.2, hoch - 0.3 if seite > 0 else hoch + 0.6, ideal, ha="left", va="center", fontsize=8.8, color=GRAU)
+        ax.text(knick + 0.2, hoch - 0.6 if seite > 0 else hoch + 0.3, form, ha="left", va="center", fontsize=8.8, color=GRAU)
+    schritte = [(1, "exp", "Elemente vom Grad 1", BLAU_DUNKEL), (2, "Gitter", r"$\ell^2 = 2\pi/d$", VIOLETT_DUNKEL),
+                (3, "Quotient", r"Ideal: $X^d - 1$, $Z^d - 1$", GRUEN_DUNKEL)]
+    for k, name, satz, farbe in schritte:
+        _pfeil(ax, (rechts(k), oben), (links(k + 1), oben), farbe, breite=2.0)
+        x = (rechts(k) + links(k + 1)) / 2
+        ax.text(x, oben + hoehe / 2 + 0.28, name, ha="center", va="center", fontsize=10.5, fontweight="bold", color=farbe)
+        ax.text(x, oben - hoehe / 2 - 0.26, satz, ha="center", va="center", fontsize=8.8, color=GRAU)
+    _pfeil(ax, (rechts(1), unten), (links(4), unten), GRUEN_DUNKEL, breite=2.0)
+    x = (rechts(1) + links(4)) / 2
+    ax.text(x, unten + 0.3, "Darstellung durch Matrizen:  $a = X$,  $b = Z$", ha="center", va="center", fontsize=10.5, fontweight="bold",
+            color=GRUEN_DUNKEL)
+    ax.text(x, unten - 0.3, "kein Exponential nötig: Die Erzeuger sind schon unitär und die Algebra ist endlich", ha="center", va="center",
+            fontsize=8.8, color=GRAU)
+    x = spalten[4] + breite / 2
+    ax.add_patch(FancyArrowPatch((x, oben - hoehe / 2 - 0.1), (x, unten + hoehe / 2 + 0.1), arrowstyle="<|-|>", mutation_scale=14, linewidth=2.0,
+                                 color=TINTE, zorder=6, shrinkA=0, shrinkB=0))
+    ax.text(x - 0.16, mitte + 0.17, r"$d = 2$,  $\zeta = -1$:", ha="right", va="center", fontsize=10.5, fontweight="bold", color=TINTE)
+    ax.text(x - 0.16, mitte - 0.17, "dieselbe Algebra", ha="right", va="center", fontsize=10.5, fontweight="bold", color=TINTE)
+    ax.text((spalten[2] + spalten[3] + breite) / 2, mitte + 0.17, "oberer Weg: jedes $d$, über Bosonen (Oszillator)", ha="center", va="center",
+            fontsize=9.6, color=GRAU)
+    ax.text((spalten[2] + spalten[3] + breite) / 2, mitte - 0.17, "unterer Weg: nur $d = 2$, über Fermionen", ha="center", va="center",
+            fontsize=9.6, color=GRAU)
+    ax.text(0.1, 0.22, r"Auch direkt ein Quotient: Über den Erzeugern $X$ und $Z$ ist das Qudit  $T(V)/(ZX - \zeta\, XZ,\; X^d - 1,\; Z^d - 1)$,"
+            "  die verallgemeinerte Clifford-Algebra.", fontsize=9.6, color=TINTE, va="center")
+    ax.text(0.1, -0.12, "Orange: Algebra (Summen und Produkte).   Blau: Gruppe (nur Produkte, stetige Parameter).   Violett: Gruppe auf dem "
+            "Gitter.   Grün: Matrizen.", fontsize=9.3, color=GRAU, va="center")
+    _titel(fig, "Zwei Wege von der Tensoralgebra zu den Operatoren: über die Weyl-Algebra zum Qudit, über die Clifford-Algebra zum Qubit")
+    plt.show()
+
+
+def _phasentafel(ax, d, titel):
+    """Tafel der Phasen beim Vertauschen zweier Monome: Zeile u, Spalte v, Eintrag ζᵏ mit D_u·D_v = ζᵏ·D_v·D_u. Gibt den
+    Titel zurück (die Achsen sind verschieden hoch, die Titel setzt das Bild auf eine gemeinsame Höhe)."""
+    punkte, tafel, _ = qudits.exchange(d)
+    namen, m = [qudits.monomial_name(u) for u in punkte], d * d
+    farben = [BLAU_HELL, ORANGE_HELL] if d == 2 else [BLAU_HELL, VIOLETT_HELL, GRUEN_HELL, ORANGE_HELL, HELL]
+    dunkel = [BLAU_DUNKEL, ORANGE_DUNKEL] if d == 2 else [BLAU_DUNKEL, VIOLETT_DUNKEL, GRUEN_DUNKEL, ORANGE_DUNKEL, TINTE]
+    zeichen = ["1", "−1"] if d == 2 else ["1", "ζ"] + ["ζ" + str(k).translate(HOCH) for k in range(2, d)]
+    schrift = 12 if d == 2 else 9.5 if d == 3 else 7
+    for i in range(m):
+        for j in range(m):
+            k = tafel[i, j]
+            ax.add_patch(plt.Rectangle((j, m - 1 - i), 1, 1, facecolor=farben[k], edgecolor="white", linewidth=1.6))
+            ax.text(j + 0.5, m - 0.5 - i, zeichen[k], ha="center", va="center", fontsize=schrift, color=dunkel[k],
+                    fontweight="bold" if k else "normal")
+    for i, name in enumerate(namen):
+        ax.text(-0.12, m - 0.5 - i, name, ha="right", va="center", fontsize=schrift, color=TINTE)
+        ax.text(i + 0.5, m + 0.12, name, ha="center", va="bottom", fontsize=schrift, color=TINTE)
+    ax.text(-0.12, m + 0.12, "u \\ v", ha="right", va="bottom", fontsize=8.5, color=GRAU)
+    ax.set_xlim(-0.22 * m - 0.3, m + 0.05), ax.set_ylim(-0.12 * m - 0.2, m + 0.12 * m + 0.25)
+    ax.set_aspect("equal"), ax.set_axis_off()
+    return titel
+
+
+def qudit_figure(d=3, stufen=(2, 3, 4, 5, 6, 8, 12, 24)):
+    """Links die Phase ζ = e^(2πi/d) in ZX = ζ·XZ auf dem Einheitskreis für mehrere d: bei d = 2 das Vorzeichen −1
+    (Clifford-Relation), für d → ∞ geht sie gegen 1 (Weyl-Relation als Grenzfall). Mitte und rechts die Phase beim
+    Vertauschen zweier Monome XˢZᵗ für das Qubit (±1) und für ein Qudit mit d Zuständen (Potenzen von ζ)."""
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(13.5, 5.4), width_ratios=[1.2, 0.86, 1.3])
+    titel = ["Phase statt Vorzeichen:  $ZX = \\zeta\\, XZ$"]
+    _kreisbild(a, "", (-2.05, 2.05, -1.72, 1.6), tangente=False)
+    weiss = dict(facecolor="white", edgecolor="none", pad=1.5)                    # über den Achsenlinien
+    for k in stufen:
+        winkel = 2 * np.pi / k
+        richtung = np.array([np.cos(winkel), np.sin(winkel)])
+        a.scatter(*richtung, color=ORANGE if k == 2 else VIOLETT, s=70 if k == 2 else 44, zorder=8)
+        if k > 2:
+            a.text(*(1.17 * richtung), str(k), color=VIOLETT_DUNKEL, fontsize=9.5, ha="center", va="center")
+    w = np.linspace(np.pi - 0.2, 0.2, 80)
+    a.plot(0.72 * np.cos(w), 0.72 * np.sin(w), color=GRAU, linewidth=1.6, zorder=3)
+    _pfeil(a, (0.72 * np.cos(w[-2]), 0.72 * np.sin(w[-2])), (0.72 * np.cos(w[-1]), 0.72 * np.sin(w[-1])), GRAU, breite=0, kopf=13, z=4)
+    a.text(0, 0.46, "$d$ wächst", color=GRAU, fontsize=9.5, ha="center", va="center", bbox=weiss)
+    a.text(0, 1.42, "Zahl $d$ der Zustände", color=VIOLETT_DUNKEL, fontsize=9.5, ha="center", va="center", bbox=weiss)
+    for x, seite, farbe, zeilen in ((-1.1, "right", ORANGE_DUNKEL, ("$d = 2$:  $\\zeta = -1$", "$ZX = -XZ$", "Clifford: Qubit")),
+                                    (1.1, "left", BLAU_DUNKEL, ("$d \\to \\infty$:  $\\zeta \\to 1$", "$QP - PQ = i$", "Weyl: Oszillator"))):
+        for k, zeile in enumerate(zeilen):
+            a.text(x, -0.28 - 0.29 * k, zeile, color=farbe, fontsize=10.5 if k == 0 else 10, fontweight="bold" if k == 0 else "normal",
+                   ha=seite, va="center")
+    a.text(0, -1.3, "$\\zeta = e^{2\\pi i/d}$:  der Faktor beim Vertauschen von Shift und Clock", color=TINTE, fontsize=9.6, ha="center", va="center",
+           bbox=weiss)
+    a.text(0, -1.57, "nur für $d = 2$ ein Vorzeichen, sonst eine komplexe Phase", color=GRAU, fontsize=9.3, ha="center", va="center", bbox=weiss)
+    titel.append(_phasentafel(b, 2, "Qubit ($d = 2$):  Vorzeichen $\\pm 1$"))
+    b.text(1.6, -0.42, "blau: vertauschen,  orange: antikommutieren", color=GRAU, fontsize=9, ha="center", va="center")
+    name = "Qutrit" if d == 3 else "Qudit"
+    titel.append(_phasentafel(c, d, f"{name} ($d = {d}$):  Phasen $1, \\zeta, \\dots, \\zeta^{{{d - 1}}}$"))
+    c.text(d * d / 2 - 0.5, -0.1 * d * d - 0.05, "Zeile $u$, Spalte $v$:  $D_u D_v = \\zeta^{\\omega(u, v)}\\, D_v D_u$,  $\\omega$ modulo $d$", color=GRAU,
+           fontsize=9, ha="center", va="center")
+    _titel(fig, "Qubit und Qudit: Vertauschen zweier Monome $X^s Z^t$ gibt eine Phase; nur für $d = 2$ ist sie ein Vorzeichen")
+    plt.subplots_adjust(left=0.01, right=0.99, top=0.84, bottom=0.02, wspace=0.06)
+    for achse, text in zip((a, b, c), titel):
+        fig.text(achse.get_position(original=True).x0 + 0.004, 0.865, text, fontsize=10.5, color=TINTE, ha="left", va="center")
     plt.show()
