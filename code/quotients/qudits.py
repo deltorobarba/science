@@ -5,7 +5,7 @@ QP − PQ = i der Weyl-Algebra, geschrieben für die Exponentiale X = e^(−iℓ
 ℓ² = 2π/d. Dieses Modul baut X und Z als Matrizen, prüft die Relationen, zählt die unabhängigen Monome XˢZᵗ und
 bestimmt die Phase beim Vertauschen zweier Monome (Vergleich mit der antisymmetrischen Form ω). Für d = 2 prüft es
 die Relationen der Clifford-Algebra, für n Qubits die Majorana-Operatoren nach Jordan und Wigner und am Oszillator
-(endlich viele Niveaus) die Phase zwischen den beiden Reihenfolgen von Shift und Clock. Schritt 14. Keine Daten von außen.
+(endlich viele Niveaus) die Phase zwischen den beiden Reihenfolgen von Shift und Clock. Schritt 13. Keine Daten von außen.
 """
 import itertools
 
@@ -167,9 +167,9 @@ def majorana_check(n):
     return relation, int(np.linalg.matrix_rank(np.array(produkte))), len(produkte)
 
 
-# ----- Text zu Schritt 14 -----
+# ----- Text zu Schritt 13 -----
 def qudit_text(u, v, d=3, niveaus=80, qubits=3, grenzfall=(2, 8, 32, 128, 512)):
-    """Die Proben zu Schritt 14 als Text: Weyl-Relation für Exponentiale am Oszillator, das Qubit als Clifford-Algebra
+    """Die Proben zu Schritt 13 als Text: Weyl-Relation für Exponentiale am Oszillator, das Qubit als Clifford-Algebra
     (mit dem Beispiel u·v aus Schritt 2), ein Qudit mit d Zuständen, n Qubits nach Jordan und Wigner, der Grenzfall."""
     tausch, eines = weyl_phase(2, niveaus)
     x, y, z = paulis()

@@ -426,7 +426,7 @@ def oscillator_figure(alpha, n):
     plt.show()
 
 
-# ----- Schritt 14: von der Weyl-Algebra zu Qubit und Qudit -----
+# ----- Schritt 13: von der Weyl-Algebra zu Qubit und Qudit -----
 def _feld(ax, x, y, breite, hoehe, farben, name, zeilen):
     """Kasten mit Namen (fett, farbig) und einigen Zeilen darunter; y ist die Mitte."""
     hell, rand, dunkel = farben

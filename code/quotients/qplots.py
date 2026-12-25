@@ -15,7 +15,6 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import exterior
 import geometric
 import quotients
-import spacetime
 import tensors
 from mlplots import (BLAU, BLAU_DUNKEL, BLAU_HELL, GRAU, GRUEN, GRUEN_DUNKEL, GRUEN_HELL, HELL, LEER, ORANGE, ORANGE_DUNKEL,
                      ORANGE_HELL, TINTE, VIOLETT, VIOLETT_HELL, _achse, _feld, _flaeche, _glied, _leer, _pfeil, _raster, _raum,
@@ -190,7 +189,7 @@ def _kasten(ax, mitte, titel, zeilen, farbe, rand, breite=2.5, hoehe=1.25):
         ax.text(x, y + hoehe / 2 - 0.58 - 0.27 * k, zeile, ha="center", va="center", fontsize=8.8, color=TINTE, zorder=4)
 
 
-# ----- Schritt 4: symmetrische Algebra -----
+# ----- Schritt 3: symmetrische Algebra -----
 def symmetric_figure(u, v, n=3, grade=range(7), groesse=4):
     """Links die Monome aʲbˡ als Gitterpunkte der Exponenten (alle Punkte: S(V); Exponenten 0 und 1: Λ(V)), darüber die
     Koeffizienten von u·v im Grad 2. In der Mitte die Dimension je Grad über n Basisvektoren. Rechts der symmetrische
@@ -237,7 +236,7 @@ def symmetric_figure(u, v, n=3, grade=range(7), groesse=4):
     plt.show()
 
 
-# ----- Schritt 5: äußere Algebra -----
+# ----- Schritt 4: äußere Algebra -----
 def wedge_figure(u, v, w):
     """Links die Fläche u ∧ v im Raum mit ihren drei Projektionen auf die Koordinatenebenen: Deren Flächen sind die
     Komponenten. In der Mitte dieselbe Fläche in anderen Formen. Rechts das Volumen u ∧ v ∧ w."""
@@ -295,7 +294,7 @@ def wedge_figure(u, v, w):
     plt.show()
 
 
-# ----- Schritt 6: Clifford-Algebra nach Signatur -----
+# ----- Schritt 5: Clifford-Algebra nach Signatur -----
 def clifford_figure(u, v, groesse=4, namen=(((0, 1), ""), ((0, 2), ""), ((2, 0), "Ebene"), ((3, 0), "Raum"), ((1, 3), "Raumzeit"),
                                             ((3, 1), ""), ((4, 1), "konform"))):
     """Links das Produkt u·v in den drei Signaturen der Ebene: Die Zahl folgt der Form, der Bivektor bleibt. In der Mitte
@@ -345,7 +344,7 @@ def clifford_figure(u, v, groesse=4, namen=(((0, 1), ""), ((0, 2), ""), ((2, 0),
     plt.show()
 
 
-# ----- Schritt 7: geometrisches Produkt -----
+# ----- Schritt 6: geometrisches Produkt -----
 def product_figure(u, v):
     """Links die beiden Teile des Produkts an den Vektoren: Projektion (Skalarprodukt) und Fläche (Keilprodukt). In der
     Mitte das Produkt uv als Punkt mit den Koordinaten (Zahl, Fläche). Rechts die Multiplikationstafel von Cl(3)."""
@@ -391,52 +390,7 @@ def product_figure(u, v):
     plt.show()
 
 
-# ----- Schritt 8: Raumzeit -----
-def spacetime_figure(e, b, betas=np.linspace(0, 0.95, 60)):
-    """Links die 16 Basiselemente der Raumzeit-Algebra nach Grad, gefärbt nach ihrem Quadrat. In der Mitte, welche Teile
-    von ∇F die Testfelder haben. Rechts ein elektrisches Feld für bewegte Beobachter."""
-    fig = plt.figure(figsize=(13.5, 4.6))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 1.25, 1])
-    ax = fig.add_subplot(gs[0])
-    quadrate = spacetime.squares()
-    breite = max(len(zeile) for zeile in quadrate)
-    nummern, texte = np.zeros((5, breite), dtype=int), [["" for _ in range(breite)] for _ in range(5)]
-    for grad, zeile in enumerate(quadrate):
-        for k, (name, q) in enumerate(zeile):
-            nummern[grad, k], texte[grad][k] = (1 if q > 0 else 2), name
-    _raster(ax, nummern, texte, [f"Grad {k}" for k in range(5)], [""] * breite, "16 Basiselemente: Quadrat +1 (blau) oder −1 (orange)",
-            [LEER, BLAU_HELL, ORANGE_HELL], schrift=8.5,
-            fuss="Grad 2: drei Zeit-Raum-Flächen (E, Boosts),\ndrei Raum-Flächen (B, Drehungen)")
-    ax = fig.add_subplot(gs[1])
-    alg = spacetime.algebra()
-    pseudo = alg.e(0, 1, 2, 3)
-    spalten = [alg.e(i) for i in range(4)] + [pseudo * alg.e(i) for i in range(4)]
-    felder = spacetime.test_fields()
-    nummern, texte = np.zeros((len(felder), 8), dtype=int), [["" for _ in range(8)] for _ in felder]
-    for i, (name, (ef, bf)) in enumerate(felder.items()):
-        nf = spacetime.nabla(spacetime.field(ef, bf, alg))
-        for j, basis in enumerate(spalten):
-            (wort, _), = basis.teile.items()
-            if wort in nf.teile:
-                nummern[i, j], texte[i][j] = (1 if j < 4 else 2), ("ρ" if j == 0 else "J" if j < 4 else "≠ 0")
-            else:
-                texte[i][j] = "0"
-    kurz = ["ebene Welle", "Welle, B umgedreht", "Punktladung, außen", "geladene Kugel, innen", "Draht mit Strom, innen"]
-    _raster(ax, nummern, texte, kurz, ["γ₀", "γ₁", "γ₂", "γ₃", "Iγ₀", "Iγ₁", "Iγ₂", "Iγ₃"], "∇F für fünf Felder: Quellen (blau) und Verstöße (orange)",
-            [LEER, BLAU_HELL, ORANGE_HELL], schrift=8.5, fuss="Grad 1: Ladung ρ und Strom J                    Grad 3: muss 0 sein")
-    ax = fig.add_subplot(gs[2])
-    e_bild, b_bild = spacetime.boost_curves(e, b, betas)
-    ax.plot(betas, e_bild[:, 1], color=BLAU, linewidth=2.2, label="E′ quer zur Bewegung")
-    ax.plot(betas, np.abs(b_bild[:, 2]), color=ORANGE, linewidth=2.2, label="|B′|")
-    ax.plot(betas, np.sum(e_bild ** 2, axis=1) - np.sum(b_bild ** 2, axis=1), color=GRUEN, linewidth=2.2, linestyle="--", label="E′² − B′²")
-    _achse(ax, "Ein Boost mischt E und B", "Geschwindigkeit β des Beobachters", "Feldstärke")
-    ax.legend(fontsize=8.5, loc="upper left", frameon=False)
-    _titel(fig, "Raumzeit-Algebra Cl(1, 3): Die Maxwell-Gleichungen sind die Teile vom Grad 1 und 3 der einen Gleichung ∇F = J")
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
-    plt.show()
-
-
-# ----- Schritt 9: Weyl-Algebra -----
+# ----- Schritt 7: Weyl-Algebra -----
 def weyl_figure(u, v, stufen=4, grad=4):
     """Links a = d/dx und b = x auf den Monomen xᵏ. In der Mitte der Kommutator [aʲ, bᵏ] in symmetrischer Ordnung: orange,
     wo er gleich der Poisson-Klammer ist, grün mit Korrektur. Rechts Clifford- und Weyl-Algebra an u und v."""
@@ -484,7 +438,7 @@ def weyl_figure(u, v, stufen=4, grad=4):
     plt.show()
 
 
-# ----- Schritt 10: einhüllende Algebra -----
+# ----- Schritt 8: einhüllende Algebra -----
 def enveloping_figure(u, v, spins=(0, 0.5, 1, 1.5, 2)):
     """Links dasselbe Produkt u·v mit drei Arten von Rest in der Relation: 0, eine Zahl, ein Vektor. In der Mitte die sechs
     Reihenfolgen von x, y, z in Normalform. Rechts der Wert des Casimir-Elements in den Darstellungen Spin j."""
@@ -524,7 +478,7 @@ def enveloping_figure(u, v, spins=(0, 0.5, 1, 1.5, 2)):
     plt.show()
 
 
-# ----- Schritt 3: Fermionen und Bosonen -----
+# ----- Schritt 2: Fermionen und Bosonen -----
 def overview_figure(moden=2):
     """Von der Form zum Grad 2, je Zeile von links nach rechts: Algebra ohne Form, Form einschalten (durchgezogen) und
     zurück (gestrichelt, gr), der Teil vom Grad 2, seine Lie-Algebra und Gruppe, die Anwendung im Quantencomputer.
