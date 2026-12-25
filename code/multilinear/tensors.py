@@ -2,9 +2,8 @@
 
 Ein Tensor nimmt mehrere Vektoren und ist in jedem linear; seine Komponenten in einer Basis sind ein Zahlenfeld. Das
 Modul bildet Tensorprodukte,
-rechnet Komponenten von Vektoren, Kovektoren, linearen Abbildungen und Bilinearformen in eine andere Basis um, macht aus
-dem Differential mit der Metrik den
-Gradienten und zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie. Schritte 2, 4, 8 und 9. Keine Daten von außen.
+rechnet Komponenten von Vektoren, Kovektoren, linearen Abbildungen und Bilinearformen in eine andere Basis um und
+zerlegt V ⊗ V und V ⊗ V ⊗ V nach Symmetrie. Schritte 2, 8 und 9. Keine Daten von außen.
 """
 import itertools
 import math
@@ -58,18 +57,6 @@ def descent(h, b, start, a, rate, metrik=False):
     if metrik:
         schritt = np.linalg.solve(a.T @ h @ a, schritt)            # Gradient: mit der Metrik H in y zum Vektor gemacht
     return a @ (np.linalg.solve(a, start) - rate * schritt)
-
-
-# ----- Schritt 4: Differential und Gradient -----
-def gradient(alpha, a):
-    """Differential und Gradient der linearen Funktion f(x) = α(x) in der Basis aus den Spalten von A: die Komponenten
-    Aᵀα von df (die partiellen Ableitungen), die Metrik g = AᵀA (das Skalarprodukt in dieser Basis), der Gradient g⁻¹ df
-    (ein Vektor) und der Anstieg von f je Schritt der Länge 1 längs des Gradienten und längs der partiellen Ableitungen."""
-    alpha, a = np.asarray(alpha, float), np.asarray(a, float)
-    df, g = a.T @ alpha, a.T @ a
-    grad = np.linalg.solve(g, df)
-    laenge = lambda v: math.sqrt(v @ g @ v)        # Länge eines Vektors, gemessen mit der Metrik
-    return df, g, grad, df @ grad / laenge(grad), df @ df / laenge(df)
 
 
 # ----- Schritt 8: Symmetrie -----

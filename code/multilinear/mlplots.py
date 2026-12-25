@@ -1,5 +1,5 @@
 """Notebook multilinear: Abbildungen (Tabelle der Grundobjekte, Vektor und Kovektor, Schema des Basiswechsels mit Zahlen
-und als Skizze mit Symbolen, Differential und Gradient, Linear-, Bilinear- und Multilinearformen, Differentialformen,
+und als Skizze mit Symbolen, Linear-, Bilinear- und Multilinearformen, Differentialformen,
 lineare Abbildungen auf Flächen und Volumen, Pullback, Zerlegung nach Symmetrie, Basis der Tensoralgebra als Baum,
 Bra-Ket-Notation). Die Farben und Hilfen für Achsen und Raster nutzt auch qplots.py im Notebook quotients.
 
@@ -182,83 +182,6 @@ def dual_figure(v, alpha, a, h, b, start, rate=0.1):
     ax.legend(fontsize=8.5, loc="lower left", frameon=False)
     _titel(fig, "Vektor und Kovektor: Die Objekte bleiben, die Komponenten ändern sich gegenläufig, α(v) bleibt")
     fig.tight_layout(rect=(0, 0, 1, 0.94))
-    plt.show()
-
-
-# ----- Schritt 4 -----
-GRAUSTUFEN = LinearSegmentedColormap.from_list("grau", ["#ffffff", "#5b6470"])      # hell = kleiner Wert, dunkel = großer
-
-
-def _graufeld(ax, funktion, grenze):
-    """Werte einer Funktion der Ebene als Grauwert, dunkel = groß."""
-    x, y = np.meshgrid(np.linspace(-grenze, grenze, 241), np.linspace(-grenze, grenze, 241))
-    ax.imshow(funktion(x, y), extent=(-grenze, grenze, -grenze, grenze), origin="lower", cmap=GRAUSTUFEN, zorder=0)
-    ax.set_xlim(-grenze, grenze), ax.set_ylim(-grenze, grenze), ax.set_aspect("equal")
-
-
-def _einheit(ax, df, g, grad, steil, naiv=None):
-    """Alle Schritte der Länge 1 in der Metrik g (Kreis oder Ellipse), die Höhenlinie, die diese Kurve berührt, und der
-    Gradient; wahlweise die partiellen Ableitungen als Pfeil mit ihrem Schritt der Länge 1."""
-    winkel = np.linspace(0, 2 * np.pi, 361)
-    kreis = np.linalg.solve(np.linalg.cholesky(g).T, np.array([np.cos(winkel), np.sin(winkel)]))       # vᵀ g v = 1
-    ax.plot(*kreis, color=GRUEN_DUNKEL, linewidth=2.0, zorder=4)
-    grenze = ax.get_xlim()[1]
-    _linien(ax, df, [steil], (-grenze, grenze), farbe=TINTE)
-    beruehrung = grad / np.sqrt(grad @ g @ grad)
-    if naiv is not None:
-        ort = df / np.sqrt(df @ g @ df)
-        _pfeil(ax, (0, 0), tuple(df), ORANGE_DUNKEL, 2.4, z=6)
-        ax.plot(*ort, "o", color=ORANGE_DUNKEL, markersize=6, zorder=8)
-        ax.text(*(df + np.array([0.0, 0.14])), "partielle Ableitungen", color=ORANGE_DUNKEL, fontsize=9.5, fontweight="bold", ha="right",
-                va="bottom", zorder=8, bbox=dict(facecolor="white", edgecolor="none", pad=1.0, alpha=0.85))
-    _pfeil(ax, (0, 0), tuple(grad), BLAU_DUNKEL, 2.8, z=7)
-    ax.plot(*beruehrung, "o", color=BLAU_DUNKEL, markersize=6, zorder=8)
-    ax.text(*(grad + np.array([0.12, 0.12])), "∇f", color=BLAU_DUNKEL, fontsize=12, fontweight="bold", zorder=8,
-            bbox=dict(facecolor="white", edgecolor="none", pad=1.0, alpha=0.85))
-
-
-def gradient_figure(alpha, a):
-    """Links ein Skalarfeld mit Höhenlinien und Gradient. In der Mitte die lineare Funktion f = α(x) in kartesischen
-    Koordinaten: Schritte der Länge 1 bilden einen Kreis, der Gradient zeigt zum Punkt mit dem größten Anstieg. Rechts
-    dieselbe Funktion in der Basis aus den Spalten von A: Der Kreis wird eine Ellipse, der Gradient ist g⁻¹ df."""
-    alpha, a = np.asarray(alpha, float), np.asarray(a, float)
-    fig, achsen = plt.subplots(1, 3, figsize=(13.5, 5.3))
-    ax = achsen[0]                                 # Skalarfeld f = −(x₁² + x₂²)/2: df = −x₁ dx₁ − x₂ dx₂
-    _graufeld(ax, lambda x, y: -(x * x + y * y) / 2, 3.2)
-    winkel = np.linspace(0, 2 * np.pi, 241)
-    for wert in np.arange(0.5, 5.1, 0.5):          # Höhenlinien f = −wert: Kreise mit Radius √(2·wert)
-        ax.plot(np.sqrt(2 * wert) * np.cos(winkel), np.sqrt(2 * wert) * np.sin(winkel), color=ORANGE, linewidth=1.1, alpha=0.9, zorder=2)
-    for radius, zahl in ((1.0, 8), (1.9, 12), (2.8, 16)):
-        for phi in np.arange(zahl) * 2 * np.pi / zahl:
-            ort = radius * np.array([np.cos(phi), np.sin(phi)])
-            _pfeil(ax, tuple(ort), tuple(ort - 0.3 * ort), BLAU_DUNKEL, 1.8)             # ∇f = −x, im Maßstab 0,3
-    _achse(ax, "Skalarfeld f = −(x₁² + x₂²)/2: Höhenlinien und ∇f")
-    fuss = ["Dunkel: großer Wert. ∇f steht senkrecht auf den Höhenlinien\nund ist länger, wo sie dichter liegen (Pfeile im Maßstab 0,3)."]
-    name = f"{_glied(alpha[0], 'x₁')} {'+' if alpha[1] >= 0 else '−'} {_glied(abs(alpha[1]), 'x₂')}"
-    paar = lambda v: f"({_zahl(round(v[0], 2))}, {_zahl(round(v[1], 2))})"
-    for k, basis in enumerate((np.eye(2), a)):
-        ax = achsen[k + 1]
-        df, g, grad, steil, naiv = tensors.gradient(alpha, basis)
-        grenze = 1.2 * max(np.abs(df).max(), np.abs(grad).max(), 2.0)
-        _graufeld(ax, lambda x, y: df[0] * x + df[1] * y, grenze)
-        weite = int(np.ceil(np.linalg.norm(df) * grenze / 12))            # jede wievielte Höhenlinie, damit sie lesbar bleiben
-        rand = int(2 * grenze * np.abs(df).max()) // weite + 1
-        _linien(ax, df, weite * np.arange(-rand, rand + 1), (-grenze, grenze))
-        _einheit(ax, df, g, grad, steil, naiv if k else None)
-        ax.set_xlim(-grenze, grenze), ax.set_ylim(-grenze, grenze)
-        if k == 0:
-            _achse(ax, f"f = {name}, kartesisch: df = {paar(df)}, ∇f = {paar(grad)}")
-            fuss.append(f"Schritte der Länge 1 bilden einen Kreis. Längs ∇f steigt f\nam stärksten, um {_zahl(round(steil, 2))}: "
-                        "Dort berührt eine Höhenlinie den Kreis.")
-        else:
-            _achse(ax, f"f in der Basis ẽ: df = {paar(df)}, ∇f = g⁻¹ df = {paar(grad)}")
-            fuss.append(f"Schritte der Länge 1 bilden eine Ellipse (g = {bilinear._matrix(g)}). Längs ∇f\nsteigt f um "
-                        f"{_zahl(round(steil, 2))}, längs der partiellen Ableitungen nur um {_zahl(round(naiv, 2))}.")
-    for ax, text in zip(achsen, fuss):
-        ax.set_xlabel(text, fontsize=9, color=GRAU)
-        ax.grid(False)
-    _titel(fig, "Differential und Gradient: df sind die Höhenlinien und braucht keine Metrik; der Gradient ∇f = g⁻¹ df ist ein Pfeil und braucht sie")
-    fig.subplots_adjust(left=0.04, right=0.99, bottom=0.15, top=0.87, wspace=0.18)      # feste Ränder: quadratische Achsen mit zweizeiligem Fuß
     plt.show()
 
 
