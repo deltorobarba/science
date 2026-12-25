@@ -1,10 +1,9 @@
-"""Notebook algebra: Abbildungen (Landkarte der Strukturen, Symmetrien des Quadrats, Untergruppen, Potenzen,
-Eigenwerte vor und nach dem Mitteln, Multiplikationstafeln, Galois-Theorie).
+"""Notebook algebra: Abbildungen (Landkarte der Strukturen, Symmetrien des Quadrats, Potenzen, Darstellungen,
+Multiplikationstafeln, Ideale, Galois-Theorie).
 
 Farben: Blau = erste Sorte (Drehungen, Normalteiler, zyklisch, besetzt), Orange = zweite Sorte (Spiegelungen, kein
 Normalteiler, nicht zyklisch, Nullteiler), Grün = Hervorhebung (Produkt 1, π-Niveaus), Grau = Hilfslinien.
 """
-import itertools
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -14,7 +13,6 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon, Rectang
 
 import characters
 import fields
-import groups
 import modular
 import structures
 
@@ -176,62 +174,6 @@ def square_figure(g):
     plt.show()
 
 
-# ----- Schritt 4 -----
-def lattice_figure(g, andere):
-    """Links alle Untergruppen von g, nach Größe gestapelt; eine Linie heißt "liegt direkt darin". Blau gefüllt:
-    Normalteiler. Rechts für die Gruppe andere: wie viele Untergruppen es zu jedem Teiler der Gruppenordnung gibt."""
-    untergruppen = g.subgroups()
-    stufen = sorted({len(h) for h in untergruppen})
-    kanten = [(a, b) for a in untergruppen for b in untergruppen
-              if a < b and not any(a < c < b for c in untergruppen)]
-    reihen = {s: [h for h in untergruppen if len(h) == s] for s in stufen}
-    x = {}
-
-    def setze(stufe):
-        for i, h in enumerate(reihen[stufe]):
-            x[h] = (i + 0.5) / len(reihen[stufe])
-    def laenge():
-        return sum((x[u] - x[o]) ** 2 for u, o in kanten)
-    for s in stufen:
-        setze(s)
-    for _ in range(3):                                         # Reihenfolge je Stufe so, dass die Linien kurz werden
-        for s in stufen[::-1]:
-            if len(reihen[s]) <= 7:
-                beste = min(itertools.permutations(reihen[s]),
-                            key=lambda folge: (reihen.__setitem__(s, list(folge)), setze(s), round(laenge(), 9))[2])
-                reihen[s] = list(beste)
-                setze(s)
-    fig, (a, b) = plt.subplots(1, 2, figsize=(13, 4.4), width_ratios=[2.3, 1])
-    hoehe = {s: i for i, s in enumerate(stufen)}
-    for u, o in kanten:
-        a.plot([x[u], x[o]], [hoehe[len(u)], hoehe[len(o)]], color=GRAU, linewidth=0.9, zorder=1)
-    for h in untergruppen:
-        normal = g.is_normal(h)
-        a.text(x[h], hoehe[len(h)], g.text(h), ha="center", va="center", fontsize=8.5, color=TINTE, zorder=3,
-               bbox=dict(boxstyle="round,pad=0.35", facecolor=BLAU_HELL if normal else "white",
-                         edgecolor=BLAU if normal else ORANGE, linewidth=1.3))
-    a.set_yticks(range(len(stufen)), [f"Ordnung {s}" for s in stufen])
-    a.set_xticks([]), a.set_xlim(-0.02, 1.02), a.set_ylim(-0.4, len(stufen) - 0.6)
-    a.plot([], [], "s", color=BLAU_HELL, markeredgecolor=BLAU, label="Normalteiler")
-    a.plot([], [], "s", color="white", markeredgecolor=ORANGE, label="kein Normalteiler")
-    a.legend(frameon=False, fontsize=8.5, loc="lower right", bbox_to_anchor=(1.0, -0.02), ncol=2)
-    _achse(a, f"Die {len(untergruppen)} Untergruppen von {g.name}: jede Ordnung teilt {g.order}", "", "")
-    a.grid(False)
-    for seite in ("bottom", "left"):
-        a.spines[seite].set_visible(False)
-    a.tick_params(length=0)
-    zahl = groups.subgroup_counts(andere).iloc[0]
-    b.bar([str(d) for d in zahl.index], zahl.values, color=[ORANGE if v == 0 else BLAU for v in zahl.values], width=0.65)
-    for i, v in enumerate(zahl.values):
-        b.text(i, v + 0.08, str(v) if v else "keine", ha="center", fontsize=9, color=ORANGE if v == 0 else TINTE)
-    b.set_ylim(0, zahl.max() + 0.8)
-    _achse(b, f"{andere.name} ({andere.order} Elemente): nicht zu jedem Teiler", "Ordnung der Untergruppe (Teiler von "
-           f"{andere.order})", "Zahl der Untergruppen")
-    b.grid(axis="x", visible=False)
-    plt.tight_layout()
-    plt.show()
-
-
 # ----- Schritt 3 -----
 def power_figure(n_zyklisch, n_nicht, uebersicht):
     """Links und Mitte die Potenzen a^k modulo n für jede Einheit a: Eine Zeile, in der alle Einheiten vorkommen,
@@ -291,39 +233,6 @@ def representation_figure(g, basis, elemente=("e", "r", "r²", "s")):
     fig.suptitle("Darstellung von D₄: Oben 4×4-Permutationen auf Ecken, unten nach Basiswechsel U als Blöcke 1 + 1 + 2 (χ₁ blau, χ₃ orange, χ₅ grün)",
                  fontsize=10.8, color=TINTE, x=0.01, y=0.98, ha="left")
     fig.tight_layout(rect=(0, 0, 1, 0.94))
-    plt.show()
-
-
-# ----- Schritt 8 -----
-def degeneracy_figure(zufall, mittel, stufen_vorher, stufen_nachher, name):
-    """Links eine zufällige symmetrische Matrix, in der Mitte ihr Mittel über die Gruppe (nur wenige verschiedene
-    Zahlen), rechts die Eigenwerte davor und danach; an jedem Strich steht, wie oft der Eigenwert vorkommt."""
-    fig, (a, b, c, d) = plt.subplots(1, 4, figsize=(13, 3.7), width_ratios=[1.25, 1.25, 0.62, 0.62], layout="constrained")
-    for ax, m, titel in ((a, zufall, "zufällige symmetrische Matrix"),
-                         (b, mittel, f"gemittelt: {len(np.unique(mittel.round(9)))} verschiedene Zahlen")):
-        grenze = np.abs(m).max()
-        bild = ax.imshow(m, cmap="RdBu_r", vmin=-grenze, vmax=grenze)
-        ax.set_xticks(range(len(m)), range(1, len(m) + 1)), ax.set_yticks(range(len(m)), range(1, len(m) + 1))
-        ax.set_xlabel("Punkt"), ax.set_ylabel("Punkt")
-        ax.set_title(titel, fontsize=10.5, color=TINTE, loc="left")
-        fig.colorbar(bild, ax=ax, shrink=0.82, pad=0.03, label="Matrixeintrag")
-    for ax, stufen, farbe, titel in ((c, stufen_vorher, GRAU, "Eigenwerte davor"), (d, stufen_nachher, BLAU, "und danach")):
-        werte = [w for w, _ in stufen]
-        spanne = (max(werte) - min(werte)) or 1.0
-        schrift, unten = [], -np.inf
-        for wert, vielfach in stufen:                          # Beschriftungen auseinanderrücken, wenn Striche nah liegen
-            ax.plot([0, 1], [wert, wert], color=farbe, linewidth=1.3 + 1.4 * (vielfach - 1), solid_capstyle="butt")
-            unten = max(wert, unten + 0.075 * spanne)
-            schrift.append((unten, wert, vielfach))
-        for y, wert, vielfach in schrift:
-            ax.plot([1.02, 1.16], [wert, y], color=HELL, linewidth=0.8)
-            ax.text(1.2, y, f"{vielfach}-fach", va="center", fontsize=9, color=TINTE)
-        ax.set_xlim(-0.15, 2.3), ax.set_xticks([])
-        ax.set_ylim(min(werte) - 0.08 * spanne, max(werte) + 0.12 * spanne)
-        _achse(ax, titel, f"{len(stufen)} verschiedene", "Eigenwert" if ax is c else "")
-        ax.grid(axis="x", visible=False)
-    fig.suptitle(f"Mitteln über die Symmetrien ({name}): gleiche Einträge, zusammenfallende Eigenwerte", fontsize=11,
-                 color=TINTE, x=0.01, ha="left")
     plt.show()
 
 

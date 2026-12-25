@@ -3,8 +3,8 @@
 Eine Gruppe ist hier ihre Verknüpfungstafel (ein Feld aus Nummern) mit den Namen der Elemente. Die meisten Gruppen
 entstehen aus Permutationen: Ein Element ist ein Tupel, das zu jedem Punkt sein Bild nennt. Das Produkt a·b heißt
 überall "erst b, dann a", wie bei Funktionen. Alles wird durch Abzählen bestimmt (Axiome, Untergruppen, Nebenklassen,
-Klassen, Faktorgruppen, Isomorphie); das geht, weil die Gruppen klein sind. Schritte 2, 4, 5 und 6 des Notebooks; die
-Module structures, actions, characters und fields bauen darauf auf. Keine Daten von außen.
+Klassen, Faktorgruppen, Isomorphie); das geht, weil die Gruppen klein sind. Schritte 2 und 6 des Notebooks; die
+Module structures, characters und fields bauen darauf auf. Keine Daten von außen.
 """
 import itertools
 from collections import Counter
@@ -203,12 +203,6 @@ def symmetric(n):
     return Group.from_perms(perms, "S" + str(n).translate(TIEF))
 
 
-def alternating(n):
-    """Alternierende Gruppe A_n: die geraden Permutationen."""
-    perms = [p for p in symmetric(n).perms if sign(p) == 1]
-    return Group.from_perms(perms, "A" + str(n).translate(TIEF))
-
-
 def quaternion():
     """Quaternionengruppe Q₈: ±1, ±i, ±j, ±k mit i² = j² = k² = ijk = -1."""
     namen = ["1", "-1", "i", "-i", "j", "-j", "k", "-k"]
@@ -273,19 +267,6 @@ def kernel(g, h, phi):
 
 
 # ----- Tabellen für das Notebook -----
-def subgroup_frame(g):
-    """Jede Untergruppe mit Ordnung, Index (Zahl der Nebenklassen) und ob sie Normalteiler ist."""
-    zeilen = [{"Untergruppe": g.text(h), "Ordnung": len(h), "Index": g.order // len(h),
-               "Ordnung × Index": len(h) * len(g.cosets(h)), "Normalteiler": "ja" if g.is_normal(h) else "nein"}
-              for h in g.subgroups()]
-    return pd.DataFrame(zeilen)
-
-
-def subgroup_counts(g):
-    """Zu jedem Teiler der Gruppenordnung: wie viele Untergruppen dieser Größe es gibt (0 ist möglich)."""
-    zahl = Counter(len(h) for h in g.subgroups())
-    teiler = [d for d in range(1, g.order + 1) if g.order % d == 0]
-    return pd.DataFrame({"Untergruppen": [zahl.get(d, 0) for d in teiler]}, index=pd.Index(teiler, name="Ordnung")).T
 
 
 def compare_frame(gruppen):
