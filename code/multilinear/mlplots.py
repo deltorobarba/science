@@ -1,5 +1,5 @@
-"""Notebook multilinear: Abbildungen (Tabelle der Grundobjekte, Vektor und Kovektor, Schema des Basiswechsels mit Zahlen
-und als Skizze mit Symbolen, Linear-, Bilinear- und Multilinearformen, Differentialformen,
+"""Notebook multilinear: Abbildungen (Tabelle der Grundobjekte, Vektor und Kovektor, Skizze des Basiswechsels
+mit Zahlen, Linear-, Bilinear- und Multilinearformen, Differentialformen,
 lineare Abbildungen auf Flächen und Volumen, Pullback, Zerlegung nach Symmetrie, Basis der Tensoralgebra als Baum,
 Bra-Ket-Notation). Die Farben und Hilfen für Achsen und Raster nutzt auch qplots.py im Notebook quotients.
 
@@ -617,115 +617,18 @@ def _summe(koeffizienten, symbole):
 
 
 def _matrix(ax, x, y, m, spalte=0.62, zeile=0.34, schrift=10.5):
-    """Kleine Matrix mit eckigen Klammern, linke Mitte bei (x, y). Gibt den rechten Rand zurück."""
+    """Kleine Matrix mit eckigen Klammern, linke Mitte bei (x, y). Gibt den rechten Rand zurück. Negatives zeile für
+    eine Achse, deren y nach unten läuft."""
     m = np.asarray(m)
     rechts = x + 0.2 + m.shape[1] * spalte
     for i, reihe in enumerate(m):
         for j, c in enumerate(reihe):
             ax.text(x + 0.1 + (j + 0.5) * spalte, y + zeile * ((m.shape[0] - 1) / 2 - i), _z(c), fontsize=schrift, color=TINTE,
                     ha="center", va="center", zorder=5)
-    hoehe = zeile * m.shape[0] / 2 + 0.06
+    hoehe = abs(zeile) * m.shape[0] / 2 + 0.06
     for rand, haken in ((x, 0.09), (rechts, -0.09)):
         ax.plot([rand + haken, rand, rand, rand + haken], [y + hoehe, y + hoehe, y - hoehe, y - hoehe], color=TINTE, linewidth=1.1, zorder=5)
     return rechts
-
-
-def _passend(ax, x, y, text, breite, schrift, **kw):
-    """Text links bei (x, y); die Schrift schrumpft, bis er in die Breite passt (Achse mit festen Grenzen und fester Lage)."""
-    renderer, zurueck = ax.figure.canvas.get_renderer(), ax.transData.inverted()
-    zeile = ax.text(x, y, text, fontsize=schrift, va="center", zorder=5, **kw)
-    while schrift > 7:
-        box = zeile.get_window_extent(renderer)
-        if zurueck.transform((box.x1, 0))[0] - zurueck.transform((box.x0, 0))[0] <= breite:
-            break
-        schrift -= 0.5
-        zeile.set_fontsize(schrift)
-
-
-def basis_change_figure(v, alpha, a, m, g=((1, 0), (0, 1))):
-    """Schema des Basiswechsels: Zeilen Vektorraum V und Dualraum V*, Spalten alte und neue Basis. Je Zeile die Basis und
-    die Komponenten mit ihrer Umrechnung: orange kovariant (mit F = A), blau kontravariant (mit B = A⁻¹), grün, was
-    gleich bleibt. Unten die Regel für mehr Indizes an einer linearen Abbildung m und einer Bilinearform g."""
-    w = tensors.basis_change(v, alpha, a, m, g)
-    f, b, neu = w["f"], w["b"], w["neu"]
-    e, et = [r"$e_1$", r"$e_2$"], [r"$\tilde{e}_1$", r"$\tilde{e}_2$"]
-    d, dt = [r"$e^1$", r"$e^2$"], [r"$\tilde{e}^{\,1}$", r"$\tilde{e}^{\,2}$"]
-    fig = plt.figure(figsize=(13.5, 8.4))
-    ax = fig.add_axes([0.005, 0.01, 0.99, 0.93])
-    ax.set_xlim(0, 14.2), ax.set_ylim(0, 9.3)
-    _leer(ax)
-    alt_x, alt_b, neu_x, neu_b = 2.5, 3.8, 9.5, 4.5
-    mitte = (alt_x + alt_b + neu_x) / 2
-    for x, text, fett in ((alt_x + alt_b / 2, "alte Basis", True), (mitte, "Umrechnung", False), (neu_x + neu_b / 2, "neue Basis", True)):
-        ax.text(x, 7.92, text, fontsize=11.5 if fett else 10.5, fontweight="bold" if fett else "normal", color=TINTE if fett else GRAU,
-                ha="center", va="center")
-    for x, name, matrix, farbe, worte, einzug in ((0.15, "F = A =", f, ORANGE_DUNKEL, "forward: Die Spalten sind die neuen Basisvektoren.", 1.0),
-                                                 (7.2, "B = A⁻¹ =", b, BLAU_DUNKEL, "backward: Die Zeilen sind die neue Dualbasis.", 1.22)):
-        ax.text(x, 8.75, name, fontsize=11, color=farbe, fontweight="bold", va="center")
-        rechts = _matrix(ax, x + einzug, 8.75, matrix)
-        ax.text(rechts + 0.25, 8.75, worte, fontsize=9.5, color=farbe, va="center")
-    bahnen = [
-        (7.05, "kovariant", "Basisvektoren", r"$e_i$", ",   ".join(e), r"$\tilde{e}_j$",
-         f"{et[0]} = {_summe(f[:, 0], e)},   {et[1]} = {_summe(f[:, 1], e)}", r"$\tilde{e}_j = F^i{}_j\,e_i$", "die Spalten von F"),
-        (5.95, "kontravariant", "Vektorkomponenten", r"$v^i$", _reihe(w["v"]), r"$\tilde{v}^{\,j}$", _reihe(neu["v"]),
-         r"$\tilde{v}^{\,j} = B^j{}_i\,v^i$", r"als Spalte:  $\tilde{v} = B\,v$"),
-        (4.15, "kovariant", "Kovektorkomponenten", r"$\alpha_i$", _reihe(w["alpha"]), r"$\tilde{\alpha}_j$", _reihe(neu["alpha"]),
-         r"$\tilde{\alpha}_j = \alpha_i\,F^i{}_j$", r"als Zeile:  $\tilde{\alpha} = \alpha\,F$"),
-        (3.05, "kontravariant", "Dualbasis", r"$e^i$", ",   ".join(d), r"$\tilde{e}^{\,j}$",
-         f"{dt[0]} = {_summe(b[0], d)},   {dt[1]} = {_summe(b[1], d)}", r"$\tilde{e}^{\,j} = B^j{}_i\,e^i$", "die Zeilen von B"),
-    ]
-    for y, art, name, symbol, wert, symbol_neu, wert_neu, regel, worte in bahnen:
-        hell, rand, dunkel = (ORANGE_HELL, ORANGE, ORANGE_DUNKEL) if art == "kovariant" else (BLAU_HELL, BLAU, BLAU_DUNKEL)
-        for x, breite, sym, inhalt in ((alt_x, alt_b, symbol, wert), (neu_x, neu_b, symbol_neu, wert_neu)):
-            _feld(ax, (x, y - 0.45), breite, 0.9, hell, rand)
-            ax.text(x + 0.18, y + 0.2, f"{name} {sym}", fontsize=9.5, color=TINTE, va="center", zorder=5)
-            ax.text(x + breite - 0.15, y + 0.2, art, fontsize=9, color=dunkel, fontweight="bold", ha="right", va="center", zorder=5)
-            _passend(ax, x + 0.18, y - 0.18, inhalt, breite - 0.36, 11.5, color=TINTE)
-        _pfeil(ax, (alt_x + alt_b + 0.12, y - 0.04), (neu_x - 0.12, y - 0.04), rand, breite=2.0)
-        ax.text(mitte, y + 0.24, regel, fontsize=12, color=TINTE, ha="center", va="center", zorder=5)
-        ax.text(mitte, y - 0.3, worte, fontsize=9, color=dunkel, ha="center", va="center", zorder=5)
-    _feld(ax, (alt_x, 4.76), neu_x + neu_b - alt_x, 0.58, GRUEN_HELL, GRUEN, linie=1.1)
-    paar = lambda al, ve: " + ".join(f"{_kl(x)}·{_kl(y)}" for x, y in zip(al, ve))
-    ax.text(alt_x + 0.18, 5.05, rf"$\alpha_i v^i$ = {paar(w['alpha'], w['v'])} = {_z(w['paarung'][0])}", fontsize=10.5, color=TINTE, va="center", zorder=5)
-    ax.text(mitte, 5.05, "α(v) bleibt", fontsize=10.5, color=GRUEN_DUNKEL, fontweight="bold", ha="center", va="center", zorder=5)
-    ax.text(neu_x + 0.18, 5.05, rf"$\tilde{{\alpha}}_j \tilde{{v}}^{{\,j}}$ = {paar(neu['alpha'], neu['v'])} = {_z(w['paarung'][1])}", fontsize=10.5,
-            color=TINTE, va="center", zorder=5)
-    for y, titel, zusatz, formel, alt_text, neu_text in (
-            (7.3, "Vektorraum V", "Vektoren", r"$v = v^i e_i$", _summe(w["v"], e), _summe(neu["v"], et)),
-            (4.4, r"Dualraum $V^{\ast}$", "Linearformen V → ℝ", r"$\alpha = \alpha_i e^i$", _summe(w["alpha"], d), _summe(neu["alpha"], dt))):
-        ax.text(0.15, y, titel, fontsize=11.5, fontweight="bold", color=TINTE, va="center")
-        ax.text(0.15, y - 0.36, zusatz, fontsize=9, color=GRAU, va="center")
-        ax.text(0.15, y - 0.76, formel, fontsize=11.5, color=TINTE, va="center")
-        ax.text(0.15, y - 1.16, alt_text, fontsize=10, color=GRUEN_DUNKEL, va="center")
-        ax.text(0.15, y - 1.5, "= " + neu_text, fontsize=10, color=GRUEN_DUNKEL, va="center")
-    ax.text(0.15, 1.95, "Mehr Indizes", fontsize=11.5, fontweight="bold", color=TINTE, va="center")
-    ax.text(0.15, 1.55, "je oberer Index ein B", fontsize=9.5, color=BLAU_DUNKEL, va="center")
-    ax.text(0.15, 1.22, "je unterer Index ein F", fontsize=9.5, color=ORANGE_DUNKEL, va="center")
-    kaesten = [
-        (alt_x, "Lineare Abbildung, Typ (1, 1)", r"$\tilde{M}^i{}_j = B^i{}_k\,M^k{}_l\,F^l{}_j$", "M =", w["m"], "B·M·F =", neu["m"],
-         rf"Spur $M^i{{}}_i$:  {_z(w['spur'][0])} → {_z(w['spur'][1])}, bleibt", ""),
-        (8.4, "Bilinearform, Typ (0, 2)", r"$\tilde{g}_{ij} = F^k{}_i\,F^l{}_j\,g_{kl}$", "g =", w["g"], r"F$^{\mathrm{T}}$·g·F =", neu["g"],
-         f"g(v, v):  {_z(w['quadrat'][0])} → {_z(w['quadrat'][1])}, bleibt",
-         rf"Summe $g_{{ii}}$:  {_z(w['diagonale'][0])} → {_z(w['diagonale'][1])}, keine Kontraktion"),
-    ]
-    for x, titel, formel, name, alt_m, name_neu, neu_m, bleibt, bleibt_nicht in kaesten:
-        _feld(ax, (x, 0.5), 5.6, 1.78, LEER, GRAU, linie=1.0)
-        ax.text(x + 0.18, 2.0, titel, fontsize=10, fontweight="bold", color=TINTE, va="center", zorder=5)
-        ax.text(x + 5.42, 2.0, formel, fontsize=11.5, color=TINTE, ha="right", va="center", zorder=5)
-        ax.text(x + 0.18, 1.38, name, fontsize=10.5, color=TINTE, va="center", zorder=5)
-        rechts = _matrix(ax, x + 0.7, 1.38, alt_m, spalte=0.52)
-        ax.text(rechts + 0.22, 1.38, "→", fontsize=13, color=GRAU, va="center", zorder=5)
-        ax.text(rechts + 0.72, 1.38, name_neu, fontsize=10.5, color=TINTE, va="center", zorder=5)
-        _matrix(ax, rechts + 1.9, 1.38, neu_m, spalte=0.52)
-        ax.text(x + 0.18, 0.76, bleibt, fontsize=9.5, color=GRUEN_DUNKEL, va="center", zorder=5)
-        if bleibt_nicht:
-            ax.text(x + 5.42, 0.76, bleibt_nicht, fontsize=9.5, color=GRAU, ha="right", va="center", zorder=5)
-    for x, text, farbe in ((alt_x, "orange: kovariant, rechnet mit F um wie die Basisvektoren", ORANGE_DUNKEL),
-                           (7.25, "blau: kontravariant, rechnet mit B = F⁻¹ um", BLAU_DUNKEL),
-                           (10.95, "grün: bleibt gleich, weil B·F = 1", GRUEN_DUNKEL)):
-        ax.text(x, 0.2, text, fontsize=9, color=farbe, va="center")
-    _titel(fig, "Basiswechsel: Basisvektoren und Kovektorkomponenten rechnen mit F um, Vektorkomponenten und Dualbasis mit B = F⁻¹")
-    plt.show()
 
 
 SKIZZE_ROT, SKIZZE_GELB, SKIZZE_GRUEN, SKIZZE_VIOLETT = "#e03131", "#dd9a00", "#2f9e44", "#b04ad6"     # Farben der Handskizze
@@ -738,63 +641,101 @@ def _weg(ax, punkte, farbe, breite=1.8):
     _pfeil(ax, punkte[-2], punkte[-1], farbe, breite=breite, z=4)
 
 
-def basis_sketch_figure():
-    """Der Basiswechsel als Skizze nur mit Symbolen, in der Anordnung einer Handskizze: Zeilen Vector Space V und Dual
-    Space V*, Spalten Old Basis und New Basis. Blau die Komponenten, rot die Basen, gelb ihr Verhalten, grün die Regeln
-    der Umrechnung (forward mit F, backward mit B = F⁻¹), violett lineare Abbildung, Metrik, Linear- und Bilinearform."""
-    fig = plt.figure(figsize=(13.5, 7.7))
-    ax = fig.add_axes([0.005, 0.01, 0.99, 0.93])
-    ax.set_xlim(1.4, 15.2), ax.set_ylim(8.45, 0.1)                          # y läuft nach unten, wie auf dem Blatt
+def basis_sketch_figure(v, alpha, a, m, g=((1, 0), (0, 1))):
+    """Der Basiswechsel als Skizze in der Anordnung einer Handskizze: Zeilen Vector Space V und Dual Space V*, Spalten
+    Old Basis und New Basis. Blau die Komponenten, rot die Basen, gelb ihr Verhalten, grün die Regeln der Umrechnung
+    (forward mit F = A, backward mit B = F⁻¹) und was gleich bleibt, violett lineare Abbildung m, Metrik und
+    Bilinearform g. Dunkel die Werte für den Vektor v, den Kovektor alpha und die neue Basis aus den Spalten von A."""
+    w = tensors.basis_change(v, alpha, a, m, g)
+    f, b, neu = w["f"], w["b"], w["neu"]
+    e, et = [r"$e_1$", r"$e_2$"], [r"$\tilde{e}_1$", r"$\tilde{e}_2$"]
+    d, dt = [r"$e^1$", r"$e^2$"], [r"$\tilde{e}^{\,1}$", r"$\tilde{e}^{\,2}$"]
+    fig = plt.figure(figsize=(13.5, 10.9))
+    ax = fig.add_axes([0.005, 0.01, 0.99, 0.95])
+    ax.set_xlim(1.4, 15.2), ax.set_ylim(12.6, 0.0)                          # y läuft nach unten, wie auf dem Blatt
     _leer(ax)
     wort = lambda x, y, text, farbe, schrift=12.5, **kw: ax.text(x, y, text, color=farbe, fontsize=schrift, ha=kw.pop("ha", "center"),
                                                                 va="center", zorder=5, **kw)
+    matrix = lambda x, y, werte, spalte=0.62: _matrix(ax, x, y, werte, spalte=spalte, zeile=-0.34)   # Zeile 1 oben
+    # oben: die beiden Matrizen des Basiswechsels
+    for x, name, werte, worte in ((1.6, "F = A =", f, "forward: columns = new basis vectors"),
+                                  (8.4, "B = F⁻¹ =", b, "backward: rows = new dual basis")):
+        wort(x, 0.5, name, SKIZZE_GRUEN, 12.5, ha="left", fontweight="bold")
+        rechts = matrix(x + 1.3, 0.5, werte)
+        wort(rechts + 0.25, 0.5, worte, SKIZZE_GRUEN, 10.5, ha="left")
     alt_k, alt_b, neu_k, neu_b, luecke = 5.0, 6.9, 10.2, 12.2, 8.55      # Spalten: Komponente und Basis, alt und neu
     for x, text in (((alt_k + alt_b) / 2, "Old Basis"), ((neu_k + neu_b) / 2, "New Basis")):
-        wort(x, 0.55, text, TINTE, 21)
-    for y, zeilen in ((2.05, ("Vector", "Space", "$V$")), (4.95, ("Dual", "Space", r"$V^{\ast}$"))):
-        for k, text in enumerate(zeilen):
-            wort(2.55, y + 0.56 * k, text, TINTE, 17)
-    wort(2.55, 6.6, r"= linear forms $V \to \mathbb{R}$", SKIZZE_VIOLETT, 10.5)
+        wort(x, 1.45, text, TINTE, 21)
+    y0, y1 = 3.0, 6.65                                                    # Zeilen Vector Space und Dual Space
     reihen = [
-        (1.95, (r"$v^i$", r"$\tilde{v}^{\,j}$"), ("Vector", "Component"), "Contravariant", (r"$e_i$", r"$\tilde{e}_j$"), ("Basis", "Vector"), "Covariant",
-         r"$\tilde{v}^{\,j} = B^j{}_i\,v^i$"),
-        (4.95, (r"$\alpha_i$", r"$\tilde{\alpha}_j$"), ("Co-Vector", "Component"), "Covariant", (r"$e^i$", r"$\tilde{e}^{\,j}$"), ("Dual Basis", "Vector"),
+        (y0, (r"$v^i$", r"$\tilde{v}^{\,j}$"), ([_reihe(w["v"])], [_reihe(neu["v"])]), ("Vector", "Component"), "Contravariant",
+         (r"$e_i$", r"$\tilde{e}_j$"), ([",  ".join(e)], [f"{et[k]} = {_summe(f[:, k], e)}" for k in range(2)]), ("Basis", "Vector"),
+         "Covariant", r"$\tilde{v}^{\,j} = B^j{}_i\,v^i$"),
+        (y1, (r"$\alpha_i$", r"$\tilde{\alpha}_j$"), ([_reihe(w["alpha"])], [_reihe(neu["alpha"])]), ("Co-Vector", "Component"), "Covariant",
+         (r"$e^i$", r"$\tilde{e}^{\,j}$"), ([",  ".join(d)], [f"{dt[k]} = {_summe(b[k], d)}" for k in range(2)]), ("Dual Basis", "Vector"),
          "Contravariant", r"$\tilde{\alpha}_j = \alpha_i\,F^i{}_j$"),
     ]
-    for y, komponente, name_k, art_k, basis, name_b, art_b, regel in reihen:
-        for x_k, x_b, sym_k, sym_b in ((alt_k, alt_b, komponente[0], basis[0]), (neu_k, neu_b, komponente[1], basis[1])):
-            for x, symbol, name, art, farbe in ((x_k, sym_k, name_k, art_k, BLAU), (x_b, sym_b, name_b, art_b, SKIZZE_ROT)):
+    for y, komponente, werte_k, name_k, art_k, basis, werte_b, name_b, art_b, regel in reihen:
+        for spalte, (x_k, x_b) in enumerate(((alt_k, alt_b), (neu_k, neu_b))):
+            for x, symbol, werte, name, art, farbe in ((x_k, komponente[spalte], werte_k[spalte], name_k, art_k, BLAU),
+                                                       (x_b, basis[spalte], werte_b[spalte], name_b, art_b, SKIZZE_ROT)):
                 wort(x, y, symbol, farbe, 24)
-                wort(x, y + 0.62, name[0], farbe)
-                wort(x, y + 0.98, name[1], farbe)
-                wort(x, y + 1.4, art, SKIZZE_GELB, fontweight="bold")
+                for k, wert in enumerate(werte):
+                    wort(x, y + 0.52 + 0.36 * k, wert, TINTE, 12)
+                wort(x, y + 1.3, name[0], farbe)
+                wort(x, y + 1.66, name[1], farbe)
+                wort(x, y + 2.08, art, SKIZZE_GELB, fontweight="bold")
         wort(luecke, y - 0.08, regel, SKIZZE_GRUEN, 14)                    # Regel für die Komponenten, in der Lücke
         _pfeil(ax, (luecke - 0.8, y + 0.28), (luecke + 0.8, y + 0.28), SKIZZE_GRUEN, breite=1.8, z=4)
     # forward: alte Basisvektoren → neue, oben herum
-    _weg(ax, [(alt_b, 1.62), (alt_b, 1.36), (neu_b, 1.36), (neu_b, 1.64)], SKIZZE_GRUEN)
-    wort((alt_b + neu_b) / 2, 1.06, r"$\tilde{e}_j = F^i{}_j\,e_i$    (forward transform, for covariant)", SKIZZE_GRUEN, 13.5)
+    _weg(ax, [(alt_b, y0 - 0.33), (alt_b, y0 - 0.59), (neu_b, y0 - 0.59), (neu_b, y0 - 0.31)], SKIZZE_GRUEN)
+    wort((alt_b + neu_b) / 2, y0 - 0.89, r"$\tilde{e}_j = F^i{}_j\,e_i$    (forward transform, for covariant)", SKIZZE_GRUEN, 13.5)
     # backward: neue Basisvektoren → alte, unter der Zeile
-    _weg(ax, [(neu_b, 3.55), (neu_b, 3.72), (alt_b, 3.72), (alt_b, 3.52)], SKIZZE_GRUEN)
-    wort((alt_b + neu_b) / 2, 3.98, r"$e_i = B^j{}_i\,\tilde{e}_j$    (backward transform, $B = F^{-1}$)", SKIZZE_GRUEN, 13.5)
+    _weg(ax, [(neu_b, y0 + 2.28), (neu_b, y0 + 2.45), (alt_b, y0 + 2.45), (alt_b, y0 + 2.25)], SKIZZE_GRUEN)
+    wort((alt_b + neu_b) / 2, y0 + 2.71, r"$e_i = B^j{}_i\,\tilde{e}_j$    (backward transform, $B = F^{-1}$)", SKIZZE_GRUEN, 13.5)
     # Dualbasis: alt → neu mit B, über der unteren Zeile
-    _weg(ax, [(alt_b, 4.6), (alt_b, 4.32), (neu_b, 4.32), (neu_b, 4.62)], SKIZZE_GRUEN)
-    wort(neu_b + 0.25, 4.02, r"$\tilde{e}^{\,j} = B^j{}_i\,e^i$", SKIZZE_GRUEN, 13.5, ha="left")
+    _weg(ax, [(alt_b, y1 - 0.35), (alt_b, y1 - 0.63), (neu_b, y1 - 0.63), (neu_b, y1 - 0.33)], SKIZZE_GRUEN)
+    wort(neu_b + 0.25, y1 - 0.93, r"$\tilde{e}^{\,j} = B^j{}_i\,e^i$", SKIZZE_GRUEN, 13.5, ha="left")
+    # links: die beiden Räume und ihre Objekte, in der alten und in der neuen Basis
+    for y, zeilen, zusatz, objekt in ((y0, ("Vector", "Space", "$V$"), [], ["$v$ = " + _summe(w["v"], e), "= " + _summe(neu["v"], et)]),
+                                      (y1, ("Dual", "Space", r"$V^{\ast}$"), [r"= linear forms $V \to \mathbb{R}$"],
+                                       [r"$\alpha$ = " + _summe(w["alpha"], d), "= " + _summe(neu["alpha"], dt)])):
+        for k, text in enumerate(zeilen):
+            wort(2.55, y + 0.1 + 0.56 * k, text, TINTE, 17)
+        for k, text in enumerate(zusatz + objekt):
+            wort(2.55, y + 1.72 + 0.37 * k, text, SKIZZE_VIOLETT if text in zusatz else TINTE, 10.5 if text in zusatz else 11.5)
     # violett: Abbildungen und Formen
-    wort(1.6, 0.5, r"Linear Map $L^i{}_k$", SKIZZE_VIOLETT, 13.5, ha="left")
-    wort(1.6, 0.88, "(moves vectors within", SKIZZE_VIOLETT, 10.5, ha="left")
-    wort(1.6, 1.18, r"one basis)   $V \to V$", SKIZZE_VIOLETT, 10.5, ha="left")
-    ax.add_patch(FancyArrowPatch((3.75, 2.75), (4.4, 4.9), arrowstyle="-|>", mutation_scale=14, linewidth=1.8, color=SKIZZE_VIOLETT, zorder=4,
-                                 shrinkA=0, shrinkB=0, connectionstyle="arc3,rad=0.45"))
-    wort(2.95, 3.72, "Metric $g$", SKIZZE_VIOLETT, 12)
-    wort(2.95, 4.08, r"$v_i = g_{ij}\,v^j$", SKIZZE_VIOLETT, 12)
-    wort(1.9, 7.3, r"$\tilde{L}^i{}_j = B^i{}_k\,L^k{}_l\,F^l{}_j$", SKIZZE_VIOLETT, 15, ha="left")
-    wort(1.9, 7.78, "Get linear map in new basis from linear map in old basis", SKIZZE_VIOLETT, 12, ha="left")
-    ax.plot([7.45, 7.45], [7.0, 8.25], color=SKIZZE_VIOLETT, linewidth=1.8, zorder=4)
-    for y, text in ((7.2, "Linear Form: 1 vector input → number, e.g. temperature change along a step ($df$)"),
-                    (7.62, "Bilinear Form: 2 vector inputs → number, e.g. scalar product (gives length and angle)"),
-                    (8.06, r"$\tilde{g}_{ij} = F^k{}_i\,F^l{}_j\,g_{kl}$    (bilinear form in the new basis)")):
+    wort(1.6, 1.3, r"Linear Map $M^i{}_k$", SKIZZE_VIOLETT, 13.5, ha="left")
+    wort(1.6, 1.68, "(moves vectors within", SKIZZE_VIOLETT, 10.5, ha="left")
+    wort(1.6, 1.98, r"one basis)   $V \to V$", SKIZZE_VIOLETT, 10.5, ha="left")
+    ax.add_patch(FancyArrowPatch((3.75, y0 + 0.8), (4.4, y1 - 0.05), arrowstyle="-|>", mutation_scale=14, linewidth=1.8, color=SKIZZE_VIOLETT,
+                                 zorder=4, shrinkA=0, shrinkB=0, connectionstyle="arc3,rad=0.45"))
+    wort(2.95, y0 + 2.65, "Metric $g$", SKIZZE_VIOLETT, 12)
+    wort(2.95, y0 + 3.0, r"$v_i = g_{ij}\,v^j$", SKIZZE_VIOLETT, 12)
+    # grün: was bei jedem Basiswechsel gleich bleibt
+    paar = lambda al, ve: " + ".join(f"{_kl(x)}·{_kl(y)}" for x, y in zip(al, ve))
+    wort(9.0, 9.55, rf"$\alpha(v) = \alpha_i v^i$ = {paar(w['alpha'], w['v'])} = {_z(w['paarung'][0])}   =   "
+                    rf"$\tilde{{\alpha}}_j \tilde{{v}}^{{\,j}}$ = {paar(neu['alpha'], neu['v'])} = {_z(w['paarung'][1])}    (stays, because $B F = 1$)",
+         SKIZZE_GRUEN, 12.5)
+    # unten: lineare Abbildung (links) und Formen (rechts) mit ihren Matrizen in alter und neuer Basis
+    ax.plot([7.45, 7.45], [9.95, 12.45], color=SKIZZE_VIOLETT, linewidth=1.8, zorder=4)
+    wort(1.9, 10.15, r"$\tilde{M}^i{}_j = B^i{}_k\,M^k{}_l\,F^l{}_j$", SKIZZE_VIOLETT, 15, ha="left")
+    wort(1.9, 10.6, "Get linear map in new basis from linear map in old basis", SKIZZE_VIOLETT, 12, ha="left")
+    for y, text in ((10.15, "Linear Form: 1 vector input → number, e.g. temperature change along a step ($df$)"),
+                    (10.55, "Bilinear Form: 2 vector inputs → number, e.g. scalar product (gives length and angle)"),
+                    (10.95, r"$\tilde{g}_{ij} = F^k{}_i\,F^l{}_j\,g_{kl}$    (bilinear form in the new basis)")):
         wort(7.75, y, text, SKIZZE_VIOLETT, 11.5, ha="left")
-    _titel(fig, "Basiswechsel als Skizze: forward mit F für alles Kovariante, backward mit B = F⁻¹ für alles Kontravariante")
+    for x, name, alt_m, name_neu, neu_m in ((1.9, "M =", w["m"], "B·M·F =", neu["m"]),
+                                            (7.75, "g =", w["g"], r"F$^{\mathrm{T}}$·g·F =", neu["g"])):
+        wort(x, 11.6, name, TINTE, 12, ha="left")
+        rechts = matrix(x + 0.62, 11.6, alt_m, spalte=0.52)
+        wort(rechts + 0.22, 11.6, "→", GRAU, 13, ha="left")
+        wort(rechts + 0.72, 11.6, name_neu, TINTE, 12, ha="left")
+        matrix(rechts + (1.75 if name == "M =" else 1.95), 11.6, neu_m, spalte=0.52)
+    wort(1.9, 12.25, rf"trace $M^i{{}}_i$:  {_z(w['spur'][0])} → {_z(w['spur'][1])}, stays", SKIZZE_GRUEN, 11.5, ha="left")
+    wort(7.75, 12.25, f"g(v, v):  {_z(w['quadrat'][0])} → {_z(w['quadrat'][1])}, stays", SKIZZE_GRUEN, 11.5, ha="left")
+    wort(10.7, 12.25, rf"sum $g_{{ii}}$:  {_z(w['diagonale'][0])} → {_z(w['diagonale'][1])}, no contraction", GRAU, 11.5, ha="left")
+    _titel(fig, "Basiswechsel: forward mit F für alles Kovariante, backward mit B = F⁻¹ für alles Kontravariante; dunkel die Werte des Beispiels")
     plt.show()
 
 
