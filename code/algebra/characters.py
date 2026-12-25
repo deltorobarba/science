@@ -2,7 +2,7 @@
 
 Eine Darstellung ordnet jedem Gruppenelement eine Matrix zu. Dieses Modul schreibt die Symmetrien des Quadrats als
 Permutationsmatrizen seiner Ecken und zerlegt sie mit einer festen orthonormalen Basis gleichzeitig in Blöcke.
-Schritt 7 des Notebooks. Keine Daten von außen.
+Schritt 6 des Notebooks. Keine Daten von außen.
 """
 import numpy as np
 
@@ -15,7 +15,7 @@ def permutation_matrix(perm):
     return p
 
 
-# ----- Schritt 7: Darstellungstheorie und Blockdiagonalisierung -----
+# ----- Schritt 6: Darstellungstheorie und Blockdiagonalisierung -----
 def d4_block_basis():
     """Orthonormale Basiswechsel-Matrix U (Spalten = neue Basisvektoren auf den vier Ecken des Quadrats):
     v₁ = (1, 1, 1, 1)/2 (χ₁, 1D), v₂ = (1, −1, 1, −1)/2 (χ₃, 1D), v₃ = (1, 0, −1, 0)/√2 und v₄ = (0, 1, 0, −1)/√2

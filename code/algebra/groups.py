@@ -3,7 +3,7 @@
 Eine Gruppe ist hier ihre Verknüpfungstafel (ein Feld aus Nummern) mit den Namen der Elemente. Die meisten Gruppen
 entstehen aus Permutationen: Ein Element ist ein Tupel, das zu jedem Punkt sein Bild nennt. Das Produkt a·b heißt
 überall "erst b, dann a", wie bei Funktionen. Alles wird durch Abzählen bestimmt (Axiome, Untergruppen, Nebenklassen,
-Klassen, Faktorgruppen, Isomorphie); das geht, weil die Gruppen klein sind. Schritte 2 und 6 des Notebooks; die
+Klassen, Faktorgruppen, Isomorphie); das geht, weil die Gruppen klein sind. Schritte 2 und 5 des Notebooks; die
 Module structures, characters und fields bauen darauf auf. Keine Daten von außen.
 """
 import itertools

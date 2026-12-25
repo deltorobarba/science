@@ -66,18 +66,18 @@ def structure_figure(eine, zwei):
             (0, "Magma", "", kurz(eine, "Magma"), "", True),
             (1, "Halbgruppe", "+ assoziativ", kurz(eine, "Halbgruppe"), "", True),
             (2, "Monoid", "+ neutrales Element", kurz(eine, "Monoid"), "", True),
-            (3, "Gruppe", "+ Inverse", kurz(eine, "Gruppe"), "Schritte 2 bis 8", True),
+            (3, "Gruppe", "+ Inverse", kurz(eine, "Gruppe"), "Schritte 2 bis 6", True),
             (4, "abelsche Gruppe", "+ kommutativ", kurz(eine, "abelsche Gruppe"), "Schritt 3", True)]),
         ("Zwei Verknüpfungen, + und ·", "mit + abelsche Gruppe, mit · Monoid, · distributiv über +", ORANGE, ORANGE_HELL, [
             (0, "Ring", "", kurz(zwei, "Ring"), "", True),
-            (1, "kommutativer Ring", "+ · ist kommutativ", kurz(zwei, "kommutativer Ring"), "Schritte 9 und 10", True),
+            (1, "kommutativer Ring", "+ · ist kommutativ", kurz(zwei, "kommutativer Ring"), "Schritte 7 und 8", True),
             (2, "Integritätsbereich", "+ keine Nullteiler", kurz(zwei, "Integritätsbereich"), "", True),
-            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 12 und 13", True)]),
+            (4, "Körper", "+ Inverse außer für 0", kurz(zwei, "Körper"), "Schritte 10 und 11", True)]),
         ("Dazu Skalare, die Elemente strecken", "abelsche Gruppe mit Skalaren aus einem Ring", GRUEN, GRUEN_HELL, [
             (0, "Modul", "", "Z₆ über den ganzen Zahlen", "", True),
-            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritte 12 und 13", True),
+            (1, "Vektorraum", "+ Skalare aus einem Körper", "Bitvektoren über GF(2)", "Schritte 10 und 11", True),
             (2, "Algebra", "+ Produkt zweier Vektoren", "Matrizen, Polynome", "", True),
-            (3, "Darstellung", "", "Gruppe wirkt auf einem Vektorraum", "Schritte 7 und 8", False)])]
+            (3, "Darstellung", "", "Gruppe wirkt auf einem Vektorraum", "Schritt 6", False)])]
     fig, ax = plt.subplots(figsize=(13, 7.0))
     breite, hoehe = 0.86, 0.56
 
@@ -199,7 +199,7 @@ def power_figure(n_zyklisch, n_nicht, uebersicht):
     plt.show()
 
 
-# ----- Schritt 7 -----
+# ----- Schritt 6 -----
 def representation_figure(g, basis, elemente=("e", "r", "r²", "s")):
     """Oben die 4×4-Permutationsmatrizen P(g) auf den Ecken des Quadrats, unten dieselben Symmetrien nach demselben
     Basiswechsel Uᵀ P(g) U: Alle zerfallen gleichzeitig in drei irreduzible Blöcke (1×1 blau, 1×1 orange, 2×2 grün)."""
@@ -236,7 +236,7 @@ def representation_figure(g, basis, elemente=("e", "r", "r²", "s")):
     plt.show()
 
 
-# ----- Schritt 9 -----
+# ----- Schritt 7 -----
 def rings_figure(n=12, teiler=(3, 4)):
     """Links und Mitte die Multiplikationstafeln der Ringe Z_6 und Z_8 (orange: Nullteiler, grün: Einheiten mit Produkt 1).
     Rechts zwei Ideale (d) in Z_n und ihre Faktorringe Z_n/(d) ≅ Z_d: ein maximales Ideal gibt einen Körper, ein
@@ -280,7 +280,7 @@ def rings_figure(n=12, teiler=(3, 4)):
     plt.show()
 
 
-# ----- Schritt 10 -----
+# ----- Schritt 8 -----
 def ideal_concept_figure():
     """Links die Schluck-Regel r·a für 2ℤ (Ideal) vs. ungerade Zahlen (kein Ideal). In der Mitte der Homomorphiesatz
     f(x) = x mod 2 von ℤ₆ nach ℤ₂ (Kern = Ideal landet wortwörtlich auf 0). Rechts die Abgrenzung Ideal (2ℤ ⊂ ℤ) gegen
@@ -356,7 +356,7 @@ def ideal_concept_figure():
     plt.show()
 
 
-# ----- Schritt 13 -----
+# ----- Schritt 11 -----
 def _galois_box(ax, x, y, w, h, titel, unter, farbe, hell):
     ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.03,rounding_size=0.08",
                                 facecolor=hell, edgecolor=farbe, linewidth=1.4, zorder=3))

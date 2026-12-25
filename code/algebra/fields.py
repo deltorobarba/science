@@ -3,7 +3,7 @@
 Die Reste modulo n kann man addieren und multiplizieren (ein Ring). Teilen kann man nur, wenn n eine Primzahl ist
 (ein Körper). Körper mit p^k Elementen entstehen anders: als Polynome über GF(p), gerechnet modulo einem Polynom
 vom Grad k, das sich nicht zerlegen lässt. Dieses Modul zählt Nullteiler, findet die Ideale von Z_n und
-baut die Körper als Additions- und Multiplikationstafel. Schritte 1 und 9 des Notebooks. Keine Daten von außen.
+baut die Körper als Additions- und Multiplikationstafel. Schritte 1 und 7 des Notebooks. Keine Daten von außen.
 """
 
 import numpy as np
