@@ -1,7 +1,7 @@
 """Notebook multilinear: Abbildungen (Tabelle der Grundobjekte, Vektor und Kovektor, Skizze des Basiswechsels
-mit Zahlen, Linear-, Bilinear- und Multilinearformen, Differentialformen,
-lineare Abbildungen auf Flächen und Volumen, Pullback, Zerlegung nach Symmetrie, Basis der Tensoralgebra als Baum,
-Bra-Ket-Notation). Die Farben und Hilfen für Achsen und Raster nutzt auch qplots.py im Notebook quotients.
+mit Zahlen, Linear-, Bilinear- und Multilinearformen, Differentialformen, lineare Abbildungen auf Flächen und Volumen,
+Pullback, Zerlegung nach Symmetrie, Basis der Tensoralgebra als Baum). Die Farben und Hilfen für Achsen und Raster
+nutzt auch qplots.py im Notebook quotients.
 
 Farben: Blau = erste Sorte (u, Vektor, Vorzeichen +, antikommutative Algebren), Orange = zweite Sorte (v, Kovektor,
 Vorzeichen −, kommutative Algebren), Grün = Hervorhebung (Ergebnis, die Form), Grau = Hilfslinien.
@@ -87,33 +87,6 @@ def _feld(ax, ecke, breite, hoehe, hell, rand, linie=1.3):
     """Abgerundeter Kasten mit linker unterer Ecke, Breite und Höhe."""
     ax.add_patch(FancyBboxPatch(ecke, breite, hoehe, boxstyle="round,pad=0.02,rounding_size=0.12", facecolor=hell, edgecolor=rand,
                                 linewidth=linie, zorder=2))
-
-
-# ----- Schritt 9 -----
-def bra_ket_figure(psi, phi, m):
-    """Sechs Größen der Bra-Ket-Notation mit ihrer Form: Ket, Bra, Skalarprodukt, äußeres und Tensorprodukt und die Anwendung
-    eines Operators auf einen Ket. Die Form zeigt, ob die Größe schrumpft, wächst oder gleich bleibt."""
-    psi, phi, m = (np.asarray(x) for x in (psi, phi, m))
-    bra = np.conj(phi)
-    felder = [
-        ("Ket |ψ⟩: Vektor", psi.reshape(-1, 1), 1),
-        ("Bra ⟨φ|: Kovektor", bra.reshape(1, -1), 1),
-        ("Skalarprodukt ⟨φ|ψ⟩: Zahl", np.array([[bra @ psi]]), 2),
-        ("äußeres Produkt |ψ⟩⟨φ|: Matrix", np.outer(psi, bra), 1),
-        ("Tensorprodukt |ψ⟩⊗|φ⟩", np.kron(psi, phi).reshape(-1, 1), 1),
-        ("Operator M auf |ψ⟩", (m @ psi).reshape(-1, 1), 1),
-    ]
-    fig = plt.figure(figsize=(13.5, 3.8))
-    gs = fig.add_gridspec(1, len(felder), width_ratios=[1, 1, 1, 1.1, 1, 1])
-    for k, (titel, matrix, farbe) in enumerate(felder):
-        ax = fig.add_subplot(gs[k])
-        n, s = matrix.shape
-        _raster(ax, np.full(matrix.shape, farbe), [[_zahl(c) for c in zeile] for zeile in matrix],
-                [str(i + 1) for i in range(n)], [str(j + 1) for j in range(s)], titel, [LEER, BLAU_HELL, GRUEN_HELL],
-                schrift=11, fuss=f"{n} × {s}")
-    _titel(fig, "Bra-Ket-Notation: Ket und Bra sind Tensoren mit einem Index; das Skalarprodukt wird eine Zahl, das äußere und das Tensorprodukt wachsen")
-    fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=2.0)
-    plt.show()
 
 
 # ----- Schritt 2 -----
