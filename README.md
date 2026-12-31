@@ -41,7 +41,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * **Quantum Practice Lead, Google Cloud** – Lead a global team of 12 speakers who brief customers on quantum computing.
 * Personally delivered 200+ executive briefings since 2021, in close alignment with the Google Quantum AI product and communications teams.
 
-## Maths & Science
+## Mathematics
 * [Abstract Algebra](https://github.com/deltorobarba/science/blob/main/code/algebra.ipynb): Groups, characters, rings, fields, lattices, Galois
 * [Multilinear Algebra](https://github.com/deltorobarba/science/blob/main/code/multilinear.ipynb): Vectors and covectors, forms, maps, tensor algebra
 * [Quotient Algebras](https://github.com/deltorobarba/science/blob/main/code/quotients.ipynb): Symmetric, exterior, Clifford, Weyl, geometric algebra
