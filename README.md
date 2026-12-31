@@ -25,7 +25,7 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 ### Quantum Research
 
 **Research Paper Reviewer**
-* **Sub-reviewer** for [QIP 2027](https://qipconference.org/2027/), International Conference on Quantum Information Processing (two submissions)
+* **Sub-reviewer** for [QIP 2027](https://qipconference.org/2027/), International Conference on Quantum Information Processing
 
 **American Physical Society**
 * Analyzing Prospects for Quantum Advantage in Topological Data Analysis,
