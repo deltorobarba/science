@@ -29,4 +29,4 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 
 **American Physical Society**
 * Analyzing Prospects for Quantum Advantage in Topological Data Analysis,
-  [PRX Quantum 5, 010319 (2024)](https://journals.aps.org/prxquantum/abstract/10.1103/PRXQuantum.5.010319)
+  [PRX Quantum 5](https://journals.aps.org/prxquantum/abstract/10.1103/PRXQuantum.5.010319)
