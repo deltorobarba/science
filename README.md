@@ -14,3 +14,15 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * [Quotient Algebras](https://github.com/deltorobarba/science/blob/main/code/quotients.ipynb): Symmetric, exterior, Clifford, Weyl, geometric algebra
 * [Galaxies & Nebulae](https://github.com/deltorobarba/science/blob/main/code/galaxies.ipynb): M51, warp, M16, ionisation front
 
+## Quantum computing contributions
+
+### Open source
+- **NMR-OTOC demo in ReCirq** – Built and published the NMR-OTOC demo in ReCirq, Google Quantum AI's collection of research experiments in Cirq.
+  [quantumlib/ReCirq · docs/nmr_otoc](https://github.com/quantumlib/ReCirq/tree/main/docs/nmr_otoc)
+- **NMR-OTOC library (Google Research)** – Integrated the hardware NMR-OTOC circuits into `nmrotoc`.
+  [google-research/nmr-otoc](https://github.com/google-research/nmr-otoc)
+
+### Research
+- **Co-author** – "Analyzing Prospects for Quantum Advantage in Topological Data Analysis",
+  [PRX Quantum 5, 010319 (2024)](https://journals.aps.org/prxquantum/abstract/10.1103/PRXQuantum.5.010319)
+- **Sub-reviewer** – [QIP 2027](https://qipconference.org/2027/), International Conference on Quantum Information Processing (two submissions)
