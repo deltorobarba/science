@@ -31,6 +31,6 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * Analyzing Prospects for Quantum Advantage in Topological Data Analysis,
   [PRX Quantum 5](https://journals.aps.org/prxquantum/abstract/10.1103/PRXQuantum.5.010319)
 
-### Practice leadership
+### Quantum Business
 * **Quantum Practice Lead, Google Cloud** – Lead a global team of 12 speakers who brief customers on quantum computing.
 * Personally delivered 200+ executive briefings since 2021, in close alignment with the Google Quantum AI product and communications teams.
