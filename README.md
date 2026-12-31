@@ -17,12 +17,16 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 ## Quantum computing contributions
 
 ### Quantum Engineering
-- **NMR-OTOC demo in ReCirq** – Built and published the NMR-OTOC demo in ReCirq, Google Quantum AI's collection of research experiments in Cirq.
+* **NMR-OTOC demo in ReCirq** – Built and published the NMR-OTOC demo in ReCirq, Google Quantum AI's collection of research experiments in Cirq.
   [quantumlib/ReCirq · docs/nmr_otoc](https://github.com/quantumlib/ReCirq/tree/main/docs/nmr_otoc)
-- **NMR-OTOC library (Google Research)** – Integrated the hardware NMR-OTOC circuits into `nmrotoc`.
+* **NMR-OTOC library (Google Research)** – Integrated the hardware NMR-OTOC circuits into `nmrotoc`.
   [google-research/nmr-otoc](https://github.com/google-research/nmr-otoc)
 
 ### Quantum Research
-- **Co-author** – "Analyzing Prospects for Quantum Advantage in Topological Data Analysis",
+
+**Research Paper Reviewer**
+* **Sub-reviewer** for [QIP 2027](https://qipconference.org/2027/), International Conference on Quantum Information Processing (two submissions)
+
+**American Physical Society**
+* Analyzing Prospects for Quantum Advantage in Topological Data Analysis,
   [PRX Quantum 5, 010319 (2024)](https://journals.aps.org/prxquantum/abstract/10.1103/PRXQuantum.5.010319)
-- **Sub-reviewer** – [QIP 2027](https://qipconference.org/2027/), International Conference on Quantum Information Processing (two submissions)
