@@ -31,6 +31,20 @@ Alexander Del Toro Barba (PhD) $\cdot$  [Google Scholar](https://scholar.google.
 * Analyzing Prospects for Quantum Advantage in Topological Data Analysis,
   [PRX Quantum 5](https://journals.aps.org/prxquantum/abstract/10.1103/PRXQuantum.5.010319)
 
+**Nature**
+* Demonstrating dynamic surface codes, Nature Physics (2025)
+* Thermalization and Criticality on an Analog-Digital Quantum Simulator, Nature 638 (2025).
+* Phase transitions in random circuit sampling, Nature 634 (2024).
+* Measurement-induced entanglement and teleportation on a noisy quantum processor, Nature 622 (2023).
+* Non-Abelian braiding of graph vertices in a superconducting processor, Nature 618 (2023).
+* Suppressing quantum errors by scaling a surface code logical qubit, Nature 614 (2023).
+* Formation of robust bound states of interacting microwave photons, Nature 612 (2022).
+
+**Science**
+* Observation of disorder-free localization using a (2+1)D lattice gauge theory on a quantum processor, Science 393 (2026).
+* Dynamics of magnetization at infinite temperature in a Heisenberg spin chain, Science 384 (2024).
+* Stable quantum-correlated many-body states through engineered dissipation, Science 383 (2024).
+
 ### Quantum Business
 * **Quantum Practice Lead, Google Cloud** – Lead a global team of 12 speakers who brief customers on quantum computing.
 * Personally delivered 200+ executive briefings since 2021, in close alignment with the Google Quantum AI product and communications teams.
